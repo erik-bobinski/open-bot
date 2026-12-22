@@ -43,6 +43,17 @@ const start = async () => {
 };
 const native = () => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+/** The window's theme once it's `theme`, or what it's stuck on. How long it takes depends on the machine. */
+const follows = async (page, theme) => {
+  let now = null;
+  for (let i = 0; i < 100 && now !== theme; i++) {
+    await sleep(100);
+    now = await page.run(native).catch(() => null); // between two pages
+  }
+  return now;
+};
+
 let failed = 0;
 const is = (what, actual, wanted) => {
   if (actual !== wanted) failed++;
@@ -51,20 +62,20 @@ const is = (what, actual, wanted) => {
 let app = await start();
 try {
   for (const theme of ["dark", "light", "dark"]) {
-    await app.page.run((t) => window.openBot.setTheme(t), theme);
-    // The page hears of it from the window a moment after; how long depends on the machine.
-    await app.page
-      .until(
-        "the window follows",
-        (query) => matchMedia(query).matches,
-        `(prefers-color-scheme: ${theme})`,
-      )
-      .catch(() => {});
-    is(`set to ${theme}, the window is`, await app.page.run(native), theme);
+    // As the app keeps it (Settings → Theme): it applies its own setting whenever it loads, so one
+    // given to the window alone would be put back.
+    await app.page.run((t) => {
+      localStorage.setItem("open-bot.theme", JSON.stringify(t));
+      setTimeout(() => location.reload(), 0);
+    }, theme);
+    is(`set to ${theme}, the window is`, await follows(app.page, theme), theme);
   }
+  await sleep(1000); // the setting is on its way to the disk
   await app.stop();
   app = await start();
   is("after a restart, the window is still", await app.page.run(native), "dark");
+  await sleep(1000);
+  is("and once the app has loaded", await app.page.run(native), "dark");
 } finally {
   await app.stop();
   fs.rmSync(userData, { recursive: true, force: true, maxRetries: 5 });
