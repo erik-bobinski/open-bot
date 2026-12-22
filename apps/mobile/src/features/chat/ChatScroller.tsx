@@ -187,11 +187,10 @@ export function ChatScroller<T>({
             keyboardShouldPersistTaps="handled"
             initialNumToRender={20}
             windowSize={15}
-            scrollEventThrottle={32}
-            onScroll={(e) => {
-              const scrolledUp = e.nativeEvent.contentOffset.y > 48;
-              if (scrolledUp !== showJump) setShowJump(scrolledUp);
-            }}
+            // Every event, and each one sets it: a new row pushes the list up and it settles back within
+            // a few events. Comparing with what was last rendered skipped the one that hides the arrow.
+            scrollEventThrottle={16}
+            onScroll={(e) => setShowJump(e.nativeEvent.contentOffset.y > 48)}
           />
         )}
         {showJump && !loading && !empty ? (
