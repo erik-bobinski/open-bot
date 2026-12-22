@@ -63,6 +63,7 @@ import {
   type MenuItem,
   MenuSheet,
   Text,
+  TEXT_GROWS,
 } from "../../components/ui.tsx";
 import { navigate, openThread } from "../../navigation.ts";
 import { blend, useColors } from "../../theme.ts";
@@ -333,6 +334,7 @@ function SearchBar({
       <View className="h-10 flex-1 flex-row items-center rounded-xl bg-field px-3">
         <Search size={17} color={colors.ink40} strokeWidth={1.6} />
         <TextInput
+          maxFontSizeMultiplier={TEXT_GROWS}
           value={value}
           onChangeText={onChange}
           placeholder="Search"

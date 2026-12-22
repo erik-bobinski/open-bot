@@ -62,7 +62,9 @@ export function ReactionChips({
             }}
             className="h-[26px] min-w-[30px] items-center justify-center rounded-full border-2 border-panel bg-elevated px-1.5 active:bg-elevated-hover"
           >
-            <RNText style={{ fontSize: 13, lineHeight: 17 }}>{emoji}</RNText>
+            <RNText style={{ fontSize: 13, lineHeight: 17 }} allowFontScaling={false}>
+              {emoji}
+            </RNText>
           </Pressable>
         </Animated.View>
       ))}
@@ -117,7 +119,9 @@ export function MessageActions({
                   mine === emoji && "bg-selected",
                 )}
               >
-                <RNText style={{ fontSize: 25, lineHeight: 32 }}>{emoji}</RNText>
+                <RNText style={{ fontSize: 25, lineHeight: 32 }} allowFontScaling={false}>
+                  {emoji}
+                </RNText>
               </Pressable>
             ))}
           </View>

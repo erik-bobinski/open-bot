@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { cx, Icon, Text } from "../../components/ui.tsx";
+import { BAR_TEXT_GROWS, cx, Icon, Text } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
 
 /**
@@ -27,7 +27,12 @@ export function SettingsHeader({ title, back }: { title: string; back?: boolean 
     <View className="bg-panel" style={{ paddingTop: top }}>
       <View className="h-14 flex-row items-center justify-between px-1.5">
         <View className="absolute inset-x-0 items-center" style={{ pointerEvents: "none" }}>
-          <Text accessibilityRole="header" className="text-[17px] font-medium" numberOfLines={1}>
+          <Text
+            accessibilityRole="header"
+            className="text-[17px] font-medium"
+            numberOfLines={1}
+            maxFontSizeMultiplier={BAR_TEXT_GROWS}
+          >
             {title}
           </Text>
         </View>
@@ -40,7 +45,9 @@ export function SettingsHeader({ title, back }: { title: string; back?: boolean 
             className="h-10 flex-row items-center rounded-xl pr-2.5 active:bg-pressed"
           >
             <Icon icon={ChevronLeft} size={26} strokeWidth={1.8} />
-            <Text className="-ml-0.5 text-[17px]">Settings</Text>
+            <Text className="-ml-0.5 text-[17px]" maxFontSizeMultiplier={BAR_TEXT_GROWS}>
+              Settings
+            </Text>
           </Pressable>
         ) : (
           <View />
@@ -52,7 +59,9 @@ export function SettingsHeader({ title, back }: { title: string; back?: boolean 
           onPress={() => navigation.getParent()?.goBack()}
           className="h-10 justify-center rounded-xl px-2.5 active:bg-pressed"
         >
-          <Text className="text-[17px] font-semibold">Done</Text>
+          <Text className="text-[17px] font-semibold" maxFontSizeMultiplier={BAR_TEXT_GROWS}>
+            Done
+          </Text>
         </Pressable>
       </View>
     </View>

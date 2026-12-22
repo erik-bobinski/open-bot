@@ -13,7 +13,7 @@ import { FileText, Music, Search, Video } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Linking, Pressable, TextInput, View } from "react-native";
 
-import { cx, PANE_CARD, Spinner, Text } from "../../components/ui.tsx";
+import { cx, PANE_CARD, Spinner, Text, TEXT_GROWS } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
 import { ImagePreview } from "../chat/ImagePreview.tsx";
 
@@ -55,6 +55,7 @@ export function LibraryTab({
       <View className="h-11 flex-row items-center rounded-full border border-line bg-card px-3.5">
         <Search size={17} color={colors.ink40} strokeWidth={1.6} />
         <TextInput
+          maxFontSizeMultiplier={TEXT_GROWS}
           value={query}
           onChangeText={setQuery}
           placeholder="Search"

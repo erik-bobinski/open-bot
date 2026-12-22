@@ -17,6 +17,7 @@ import {
   Pressable,
   ScrollView,
   Text as Span,
+  useWindowDimensions,
   View,
   type ScrollViewProps,
 } from "react-native";
@@ -26,6 +27,7 @@ import { unified } from "unified";
 
 import { cx, Icon } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
+import { columnWidth } from "./columns.ts";
 import { SelectableText, Text } from "./Text.tsx";
 import { Mention } from "./Mention.tsx";
 
@@ -257,7 +259,7 @@ function joinLines(lines: ReadonlyArray<ReadonlyArray<ReactNode>>, indent: strin
   ]);
 }
 
-/** Rough column widths from text length, so row-major cells line up without measuring. */
+/** A node's words, without their styles. */
 const plain = (node: { children?: unknown[]; value?: unknown }): string =>
   typeof node.value === "string"
     ? node.value
@@ -277,13 +279,14 @@ function Sideways(props: ScrollViewProps) {
 
 function TableView({ table, ctx }: { table: Table; ctx: Ctx }) {
   const cols = Math.max(...table.children.map((r) => r.children.length));
-  const widths = Array.from({ length: cols }, (_, c) => {
-    const longest = Math.max(
-      0,
-      ...table.children.map((row) => plain(row.children[c] ?? { value: "" }).length),
-    );
-    return Math.min(260, Math.max(56, longest * 7.4 + 18));
-  });
+  const { fontScale } = useWindowDimensions();
+  const widths = Array.from({ length: cols }, (_, c) =>
+    columnWidth(
+      table.children.map((row) => row.children[c]),
+      fontScale,
+      ctx.rich ? ctx.bots : undefined,
+    ),
+  );
   const align = (c: number) =>
     table.align?.[c] === "center" ? "center" : table.align?.[c] === "right" ? "right" : "left";
   return (
@@ -485,7 +488,11 @@ function CodeBlock({ code, language }: { code: string; language: string | undefi
         </Pressable>
       </View>
       <Sideways contentContainerClassName="px-3 py-2.5">
-        <Text selectable className="font-mono text-[14px] leading-[21px] text-ink">
+        <Text
+          selectable
+          maxFontSizeMultiplier={0}
+          className="font-mono text-[14px] leading-[21px] text-ink"
+        >
           {code}
         </Text>
       </Sideways>

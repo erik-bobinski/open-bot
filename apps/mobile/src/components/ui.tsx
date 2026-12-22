@@ -38,6 +38,15 @@ const SIZE = /(?:^|\s)text-\[\d/;
 const COLOR = /(?:^|\s)text-(?!\[\d|center|left|right|justify)[a-z[#]/;
 
 /**
+ * How far the app's own text grows with the phone's text size (iOS goes to 3.6×, Android to 2×).
+ * Buttons, tabs and rows hold it up to here; past it words were cut off or down to "A…". What's
+ * said in a chat (SelectableText) grows all the way.
+ */
+export const TEXT_GROWS = 1.6;
+/** The same for a bar's title and buttons, which share one line. */
+export const BAR_TEXT_GROWS = 1.3;
+
+/**
  * The 15px / ink defaults only apply when the caller didn't set a size or colour: class conflicts
  * resolve by stylesheet order, not className order, so a default `text-ink` beat e.g.
  * `text-[#141414]` (white text on the white Review / primary buttons in dark mode).
@@ -45,6 +54,7 @@ const COLOR = /(?:^|\s)text-(?!\[\d|center|left|right|justify)[a-z[#]/;
 export function Text({ className = "", ...props }: TextProps & { className?: string }) {
   return (
     <RNText
+      maxFontSizeMultiplier={TEXT_GROWS}
       className={cx(
         !SIZE.test(className) && "text-[15px]",
         !COLOR.test(className) && "text-ink",
@@ -274,6 +284,7 @@ export function TextField({
   return (
     <RNTextInput
       ref={ref}
+      maxFontSizeMultiplier={TEXT_GROWS}
       placeholderTextColor={colors.ink40}
       selectionColor={colors.focus}
       className={cx(inputClass, className)}

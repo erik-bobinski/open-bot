@@ -8,7 +8,7 @@ import {
   type TextStyle,
 } from "react-native";
 
-import { cx } from "../../components/ui.tsx";
+import { cx, TEXT_GROWS } from "../../components/ui.tsx";
 
 const SIZE = /(?:^|\s)text-\[\d/;
 const COLOR = /(?:^|\s)text-(?!\[\d|center|left|right|justify)[a-z[#]/;
@@ -21,6 +21,7 @@ const COLOR = /(?:^|\s)text-(?!\[\d|center|left|right|justify)[a-z[#]/;
 export function Text({ className = "", ...props }: TextProps & { className?: string }) {
   return (
     <RNText
+      maxFontSizeMultiplier={TEXT_GROWS}
       className={cx(
         !SIZE.test(className) && "text-[15px]",
         !COLOR.test(className) && "text-ink",
