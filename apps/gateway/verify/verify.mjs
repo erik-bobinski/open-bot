@@ -135,6 +135,7 @@ async function verifyBuild() {
     cardChecks(app),
     talkChecks(app),
     workingChecks(app),
+    nameChecks(app),
     ...(atOnce ? [keyboardChecks(app)] : []),
   ]);
   if (!atOnce) await keyboardChecks(app);
@@ -609,6 +610,48 @@ async function workingChecks(app) {
     expect(!page.errors.length, page.errors.join("\n"));
   });
   page.close();
+}
+
+/** A bot that names another: its picture and name in its color, and a click away. */
+async function nameChecks(app) {
+  const browser = await newBrowser();
+  for (const theme of ["dark", "light"])
+    await check(`${theme}: a bot's name in a message is a link to it, in its color`, async () => {
+      const page = await openChat(browser, app, app.seeded.names, { theme });
+      const names = await page.until("the names show", () => {
+        const found = [...document.querySelectorAll("[data-cite-item] .mention")];
+        return found.length
+          ? found.map((el) => ({
+              name: el.textContent,
+              color: getComputedStyle(el).color,
+              picture: el.querySelector("svg") !== null,
+              bold: el.closest("strong") !== null,
+            }))
+          : null;
+      });
+      // Not "Bob jokes", `Bob`, "typist", itself, or the name in the link.
+      expect(
+        names.map((n) => n.name).join() === "Cody,Bob,Typist,Bob",
+        `it links ${names.map((n) => n.name).join(", ")}`,
+      );
+      const [orange, red, blue] =
+        theme === "dark"
+          ? ["rgb(234, 141, 66)", "rgb(237, 93, 93)", "rgb(97, 147, 237)"]
+          : ["rgb(164, 83, 18)", "rgb(210, 23, 23)", "rgb(25, 98, 227)"];
+      const colors = names.map((n) => n.color).join(" ");
+      expect(colors === [orange, red, blue, red].join(" "), `they're ${colors}`);
+      expect(
+        names.every((n) => n.picture),
+        "one has no picture",
+      );
+      await page.screenshot(path.join(out, `names-${theme}.png`));
+      await page.run(() => document.querySelector("[data-cite-item] .mention").click());
+      await page.until("a click opens that bot's chat", () =>
+        document.querySelector(".chat-header")?.innerText.includes("Cody"),
+      );
+      expect(!page.errors.length, page.errors.join("\n"));
+      page.close();
+    });
 }
 
 async function cardChecks(app) {

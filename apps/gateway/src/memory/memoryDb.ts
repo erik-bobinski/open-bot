@@ -189,6 +189,13 @@ export const deleteBotMemories = (db: DatabaseSync, botId: string) =>
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 /**
+ * For a bot's own chat. Not in a group, where an @ gives that bot a turn (groups/groupTalk.ts); the
+ * apps find most names without it, but not a "Coder" that starts a sentence.
+ */
+export const NAMING_TEAMMATES =
+  "When you name a teammate to the user, write @ and its exact name (like @Research): the app shows it as a link to that bot. It only shows it; to reach the bot, use ask_bot.";
+
+/**
  * What every new session starts with: how memory works, then the shared facts and this bot's
  * most recently used notes, newest first, until the budget runs out.
  */
