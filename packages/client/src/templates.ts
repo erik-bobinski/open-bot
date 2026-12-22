@@ -51,6 +51,8 @@ Remember which orders are still on their way, and stop following one once it's d
 ${QUIET}`,
     kickoff:
       "Ask me which shops to follow, then tell me how to sign in to them on your computer. Once I have, show me what's on its way and set up a cron that checks twice a day.",
+    // It reads web pages, so nothing outside its own desktop happens without you.
+    runtimeMode: "approval-required",
     ownDesktop: true,
   },
   {
