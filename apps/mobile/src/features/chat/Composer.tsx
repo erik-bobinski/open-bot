@@ -9,6 +9,7 @@ import { fileSize, MAX_FILES, validateAttachments } from "@open-bot/client/lib/a
 import { call } from "@open-bot/client/rpc/gateway";
 import { useIsConnected } from "@open-bot/client/rpc/hooks";
 import { errorText } from "@open-bot/client/state/actions";
+import { citationsToSend, clearCitations, useCitations } from "@open-bot/client/state/citations";
 import { setDraft, useDrafts } from "@open-bot/client/state/drafts";
 import { nameList, updateGroup } from "@open-bot/client/state/groups";
 import { useSending } from "@open-bot/client/state/sending";
@@ -32,7 +33,7 @@ import {
   Square,
   X,
 } from "lucide-react-native";
-import { useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -56,9 +57,11 @@ import {
   toStashed,
   type PendingFile,
 } from "./pendingFiles.ts";
+import { PendingCitations } from "./MessageActions.tsx";
 import { StashBadge, StashSheet } from "./StashSheet.tsx";
 import { Text } from "./Text.tsx";
 
+const NO_CITATIONS: ReadonlyArray<never> = [];
 const MIN_INPUT_HEIGHT = 33;
 const MAX_INPUT_HEIGHT = 160;
 /** How far to drag the composer down before the keyboard closes. */
@@ -149,6 +152,12 @@ export function Composer({
   const menu = useMentionMenu(text, mentions, (value) => setDraft(threadId, value));
   // Mentioned bots that aren't in the group. `asking` closes the
   // question on its own, so its words stay put while it slides away.
+  const citations = useCitations((s) => s[threadId] ?? NO_CITATIONS);
+  // Reply or a quote picked: on to writing it.
+  const latest = citations.at(-1)?.id;
+  useEffect(() => {
+    if (latest) input.current?.focus();
+  }, [latest]);
   const [inviting, setInviting] = useState<ReadonlyArray<Bot>>([]);
   const [asking, setAsking] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -190,7 +199,12 @@ export function Composer({
       }
       return;
     }
-    if ((!value && !files.length) || useSending.getState().has(threadId) || stashing || !connected)
+    if (
+      (!value && !files.length && !citations.length) ||
+      useSending.getState().has(threadId) ||
+      stashing ||
+      !connected
+    )
       return;
     useSending.setState(new Set([...useSending.getState(), threadId]), true);
     setError(null);
@@ -209,11 +223,13 @@ export function Composer({
           threadId,
           text: value,
           ...(attachments.length ? { attachments } : {}),
+          ...(citations.length ? { citations: citationsToSend(citations) } : {}),
         }),
       );
       stopGuard.current = performance.now() + 400;
       setDraft(threadId, "");
       setFiles([]);
+      clearCitations(threadId);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -382,7 +398,7 @@ export function Composer({
   );
   const pullStyle = useAnimatedStyle(() => ({ transform: [{ translateY: pull.get() }] }));
 
-  const canSend = Boolean(text.trim() || files.length);
+  const canSend = Boolean(text.trim() || files.length || citations.length);
   const actionClass =
     "size-8 shrink-0 items-center justify-center rounded-full bg-primary active:bg-primary-hover";
   const box = (
@@ -408,9 +424,12 @@ export function Composer({
           className={cx(
             // Composer: an elevated field floating on a soft shadow, no outline.
             "border-[0.5px] border-line bg-elevated p-2 shadow-sm",
-            inputHeight > MIN_INPUT_HEIGHT || files.length ? "rounded-[22px]" : "rounded-full",
+            inputHeight > MIN_INPUT_HEIGHT || files.length || citations.length
+              ? "rounded-[22px]"
+              : "rounded-full",
           )}
         >
+          <PendingCitations threadId={threadId} />
           {files.length ? (
             <ScrollView
               horizontal

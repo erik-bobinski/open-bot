@@ -9,6 +9,7 @@ import {
 } from "@open-bot/contracts";
 import { addPermissionRule } from "@open-bot/client/state/gatewaySettings";
 import { toast } from "@open-bot/client/state/toast";
+import { markdownPreview } from "@open-bot/client/lib/preview";
 import { stampTime } from "@open-bot/client/lib/time";
 import { BUBBLE_COLORS } from "@open-bot/client/avatar";
 import { call } from "@open-bot/client/rpc/gateway";
@@ -39,6 +40,7 @@ import {
   Monitor,
   Pause,
   Plug,
+  Reply,
   SquareTerminal,
   type LucideIcon,
   UsersRound,
@@ -57,6 +59,7 @@ import { useColors } from "../../theme.ts";
 import { CardView } from "./CardView.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { Mention } from "./Mention.tsx";
+import { MessageActions, ReactionChips } from "./MessageActions.tsx";
 import { MessageAttachments } from "./MessageAttachments.tsx";
 import { SecretCard } from "./SecretCard.tsx";
 import { SelectableText, Text } from "./Text.tsx";
@@ -140,7 +143,7 @@ export const BlockView = memo(function BlockView({
             />
           );
         case "assistant":
-          return <AssistantBubble item={block.item} bots={bots} />;
+          return <AssistantBubble item={block.item} threadId={threadId} bots={bots} />;
         case "approval":
           return (
             <ApprovalCard item={block.item} threadId={threadId} botName={bot?.name ?? "A bot"} />
@@ -208,12 +211,24 @@ function UserBubble({
         {item.citations?.length
           ? item.citations.map((c, i) => (
               <View key={i} className="max-w-full rounded-xl bg-card px-2.5 py-1.5">
-                <Text
-                  className="border-l-2 border-ink-15 pl-2 text-[13.5px] leading-[20px] text-ink-60"
-                  numberOfLines={2}
-                >
-                  {c.text}
-                </Text>
+                {c.whole ? (
+                  <View className="flex-row items-center gap-1.5">
+                    <Icon icon={Reply} size={13} color={colors.ink60} />
+                    <Text
+                      className="shrink text-[13.5px] leading-[20px] text-ink-60"
+                      numberOfLines={1}
+                    >
+                      {markdownPreview(c.text) || c.text}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text
+                    className="border-l-2 border-ink-15 pl-2 text-[13.5px] leading-[20px] text-ink-60"
+                    numberOfLines={2}
+                  >
+                    {c.text}
+                  </Text>
+                )}
                 {c.comment ? (
                   <Text className="mt-0.5 text-[14px] leading-[20px]">{c.comment}</Text>
                 ) : null}
@@ -241,6 +256,7 @@ function UserBubble({
             </SelectableText>
           </View>
         ) : null}
+        <ReactionChips threadId={threadId} itemId={item.id} yours />
         {queued ? <Text className="px-1 text-[13px] text-ink-60">Queued</Text> : null}
       </View>
     </View>
@@ -437,17 +453,25 @@ function GroupToolRow({ block }: { block: Extract<Block, { type: "group" }> }) {
 /** The text is natively selectable (see SelectableText): long-press, drag the handles, Copy. */
 function AssistantBubble({
   item,
+  threadId,
   bots,
 }: {
   item: Item<"assistant">;
+  threadId: string;
   bots?: ReadonlyArray<Bot> | undefined;
 }) {
   if (!item.text.trim()) return null;
   return (
-    <View className="flex-row items-end">
-      <View className="max-w-[85%] min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2">
-        <Markdown text={item.text} bots={bots} />
+    <View className="flex-row items-end gap-1">
+      <View className="max-w-[85%] min-w-0 shrink items-start">
+        <View className="max-w-full min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2">
+          <Markdown text={item.text} bots={bots} />
+        </View>
+        <ReactionChips threadId={threadId} itemId={item.id} yours={false} />
       </View>
+      {item.streaming ? null : (
+        <MessageActions threadId={threadId} itemId={item.id} text={item.text} />
+      )}
     </View>
   );
 }
