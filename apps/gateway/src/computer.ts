@@ -19,7 +19,8 @@ import * as Schedule from "effect/Schedule";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
-import { connectVirtualKeyboard, type VirtualKeyboard } from "./desktops/virtualKeyboard.ts";
+import { addVirtualKeyboard, type VirtualKeyboard } from "./desktops/virtualKeyboard.ts";
+import { connectWayland, type WaylandConnection } from "./desktops/wayland.ts";
 import { availableApps } from "./launchApps.ts";
 import { run, runBuffer, which } from "./providers/process.ts";
 
@@ -321,23 +322,31 @@ export const make = Effect.gen(function* () {
     });
 
   // Plugged in when a bot types, and out again after a quiet spell: it's the host's own desktop.
-  let keyboard: VirtualKeyboard | null = null;
+  let plugged: { readonly conn: WaylandConnection; readonly keyboard: VirtualKeyboard } | null =
+    null;
   let unplug: NodeJS.Timeout | undefined;
   const unplugKeyboard = () => {
     clearTimeout(unplug);
-    keyboard?.close();
-    keyboard = null;
+    plugged?.conn.close();
+    plugged = null;
   };
   const withKeyboard = (what: string, use: (k: VirtualKeyboard) => Promise<void>) =>
     Effect.tryPromise({
       try: async () => {
         clearTimeout(unplug);
         try {
-          if (!keyboard || keyboard.closed())
-            keyboard = await connectVirtualKeyboard(
+          if (!plugged || plugged.conn.closed()) {
+            const conn = await connectWayland(
               NodePath.resolve(runtimeDir(), env.WAYLAND_DISPLAY ?? "wayland-0"),
             );
-          await use(keyboard);
+            try {
+              plugged = { conn, keyboard: await addVirtualKeyboard(conn) };
+            } catch (error) {
+              conn.close();
+              throw error;
+            }
+          }
+          await use(plugged.keyboard);
         } finally {
           unplug = setTimeout(unplugKeyboard, KEYBOARD_IDLE_MS).unref();
         }

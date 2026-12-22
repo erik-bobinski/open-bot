@@ -24,8 +24,8 @@ import { runBuffer, which } from "../providers/process.ts";
 import { availableApps, dockApp } from "../launchApps.ts";
 import { setOutputMode, type Toplevels, trackToplevels } from "./desktopClient.ts";
 import { writeCompositorFiles, writeHomeFiles } from "./look.ts";
-import { connectVirtualKeyboard, type VirtualKeyboard } from "./virtualKeyboard.ts";
-import { connectVirtualPointer, type VirtualPointer } from "./virtualPointer.ts";
+import { addVirtualKeyboard, type VirtualKeyboard } from "./virtualKeyboard.ts";
+import { addVirtualPointer, type VirtualPointer } from "./virtualPointer.ts";
 import { connectWayland, type WaylandConnection } from "./wayland.ts";
 
 /**
@@ -52,8 +52,6 @@ interface Session {
   readonly process: NodeChild.ChildProcess;
   readonly bus: NodeChild.ChildProcess | null;
   readonly env: Record<string, string>;
-  readonly pointer: VirtualPointer;
-  readonly keyboard: VirtualKeyboard;
   readonly client: WaylandConnection;
   readonly toplevels: Toplevels;
   readonly computer: ComputerShape;
@@ -267,13 +265,13 @@ export const make = Effect.gen(function* () {
     const toplevels = await trackToplevels(client).catch((e: unknown) =>
       abort((e as Error).message),
     );
-    // Both before any app starts, and connected for as long as the desktop runs: an app that opens
-    // before there's a keyboard loses the first key.
-    const keyboard = await connectVirtualKeyboard(socket).catch((e: unknown) =>
+    // Both before any app starts, and there for as long as the desktop runs: an app that opens
+    // before there's a keyboard loses the first key. One connection, so clicks and keys arrive in
+    // the order they were sent.
+    const keyboard = await addVirtualKeyboard(client).catch((e: unknown) =>
       abort((e as Error).message),
     );
-    cleanup.push(() => keyboard.close());
-    const pointer = await connectVirtualPointer(socket, { width: WIDTH, height: HEIGHT }).catch(
+    const pointer = await addVirtualPointer(client, { width: WIDTH, height: HEIGHT }).catch(
       (e: unknown) => abort((e as Error).message),
     );
 
@@ -301,8 +299,6 @@ export const make = Effect.gen(function* () {
       process: child,
       bus,
       env,
-      pointer,
-      keyboard,
       client,
       toplevels,
       children,
@@ -319,8 +315,6 @@ export const make = Effect.gen(function* () {
       viewers: 0,
     };
     child.on("exit", () => {
-      pointer.close();
-      keyboard.close();
       client.close();
       if (sessions.get(botId) === session) sessions.delete(botId);
       endSession(session);
@@ -375,8 +369,6 @@ export const make = Effect.gen(function* () {
     const open = graceful ? s.toplevels.list().filter((t) => !SHELL_APPS.has(t.appId)) : [];
     for (const t of open) s.toplevels.close(t.id);
     const finish = () => {
-      s.pointer.close();
-      s.keyboard.close();
       s.client.close();
       s.process.kill("SIGTERM");
       setTimeout(() => s.process.exitCode === null && s.process.kill("SIGKILL"), 3000).unref();
@@ -413,13 +405,7 @@ export const make = Effect.gen(function* () {
       Effect.gen(function* () {
         if (!availability.ok) return yield* fail(availability.detail);
         const live = sessions.get(botId);
-        if (
-          live &&
-          live.process.exitCode === null &&
-          !live.pointer.closed() &&
-          !live.keyboard.closed() &&
-          !live.client.closed()
-        ) {
+        if (live && live.process.exitCode === null && !live.client.closed()) {
           live.lastUsed = Date.now();
           return live.computer;
         }
@@ -575,7 +561,7 @@ function desktopComputer(opts: {
         return keys("key", () => keyboard.key(action.code, action.down));
       case "ReleaseAll":
         return Effect.sync(() => {
-          if (!keyboard.closed()) keyboard.releaseAll();
+          keyboard.releaseAll();
           for (const b of buttons) pointer.button(b, false);
           buttons.clear();
         });

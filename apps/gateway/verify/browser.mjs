@@ -71,7 +71,8 @@ export async function attach(target) {
     },
     /** Waits until `fn` returns something truthy in the page, and returns it. */
     until: async (what, fn, ...args) => {
-      for (let i = 0; i < 100; i++) {
+      // GitHub's machines are small, and have the most to do at once.
+      for (let i = 0; i < (process.env.CI ? 400 : 100); i++) {
         const value = await page.run(fn, ...args);
         if (value) return value;
         await sleep(100);

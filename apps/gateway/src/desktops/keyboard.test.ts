@@ -8,8 +8,8 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { keyIntent } from "../../../../packages/client/src/lib/keymap.ts";
 import { comboFor, keymap, strokesFor } from "./keyboard.ts";
-import { connectVirtualKeyboard } from "./virtualKeyboard.ts";
-import { Args, str, u32 } from "./wayland.ts";
+import { addVirtualKeyboard } from "./virtualKeyboard.ts";
+import { Args, connectWayland, str, u32 } from "./wayland.ts";
 
 /** What each key types, by code: the other direction of the table the keyboard uses. */
 const TYPES = new Map(PRINTING_KEYS.map(([, code, plain, shifted]) => [code, { plain, shifted }]));
@@ -169,12 +169,17 @@ const listen = async (): Promise<Heard> => {
   return { keys, path };
 };
 
+const plugIn = async (path: string) => {
+  const conn = await connectWayland(path);
+  cleanups.push(conn.close);
+  return { conn, keyboard: await addVirtualKeyboard(conn) };
+};
+
 /** Passing the layout's file is Linux's sendmsg, as are the desktops this is for. */
 describe.skipIf(process.platform !== "linux")("the virtual keyboard", () => {
   it("types each character with its own key, never a made-up one", async () => {
     const { keys, path } = await listen();
-    const keyboard = await connectVirtualKeyboard(path);
-    cleanups.push(keyboard.close);
+    const { keyboard } = await plugIn(path);
     await keyboard.type(ASCII.join(""));
     const typed = keys
       .filter((k) => k.down && TYPES.has(k.code))
@@ -185,8 +190,7 @@ describe.skipIf(process.platform !== "linux")("the virtual keyboard", () => {
   });
   it("holds modifiers across other input, and types plain text meanwhile", async () => {
     const { keys, path } = await listen();
-    const keyboard = await connectVirtualKeyboard(path);
-    cleanups.push(keyboard.close);
+    const { keyboard } = await plugIn(path);
     keyboard.key(OTHER_KEYS.ControlLeft, true);
     await keyboard.type("é.");
     keyboard.key(EVDEV.KeyC!, true);
@@ -207,10 +211,10 @@ describe.skipIf(process.platform !== "linux")("the virtual keyboard", () => {
   });
   it("refuses what it can't press, instead of dropping it", async () => {
     const { path } = await listen();
-    const keyboard = await connectVirtualKeyboard(path);
+    const { conn, keyboard } = await plugIn(path);
     await expect(keyboard.press("ctrl+nope")).rejects.toThrow(/no "ctrl\+nope"/);
     expect(() => keyboard.key(9999, true)).toThrow(/9999/);
-    keyboard.close();
+    conn.close();
     await expect(keyboard.type("a")).rejects.toThrow(/went away/);
   });
 });

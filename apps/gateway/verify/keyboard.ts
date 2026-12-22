@@ -175,7 +175,8 @@ const problem = await Effect.runPromise(
     /** One part of the check, on a desktop of its own, so all of them can run at once. */
     const on = (name: string, open: string, run: (send: Send) => Promise<void>) =>
       Effect.gen(function* () {
-        const computer = yield* desktops.computerFor(name);
+        // The process in its name: two of these at once would share a session bus.
+        const computer = yield* desktops.computerFor(`${name}-${process.pid}`);
         yield* computer.launch(open);
         yield* Effect.tryPromise({
           try: () =>
