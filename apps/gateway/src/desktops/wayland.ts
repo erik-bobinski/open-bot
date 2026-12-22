@@ -1,11 +1,9 @@
 import * as NodeNet from "node:net";
 
 /**
- * Just enough of the Wayland wire format to talk to a bot desktop's compositor from Node, with
- * no native code: the registry, binding globals, requests, and events dispatched per object.
- * Messages that carry file descriptors aren't supported (Node can't pass them over a socket),
- * so this suits protocols like wlr-virtual-pointer, wlr-output-management and
- * wlr-foreign-toplevel-management.
+ * Just enough of the Wayland wire format to talk to a bot desktop's compositor from Node: the
+ * registry, binding globals, requests, and events dispatched per object. A request can carry a
+ * file (`sendFile`, which a keyboard's layout needs); files the compositor sends aren't read.
  */
 export const u32 = (v: number) => {
   const b = Buffer.alloc(4);
@@ -61,6 +59,13 @@ export interface WaylandConnection {
   readonly globals: ReadonlyMap<string, { readonly name: number; readonly version: number }>;
   readonly newId: () => number;
   readonly send: (obj: number, op: number, parts: ReadonlyArray<Buffer>) => void;
+  /** `send` for a request that hands over an open file, in the place its fd argument has. */
+  readonly sendFile: (
+    obj: number,
+    op: number,
+    parts: ReadonlyArray<Buffer>,
+    fd: number,
+  ) => Promise<void>;
   /** Bind a global (wl_registry.bind) and return its object id, or null if it isn't offered. */
   readonly bind: (iface: string, version: number) => number | null;
   /** Handle events for an object (ours, or one the compositor created with a new_id). */
@@ -74,6 +79,53 @@ export interface WaylandConnection {
   readonly onClose: (f: () => void) => void;
 }
 
+/**
+ * sendmsg(2) with one file descriptor attached (SCM_RIGHTS). Node's sockets can't do that, so this
+ * one call goes to libc. Loaded when first needed: only bot desktops use it.
+ */
+type SendWithFd = (socket: number, data: Buffer, fd: number) => void;
+let sendWithFd: Promise<SendWithFd> | null = null;
+const loadSendWithFd = async (): Promise<SendWithFd> => {
+  const { default: koffi } = await import("koffi");
+  const iovec = koffi.struct("open_bot_iovec", { base: "void *", length: "size_t" });
+  const header = koffi.struct("open_bot_msghdr", {
+    name: "void *",
+    nameLength: "uint32_t",
+    data: koffi.pointer(iovec),
+    dataLength: "size_t",
+    control: "void *",
+    controlLength: "size_t",
+    flags: "int",
+  });
+  const sendmsg = koffi
+    .load(null)
+    .func("sendmsg", "intptr_t", ["int", koffi.pointer(header), "int"]);
+  const SOL_SOCKET = 1;
+  const SCM_RIGHTS = 1;
+  const MSG_NOSIGNAL = 0x4000;
+  return (socket, data, fd) => {
+    const control = Buffer.alloc(24); // a cmsghdr (16 bytes) and an int, padded to 8
+    control.writeBigUInt64LE(20n, 0);
+    control.writeInt32LE(SOL_SOCKET, 8);
+    control.writeInt32LE(SCM_RIGHTS, 12);
+    control.writeInt32LE(fd, 16);
+    const sent = sendmsg(
+      socket,
+      {
+        name: null,
+        nameLength: 0,
+        data: [{ base: data, length: data.length }],
+        dataLength: 1,
+        control,
+        controlLength: control.length,
+        flags: 0,
+      },
+      MSG_NOSIGNAL,
+    );
+    if (sent !== data.length) throw new Error(`the desktop didn't take a file (${koffi.errno()})`);
+  };
+};
+
 export function connectWayland(socketPath: string, timeoutMs = 5000): Promise<WaylandConnection> {
   return new Promise((resolve, reject) => {
     const sock = NodeNet.createConnection(socketPath);
@@ -85,10 +137,12 @@ export function connectWayland(socketPath: string, timeoutMs = 5000): Promise<Wa
     const closers: Array<() => void> = [];
     let buf = Buffer.alloc(0);
 
-    const send = (obj: number, op: number, parts: ReadonlyArray<Buffer>) => {
-      if (isClosed) return;
+    const message = (obj: number, op: number, parts: ReadonlyArray<Buffer>) => {
       const body = Buffer.concat(parts);
-      sock.write(Buffer.concat([u32(obj), u32(((8 + body.length) << 16) | op), body]));
+      return Buffer.concat([u32(obj), u32(((8 + body.length) << 16) | op), body]);
+    };
+    const send = (obj: number, op: number, parts: ReadonlyArray<Buffer>) => {
+      if (!isClosed) sock.write(message(obj, op, parts));
     };
     const newId = () => nextId++;
     const markClosed = () => {
@@ -161,6 +215,14 @@ export function connectWayland(socketPath: string, timeoutMs = 5000): Promise<Wa
       globals,
       newId,
       send,
+      sendFile: async (obj, op, parts, fd) => {
+        const withFd = await (sendWithFd ??= loadSendWithFd());
+        // Everything Node still has queued goes first: this write goes around it.
+        while (!isClosed && sock.writableLength > 0) await roundtrip();
+        const handle = (sock as unknown as { _handle: { fd: number } | null })._handle;
+        if (isClosed || !handle) throw new Error("the desktop closed the connection");
+        withFd(handle.fd, message(obj, op, parts), fd);
+      },
       bind: (iface, version) => {
         const g = globals.get(iface);
         if (!g) return null;

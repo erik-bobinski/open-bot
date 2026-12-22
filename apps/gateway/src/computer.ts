@@ -19,6 +19,7 @@ import * as Schedule from "effect/Schedule";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
+import { connectVirtualKeyboard, type VirtualKeyboard } from "./desktops/virtualKeyboard.ts";
 import { availableApps } from "./launchApps.ts";
 import { run, runBuffer, which } from "./providers/process.ts";
 
@@ -26,7 +27,8 @@ import { run, runBuffer, which } from "./providers/process.ts";
  * Remote control of the gateway host's live Wayland session (Hyprland):
  * - screen: `grim` JPEG snapshots of a monitor, streamed as frames
  * - pointer: `hyprctl dispatch movecursor` + `ydotool click` (via the user's ydotoold)
- * - keyboard: `wtype` (virtual-keyboard protocol, no root needed)
+ * - keyboard: a virtual one with a real layout (see desktops/virtualKeyboard.ts), or `ydotool` for
+ *   the raw keys of Take control
  * The same primitives back the bots' own computer-use tools (see mcp/computerServer.ts).
  */
 export interface WindowInfo {
@@ -97,36 +99,10 @@ const sessionEnv = (): Record<string, string> => {
   return env;
 };
 
+/** How long the virtual keyboard stays plugged in after the last thing typed. */
+const KEYBOARD_IDLE_MS = 10_000;
+
 const BUTTONS = { left: "0xC0", right: "0xC1", middle: "0xC2" } as const;
-const MODIFIERS: Record<string, string> = {
-  ctrl: "ctrl",
-  control: "ctrl",
-  shift: "shift",
-  alt: "alt",
-  super: "logo",
-  meta: "logo",
-  win: "logo",
-  logo: "logo",
-  altgr: "altgr",
-};
-
-/** "ctrl+shift+t" → wtype -M ctrl -M shift -k t -m shift -m ctrl */
-export const comboToWtypeArgs = (combo: string): Array<string> => {
-  const parts = combo
-    .split("+")
-    .map((p) => p.trim())
-    .filter(Boolean);
-  const key = parts.pop();
-  if (!key) return [];
-  const mods = parts.map((p) => MODIFIERS[p.toLowerCase()] ?? p.toLowerCase());
-  return [
-    ...mods.flatMap((m) => ["-M", m]),
-    "-k",
-    key,
-    ...mods.toReversed().flatMap((m) => ["-m", m]),
-  ];
-};
-
 const fail = (message: string) => new GatewayError({ message });
 
 /** Quote a value as a Lua string literal. */
@@ -206,7 +182,6 @@ export const make = Effect.gen(function* () {
     grim: which("grim"),
     hyprctl: which("hyprctl"),
     ydotool: which("ydotool"),
-    wtype: which("wtype"),
   };
 
   // Monitor layout rarely changes; cache it briefly so pointer moves don't query it every time.
@@ -345,7 +320,32 @@ export const make = Effect.gen(function* () {
       } satisfies ScreenFrame;
     });
 
-  yield* Effect.addFinalizer(() => releaseAll);
+  // Plugged in when a bot types, and out again after a quiet spell: it's the host's own desktop.
+  let keyboard: VirtualKeyboard | null = null;
+  let unplug: NodeJS.Timeout | undefined;
+  const unplugKeyboard = () => {
+    clearTimeout(unplug);
+    keyboard?.close();
+    keyboard = null;
+  };
+  const withKeyboard = (what: string, use: (k: VirtualKeyboard) => Promise<void>) =>
+    Effect.tryPromise({
+      try: async () => {
+        clearTimeout(unplug);
+        try {
+          if (!keyboard || keyboard.closed())
+            keyboard = await connectVirtualKeyboard(
+              NodePath.resolve(runtimeDir(), env.WAYLAND_DISPLAY ?? "wayland-0"),
+            );
+          await use(keyboard);
+        } finally {
+          unplug = setTimeout(unplugKeyboard, KEYBOARD_IDLE_MS).unref();
+        }
+      },
+      catch: (e) => fail(`${what} failed: ${(e as Error).message}`),
+    });
+
+  yield* Effect.addFinalizer(() => releaseAll.pipe(Effect.andThen(Effect.sync(unplugKeyboard))));
 
   const runInput = (action: InputAction): Effect.Effect<void, GatewayError> => {
     switch (action._tag) {
@@ -377,9 +377,9 @@ export const make = Effect.gen(function* () {
           yield* ydotool(["mousemove", "-w", "--", "0", String(-Math.round(action.dy))], "scroll");
         });
       case "Type":
-        return exec(tools.wtype, ["-"], "type", action.text);
+        return withKeyboard("type", (k) => k.type(action.text));
       case "Key":
-        return exec(tools.wtype, comboToWtypeArgs(action.combo), `key ${action.combo}`);
+        return withKeyboard("key", (k) => k.press(action.combo));
     }
   };
 
@@ -394,7 +394,7 @@ export const make = Effect.gen(function* () {
         hostname: NodeOS.hostname(),
         displays: ds,
         canCapture: Boolean(tools.grim) && ds.length > 0,
-        canControl: Boolean(tools.hyprctl && tools.ydotool && tools.wtype && env.YDOTOOL_SOCKET),
+        canControl: Boolean(tools.hyprctl && tools.ydotool && env.YDOTOOL_SOCKET),
         canTerminal: true,
         detail: [
           missing.length ? `missing: ${missing.join(", ")}` : "",

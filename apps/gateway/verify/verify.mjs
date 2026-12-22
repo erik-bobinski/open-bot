@@ -13,7 +13,9 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { PRINTING_KEYS } from "../../../packages/contracts/src/keyboard.ts";
 import { launch } from "./browser.mjs";
+import { keyPages } from "./keyPage.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const out = path.join(root, "verify-output");
@@ -42,6 +44,15 @@ const connected = (gateway, token) =>
   `if (location.origin === ${JSON.stringify(gateway)}) localStorage.setItem("open-bot.connection", ${JSON.stringify(
     JSON.stringify({ url: gateway, token }),
   )});`;
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const SHIFT_KEY = { code: "ShiftLeft", key: "Shift", windowsVirtualKeyCode: 16 };
+/** Whether this machine can run bots' own desktops. */
+const hasDesktops = () =>
+  process.platform === "linux" &&
+  ["labwc", "sway"].some((name) =>
+    process.env.PATH.split(path.delimiter).some((dir) => fs.existsSync(path.join(dir, name))),
+  );
 
 /** The chat's scroller, in the page. */
 const SCROLLER = `[...document.querySelectorAll("div")].find((d) => d.className.includes?.("scroll-pt-"))`;
@@ -105,7 +116,84 @@ async function verifyBuild() {
     themeChecks(app, "light"),
     layoutChecks(app),
     cardChecks(app),
+    keyboardChecks(app),
   ]);
+}
+
+/**
+ * Typing on a bot's computer: every key and character (keyboard.ts), and Take control through the
+ * app itself. Needs what bot desktops need; GitHub's checks have it, so there it can't be skipped.
+ */
+async function keyboardChecks(app) {
+  const typed = spawn("node", ["apps/gateway/verify/keyboard.ts"], { cwd: root });
+  let said = "";
+  for (const stream of [typed.stdout, typed.stderr]) stream.on("data", (part) => (said += part));
+  const [code] = await Promise.all([
+    new Promise((done) => typed.once("exit", done)),
+    typingChecks(app),
+  ]);
+  if (code === 2 && !process.env.CI) return console.log(`  skip  a bot's computer: ${said.trim()}`);
+  await check("a bot's computer gets every key and character", () =>
+    expect(code === 0, said.trim().replaceAll("\n", "\n        ")),
+  );
+}
+
+async function typingChecks(app) {
+  if (!process.env.CI && !hasDesktops()) return; // keyboardChecks says so
+  await check("Take control types what you type", async () => {
+    const pages = await keyPages();
+    cleanups.push(pages.close);
+    const there = pages.page("control");
+    const page = await openChat(await newBrowser(), app, app.seeded.computer, {});
+    const click = (label) =>
+      page.until(
+        `"${label}" can be clicked`,
+        (l) => {
+          const button = [...document.querySelectorAll("button")].find(
+            (b) => (b.getAttribute("aria-label") ?? b.textContent).trim() === l && !b.disabled,
+          );
+          button?.click();
+          return Boolean(button);
+        },
+        label,
+      );
+    /** Types on this side with a US keyboard. */
+    const type = async (text) => {
+      for (const char of text) {
+        const found = PRINTING_KEYS.find(
+          ([, , plain, shifted]) => char === plain || char === shifted,
+        );
+        const shift = char !== found[2];
+        if (shift)
+          await page.send("Input.dispatchKeyEvent", {
+            type: "keyDown",
+            ...SHIFT_KEY,
+            modifiers: 8,
+          });
+        await page.key(found[0], char, 0, { shift });
+        if (shift) await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...SHIFT_KEY });
+      }
+    };
+    await click("Open computer");
+    await click("Take control");
+    await click("More");
+    await click("Browser");
+    // The address bar has the keyboard in a new window; the address needs ":", "." and "/".
+    await sleep(3000);
+    await type(there.address);
+    await page.key("Enter", "Enter", 13);
+    const opened = await there.until(() => true, 10_000);
+    await page.screenshot(path.join(out, "computer.png"));
+    expect(opened, "the address typed into the bot's browser didn't open (see computer.png)");
+    const text = `user.name+tag@example.com ${PRINTING_KEYS.map(([, , a, b]) => a + b).join("")}`;
+    await type(text);
+    await page.key("KeyE", "é", 0); // what a keyboard with accents gives
+    const got = (await there.until((s) => s.value.length > text.length)).value;
+    await page.screenshot(path.join(out, "computer.png"));
+    expect(got === `${text}é`, `typed ${text}é\n        got   ${got}`);
+    expect(!page.errors.length, page.errors.join("\n"));
+    page.close();
+  });
 }
 
 async function openChat(browser, app, id, options) {

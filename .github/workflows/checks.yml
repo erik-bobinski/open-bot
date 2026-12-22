@@ -47,6 +47,14 @@ jobs:
       - run: |
           pnpm --filter @open-bot/web build
           pnpm --filter @open-bot/desktop exec vp pack
+      # Bot desktops, for typing on: without them `verify` fails here rather than skip that check.
+      # The browser's own sandbox needs user namespaces, which Ubuntu keeps from most programs.
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends labwc grim foot xwayland dbus
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          mkdir -m 700 -p "$RUNNER_TEMP/run"
+          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/run" >> "$GITHUB_ENV"
       - run: pnpm run verify
       - run: pnpm run verify:desktop
       - uses: actions/upload-artifact@v4

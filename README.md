@@ -27,12 +27,12 @@ chat with them from your phone, desktop or browser.
   [Codex](https://github.com/openai/codex) (`codex login`),
   [Claude Code](https://docs.claude.com/en/docs/claude-code) (`claude auth login`) or
   Antigravity (`agy`).
-- For the **computer** features (optional; everything else works without them): `grim`,
-  `ffmpeg` and `wtype`, plus [labwc](https://labwc.github.io) for bots' **own desktops**
+- For the **computer** features (optional; everything else works without them): `grim` and
+  `ffmpeg`, plus [labwc](https://labwc.github.io) for bots' **own desktops**
   (headless, no monitor needed; `sway` works too, with tiled windows). With `xfdesktop`,
   `xfce4-panel` and `dbus` installed, each bot's desktop gets a wallpaper and a dock with its
   browser, file manager (`thunar`) and terminal (`xfce4-terminal`).
-  On Arch: `pacman -S labwc grim wtype ffmpeg xfdesktop xfce4-panel thunar xfce4-terminal`.
+  On Arch: `pacman -S labwc grim ffmpeg xfdesktop xfce4-panel thunar xfce4-terminal`.
   And/or a [Hyprland](https://hyprland.org) session with `ydotool` to let bots use **your
   desktop**.
 

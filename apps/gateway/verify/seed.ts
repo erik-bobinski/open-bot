@@ -121,7 +121,22 @@ const program = Effect.gen(function* () {
     { _tag: "AssistantMessage", itemId: "a1", text: "One is here, the lamp comes today." },
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);
-  console.log(JSON.stringify({ long: chat.id, short: second.id, cards: cards.id }));
+  // A bot with a computer of its own, for typing on it through the app.
+  const typist = yield* store.createBot({
+    ...bot("Typist", { shape: "robot", color: "blue" }),
+    computerUse: true,
+    computerDesktop: "own",
+  });
+  const computer = yield* store.createThread(typist.id, "Computer");
+  yield* add(computer.id, [
+    { _tag: "UserMessage", itemId: "u1", text: "Hi" },
+    { _tag: "TurnStarted", turnId: "t1" },
+    { _tag: "AssistantMessage", itemId: "a1", text: "Hello!" },
+    { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
+  ]);
+  console.log(
+    JSON.stringify({ long: chat.id, short: second.id, cards: cards.id, computer: computer.id }),
+  );
 });
 
 const config = Layer.succeed(GatewayConfig, {

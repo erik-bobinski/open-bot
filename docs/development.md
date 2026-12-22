@@ -28,7 +28,8 @@ pnpm run verify -- --live                                            # the gatew
 
 `verify` starts a gateway with sample chats and checks what's on screen in dark and light: add a
 check there (`apps/gateway/verify/verify.mjs`) with every visible change. Its screenshots are in
-`verify-output/`.
+`verify-output/`. It also types every key and character on real bot desktops
+(`apps/gateway/verify/keyboard.ts`; needs `labwc` or `sway`, and is skipped without).
 
 Smoke tests against a running gateway:
 

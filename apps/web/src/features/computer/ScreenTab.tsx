@@ -20,7 +20,7 @@ import {
   type Quality,
 } from "@open-bot/client/state/computer";
 import { useConnection } from "@open-bot/client/state/connection";
-import { evdevCode, wheelLines } from "@open-bot/client/lib/keymap";
+import { keyPress, wheelLines } from "@open-bot/client/lib/keymap";
 import { openVideoStream, videoSupported, type VideoConfig } from "./videoStream.ts";
 
 const SCROLL_THROTTLE_MS = 30;
@@ -222,7 +222,8 @@ export function ScreenStage({
   };
 
   const pressed = useRef(new Set<number>());
-  const keysDown = useRef(new Set<number>());
+  /** The keys held here → the key held there (they can differ: see keyPress). */
+  const keysDown = useRef(new Map<string, number>());
 
   const releaseAll = useCallback(() => {
     if (pressed.current.size === 0 && keysDown.current.size === 0) return;
@@ -313,24 +314,24 @@ export function ScreenStage({
     if (!control) return;
     // ⌘V / Ctrl+V pastes *this* computer's clipboard (typed out) via the paste event.
     if (e.code === "KeyV" && (macKeys ? e.metaKey : e.ctrlKey) && !e.shiftKey && !e.altKey) return;
-    const code = evdevCode(e.code, macKeys);
     e.preventDefault();
     e.stopPropagation();
-    if (code !== null) {
-      // The remote compositor auto-repeats on its own while the key stays down.
-      if (e.repeat && keysDown.current.has(code)) return;
-      keysDown.current.add(code);
-      enqueue({ _tag: "KeyCode", code, down: true });
-    } else if (e.key.length === 1) {
-      enqueue({ _tag: "Type", text: e.key });
+    const press = keyPress(e, macKeys);
+    if (press?.kind === "code") {
+      // The remote app auto-repeats on its own while the key stays down.
+      if (e.repeat && keysDown.current.has(e.code)) return;
+      keysDown.current.set(e.code, press.code);
+      enqueue({ _tag: "KeyCode", code: press.code, down: true });
+    } else if (press) {
+      enqueue({ _tag: "Type", text: press.text });
     }
   };
   const onKeyUp = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!control) return;
-    const code = evdevCode(e.code, macKeys);
-    if (code === null || !keysDown.current.has(code)) return;
+    const code = keysDown.current.get(e.code);
+    if (code === undefined) return;
     e.preventDefault();
-    keysDown.current.delete(code);
+    keysDown.current.delete(e.code);
     enqueue({ _tag: "KeyCode", code, down: false });
   };
 

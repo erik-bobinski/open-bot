@@ -113,7 +113,6 @@ export async function doctor(): Promise<DoctorResult> {
       ["grim", "screen capture", "grim"],
       ["ffmpeg", "live video", "ffmpeg"],
       ["ydotool", "mouse & keys", "ydotool (and run ydotoold)"],
-      ["wtype", "typing text", "wtype"],
     ] as const) {
       const found = which(tool);
       line(found ? OK : WARN, tool, why, found ? "" : `Install ${pkg}`);

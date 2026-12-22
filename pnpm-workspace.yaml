@@ -7,6 +7,8 @@ allowBuilds:
   esbuild: true
   electron-winstaller: false
   node-pty: true
+  # Its prebuilt binary is a separate package, so its build script has nothing to do.
+  koffi: false
 
 catalog:
   "@effect/platform-node": 4.1.5

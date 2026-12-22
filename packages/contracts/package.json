@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./cards": "./src/cards.ts"
+    "./cards": "./src/cards.ts",
+    "./keyboard": "./src/keyboard.ts"
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit",

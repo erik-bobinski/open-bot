@@ -18,6 +18,7 @@
     "@effect/platform-node": "catalog:",
     "@open-bot/contracts": "workspace:*",
     "effect": "catalog:",
+    "koffi": "3.5.1",
     "node-pty": "1.1.0"
   },
   "devDependencies": {

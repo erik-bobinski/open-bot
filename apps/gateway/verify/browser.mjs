@@ -86,6 +86,14 @@ export async function attach(target) {
       await mouse("mousePressed", x, y, { ...left, buttons: 1 });
       await mouse("mouseReleased", x, y, left);
     },
+    /** A key press as a person's keyboard makes it: which key, and the character it types. */
+    key: async (code, key, keyCode, { shift = false } = {}) => {
+      const modifiers = shift ? 8 : 0;
+      const event = { code, key, windowsVirtualKeyCode: keyCode, modifiers };
+      const text = key.length === 1 ? { text: key } : {};
+      await send("Input.dispatchKeyEvent", { type: "keyDown", ...event, ...text });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+    },
     screenshot: async (file) => {
       const { data } = await send("Page.captureScreenshot", { format: "png" });
       if (file) fs.writeFileSync(file, Buffer.from(data, "base64"));

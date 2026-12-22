@@ -21,8 +21,19 @@ cleanly. Without labwc it falls back to sway (tiled windows, same wallpaper and 
 How input works on a headless desktop (found while building it): the session has no input
 devices, so the compositor's own cursor commands never reach apps. The gateway keeps a virtual pointer
 connected per desktop (wlr-virtual-pointer, spoken directly in `desktops/virtualPointer.ts`).
-Keys go through `wtype` with a short start delay; held modifiers from Take control are tracked by
-the gateway and sent as chords (`desktops/keys.ts`).
+
+**Typing.** Each desktop also has a virtual keyboard, connected for as long as it runs
+(`desktops/virtualKeyboard.ts`): one device with a whole US layout, so every key arrives with its own
+key code, modifiers can be held over a click, and a held key repeats. Text becomes the keys a person
+would press (`desktops/keyboard.ts`); characters with no key (é, €, 日) borrow a letter's, as on
+another country's layout, and emoji are handed to the focused field as an on-screen keyboard would.
+The apps and the gateway share one table of keys, `packages/contracts/src/keyboard.ts`.
+
+Don't type with `wtype`, `xdotool` or similar. They make up a keyboard per run and number its keys
+from 1, so every single key claims to be Escape and the 14th different letter is Backspace. Chromium
+looks at that as well as at the character: `.`, `@`, `-` and the space never arrived, while letters
+looked fine. `keyboard.test.ts` fails if one comes back, and `pnpm run verify` types every key and
+character on real bot desktops and reads them back from the browser and terminal there.
 
 ## Goal
 
@@ -35,8 +46,8 @@ Target: people running the gateway on a Linux home server, often one with no mon
    desktop** (the host's live Hyprland session, as today).
 2. **Own desktops are headless sessions.** The gateway starts a small headless Wayland
    compositor (`labwc`, or `sway`; headless backend) per bot, default 1920×1080. Each has its own screen,
-   pointer and keyboard; screenshots via `grim` and typing via `wtype` against that session's
-   `WAYLAND_DISPLAY`, pointer via its virtual-pointer protocol instead of `ydotool` (which
+   pointer and keyboard; screenshots via `grim` against that session's
+   `WAYLAND_DISPLAY`, pointer and keyboard via its virtual-input protocols instead of `ydotool` (which
    injects into whichever session is in front). Needs Linux, not Hyprland, and no monitor or GPU.
 3. **A desktop is a home folder.** Each desktop session runs with its own `HOME` under the
    gateway's data dir (`<data>/desktops/<botId>/home`): browser profiles and logins, app

@@ -17,14 +17,14 @@ import * as Schedule from "effect/Schedule";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
-import { comboToWtypeArgs, type ComputerShape, type WindowInfo } from "../computer.ts";
+import type { ComputerShape, WindowInfo } from "../computer.ts";
 import { GatewayConfig } from "../config.ts";
 import { Store } from "../store.ts";
-import { run, runBuffer, which } from "../providers/process.ts";
+import { runBuffer, which } from "../providers/process.ts";
 import { availableApps, dockApp } from "../launchApps.ts";
-import { chordArgs, keysymFor, MODIFIERS } from "./keys.ts";
 import { setOutputMode, type Toplevels, trackToplevels } from "./desktopClient.ts";
 import { writeCompositorFiles, writeHomeFiles } from "./look.ts";
+import { connectVirtualKeyboard, type VirtualKeyboard } from "./virtualKeyboard.ts";
 import { connectVirtualPointer, type VirtualPointer } from "./virtualPointer.ts";
 import { connectWayland, type WaylandConnection } from "./wayland.ts";
 
@@ -37,7 +37,7 @@ import { connectWayland, type WaylandConnection } from "./wayland.ts";
  * It looks and works like a computer (see look.ts): labwc for windows that move, minimize,
  * maximize and close, plus XFCE's wallpaper and dock when xfdesktop and xfce4-panel are
  * installed, each on a private session bus. Without labwc, sway is used (tiled windows).
- * Linux only, and needs `grim` and `wtype` (which computer use needs anyway).
+ * Linux only, and needs `grim` (which computer use needs anyway).
  */
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
@@ -53,6 +53,7 @@ interface Session {
   readonly bus: NodeChild.ChildProcess | null;
   readonly env: Record<string, string>;
   readonly pointer: VirtualPointer;
+  readonly keyboard: VirtualKeyboard;
   readonly client: WaylandConnection;
   readonly toplevels: Toplevels;
   readonly computer: ComputerShape;
@@ -118,17 +119,12 @@ export const make = Effect.gen(function* () {
     labwc: which("labwc"),
     sway: which("sway"),
     grim: which("grim"),
-    wtype: which("wtype"),
     bus: which("dbus-daemon"),
     xfdesktop: which("xfdesktop"),
     panel: which("xfce4-panel"),
   };
   const compositor = tools.labwc ? "labwc" : tools.sway ? "sway" : null;
-  const missing = [
-    ...(compositor ? [] : ["labwc (or sway)"]),
-    ...(tools.grim ? [] : ["grim"]),
-    ...(tools.wtype ? [] : ["wtype"]),
-  ];
+  const missing = [...(compositor ? [] : ["labwc (or sway)"]), ...(tools.grim ? [] : ["grim"])];
   const availability =
     process.platform !== "linux"
       ? { ok: false, detail: "Needs a Linux gateway." }
@@ -271,6 +267,12 @@ export const make = Effect.gen(function* () {
     const toplevels = await trackToplevels(client).catch((e: unknown) =>
       abort((e as Error).message),
     );
+    // Both before any app starts, and connected for as long as the desktop runs: an app that opens
+    // before there's a keyboard loses the first key.
+    const keyboard = await connectVirtualKeyboard(socket).catch((e: unknown) =>
+      abort((e as Error).message),
+    );
+    cleanup.push(() => keyboard.close());
     const pointer = await connectVirtualPointer(socket, { width: WIDTH, height: HEIGHT }).catch(
       (e: unknown) => abort((e as Error).message),
     );
@@ -300,12 +302,14 @@ export const make = Effect.gen(function* () {
       bus,
       env,
       pointer,
+      keyboard,
       client,
       toplevels,
       children,
       computer: desktopComputer({
         env,
         pointer,
+        keyboard,
         toplevels,
         launch,
         tools,
@@ -316,6 +320,7 @@ export const make = Effect.gen(function* () {
     };
     child.on("exit", () => {
       pointer.close();
+      keyboard.close();
       client.close();
       if (sessions.get(botId) === session) sessions.delete(botId);
       endSession(session);
@@ -371,6 +376,7 @@ export const make = Effect.gen(function* () {
     for (const t of open) s.toplevels.close(t.id);
     const finish = () => {
       s.pointer.close();
+      s.keyboard.close();
       s.client.close();
       s.process.kill("SIGTERM");
       setTimeout(() => s.process.exitCode === null && s.process.kill("SIGKILL"), 3000).unref();
@@ -411,6 +417,7 @@ export const make = Effect.gen(function* () {
           live &&
           live.process.exitCode === null &&
           !live.pointer.closed() &&
+          !live.keyboard.closed() &&
           !live.client.closed()
         ) {
           live.lastUsed = Date.now();
@@ -480,12 +487,13 @@ export const layer = Layer.effect(Desktops, make);
 function desktopComputer(opts: {
   readonly env: Record<string, string>;
   readonly pointer: VirtualPointer;
+  readonly keyboard: VirtualKeyboard;
   readonly toplevels: Toplevels;
   readonly launch: (command: string) => void;
-  readonly tools: { readonly grim: string | null; readonly wtype: string | null };
+  readonly tools: { readonly grim: string | null };
   readonly used: () => void;
 }): ComputerShape {
-  const { env, pointer, toplevels, tools, used } = opts;
+  const { env, pointer, keyboard, toplevels, tools, used } = opts;
   const display: Display = {
     name: OUTPUT,
     x: 0,
@@ -494,25 +502,14 @@ function desktopComputer(opts: {
     height: HEIGHT,
     focused: true,
   };
-  const held = new Set<string>(); // modifiers held during Take control
   const buttons = new Set<"left" | "right" | "middle">();
   const lock = Semaphore.makeUnsafe(1);
 
-  const exec = (cmd: string | null, args: ReadonlyArray<string>, what: string, input?: string) =>
-    Effect.gen(function* () {
-      if (!cmd) return yield* fail(`${what}: required tool is not installed on the gateway`);
-      const r = yield* Effect.promise(() =>
-        run(cmd, args, { env, ...(input !== undefined ? { input } : {}) }),
-      );
-      if (r.code !== 0)
-        return yield* fail(`${what} failed: ${r.stderr.trim() || `exit ${r.code}`}`);
-      return r.stdout;
+  const keys = (what: string, run: () => void | Promise<void>) =>
+    Effect.tryPromise({
+      try: async () => run(),
+      catch: (e) => fail(`${what} failed: ${(e as Error).message}`),
     });
-  // A short pause first: each wtype run is a new keyboard, and apps need a moment to load its
-  // layout before the first key (with none, the first character is lost). 10 ms delivered 50 of
-  // 50 keys in testing (3 ms did too); 60 ms made each key take ~85 ms, which felt laggy.
-  const wtype = (args: ReadonlyArray<string>, what: string, input?: string) =>
-    exec(tools.wtype, ["-s", "10", ...args], what, input);
 
   const capture = (req: ScreenRequest) =>
     Effect.gen(function* () {
@@ -571,24 +568,14 @@ function desktopComputer(opts: {
           pointer.wheel(action.dy);
         });
       case "Type":
-        return Effect.asVoid(wtype(["-"], "type", action.text));
+        return keys("type", () => keyboard.type(action.text));
       case "Key":
-        return Effect.asVoid(wtype(comboToWtypeArgs(action.combo), `key ${action.combo}`));
+        return keys("key", () => keyboard.press(action.combo));
       case "KeyCode":
-        return Effect.gen(function* () {
-          const modifier = MODIFIERS[action.code];
-          if (modifier) {
-            if (action.down) held.add(modifier);
-            else held.delete(modifier);
-            return;
-          }
-          const keysym = keysymFor(action.code);
-          if (!action.down || !keysym) return;
-          yield* wtype(chordArgs(keysym, held), "key");
-        });
+        return keys("key", () => keyboard.key(action.code, action.down));
       case "ReleaseAll":
         return Effect.sync(() => {
-          held.clear();
+          if (!keyboard.closed()) keyboard.releaseAll();
           for (const b of buttons) pointer.button(b, false);
           buttons.clear();
         });
@@ -617,7 +604,7 @@ function desktopComputer(opts: {
       hostname: NodeOS.hostname(),
       displays: [display],
       canCapture: Boolean(tools.grim),
-      canControl: Boolean(tools.wtype),
+      canControl: true,
       canTerminal: false,
       detail: "",
       apps: availableApps(),

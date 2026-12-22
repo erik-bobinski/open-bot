@@ -14,7 +14,7 @@ already pay for: **Codex** (ChatGPT plan), **Claude Code** (claude.ai plan) and 
 | Apps      | An Electron app, a phone app and any browser on the tailnet, talking **Effect RPC over WebSocket** to the gateway         |
 | Sync      | Per-thread event log with monotonic `seq`; `threads.subscribe(afterSeq)` replays, sends `Synchronized`, then streams live |
 | Approvals | `ApprovalRequested` → **Allow once / Allow for session / Deny**; any connected client can answer                          |
-| Screen    | `computer.screen` stream (grim JPEG frames) + `computer.input` (hyprctl/ydotool/wtype), with a view-only mode by default  |
+| Screen    | `computer.screen` stream (grim JPEG frames) + `computer.input` (hyprctl/ydotool), with a view-only mode by default        |
 | Terminal  | `terminal.start` PTY streams + the agents' own shell tools                                                                |
 | Models    | **You** choose the provider and model for each bot, and each one uses that provider's subscription                        |
 
@@ -30,7 +30,7 @@ already pay for: **Codex** (ChatGPT plan), **Claude Code** (claude.ai plan) and 
  └───────────────────────────────┘                │  │   └ adapters ─► codex app-server (JSON-RPC)│
                                                   │  │               ─► claude (Agent SDK)        │
                                                   │  │               ─► agy acp (ACP)             │
-                                                  │  ├ Computer: grim / hyprctl / ydotool / wtype │
+                                                  │  ├ Computer: grim / hyprctl / ydotool         │
                                                   │  └ Terminals: node-pty                        │
                                                   └──────────────────────────────────────────────┘
 ```
@@ -102,7 +102,8 @@ Tooling follows T3 Code. **Vite+ (`vp`)** runs dev, build, pack (tsdown), test (
   - frames come from `grim -t jpeg -s <scale> -o <output> -`;
   - the pointer is moved with `hyprctl dispatch movecursor`;
   - clicks and wheel go through `ydotool` (the user's `ydotoold` socket);
-  - typing and key combos go through `wtype`.
+  - typing and key combos go through a virtual keyboard with a real layout
+    (`desktops/virtualKeyboard.ts`; see "Typing" in [bot-desktops.md](bot-desktops.md)).
 
   When the gateway runs as a systemd service, it discovers the Hyprland instance and Wayland
   socket from `$XDG_RUNTIME_DIR`.
@@ -220,6 +221,8 @@ through RPC. The pipeline:
 - Button down/up and raw evdev key down/up go through `ydotoold`, so drags and held modifiers
   work exactly like local hardware. For example, super+drag moves windows.
 - On a Mac, ⌘ is sent as Ctrl and Control as Super.
+- A key that types something else on your keyboard than on a US one (another layout, an accent,
+  Caps Lock) is sent as its character, so what arrives is what you typed.
 - `ReleaseAll` lifts anything still held when control ends, the window blurs, or the gateway
   stops.
 
@@ -241,7 +244,7 @@ Tools:
 | `computer_screenshot`                                | JPEG downscaled to ≤1280 px wide; later coordinates are in this image's space |
 | `computer_windows`                                   | Lists windows via `hyprctl clients`                                           |
 | `computer_click`, `computer_move`, `computer_scroll` | Pointer actions                                                               |
-| `computer_type`, `computer_key`                      | Text and key chords via `wtype`                                               |
+| `computer_type`, `computer_key`                      | Text and key chords, as real key presses                                      |
 | `computer_focus_window`                              | Focuses a window                                                              |
 | `computer_launch`                                    | Starts an app via `hl.dsp.exec_cmd`                                           |
 
