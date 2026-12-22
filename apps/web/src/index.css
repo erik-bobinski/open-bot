@@ -873,12 +873,14 @@ summary,
   animation: cite-flash 1.6s ease-out;
 }
 
-/* @mentions in group chats (features/chat/Mention.tsx): the bot's avatar and name, in its color. */
+/* A bot named in a message (features/chat/Mention.tsx): its avatar and name, in its color. */
 .mention {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  /* Room for the hover's fill, without a gap before a period or an 's. */
   padding: 0 3px;
+  margin: 0 -3px;
   border-radius: 6px;
   font-weight: 500;
   color: var(--mention);

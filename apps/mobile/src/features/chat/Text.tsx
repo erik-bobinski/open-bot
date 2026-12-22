@@ -38,24 +38,29 @@ export function Text({ className = "", ...props }: TextProps & { className?: str
  * (a TextInput that can't be edited) sized to its text; nested Text runs keep their styles.
  * Bare URLs stay tappable through the text view's own link detection. Android's selectable
  * Text already does range selection, and so does the web.
+ *
+ * `rich`: the text has things to tap or pictures in it, which that text view can't. It's a plain
+ * selectable Text then; copying a part goes through the message's Quote a part.
  */
 export function SelectableText({
   className = "",
   style,
   children,
   accessibilityRole,
+  rich = false,
 }: {
   className?: string;
   style?: StyleProp<TextStyle>;
   children: ReactNode;
   accessibilityRole?: "header";
+  rich?: boolean;
 }) {
   const classes = cx(
     !SIZE.test(className) && "text-[15px]",
     !COLOR.test(className) && "text-ink",
     className,
   );
-  if (Platform.OS !== "ios") {
+  if (rich || Platform.OS !== "ios") {
     return (
       <RNText selectable className={classes} style={style} accessibilityRole={accessibilityRole}>
         {children}

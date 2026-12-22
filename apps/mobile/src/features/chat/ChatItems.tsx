@@ -14,7 +14,7 @@ import { stampTime } from "@open-bot/client/lib/time";
 import { BUBBLE_COLORS } from "@open-bot/client/avatar";
 import { call } from "@open-bot/client/rpc/gateway";
 import { errorText, openBot } from "@open-bot/client/state/actions";
-import { useActivity } from "@open-bot/client/state/activity";
+import { useActivity, useOtherBots } from "@open-bot/client/state/activity";
 import { groupTitle, useGroups } from "@open-bot/client/state/groups";
 import type { ChatItem } from "@open-bot/client/state/threadReducer";
 import {
@@ -102,7 +102,7 @@ export const BlockView = memo(function BlockView({
   threadId: string;
   /** The chat's bot; in a group, whoever the block is from (none: the user, or a former member). */
   bot: Bot | undefined;
-  /** Group chats: the bots an @mention can mean. */
+  /** Group chats: the bots your @mentions can mean. */
   bots?: ReadonlyArray<Bot> | undefined;
   queued: boolean;
   waiting: boolean;
@@ -143,7 +143,7 @@ export const BlockView = memo(function BlockView({
             />
           );
         case "assistant":
-          return <AssistantBubble item={block.item} threadId={threadId} bots={bots} />;
+          return <AssistantBubble item={block.item} threadId={threadId} botId={bot?.id} />;
         case "approval":
           return (
             <ApprovalCard item={block.item} threadId={threadId} botName={bot?.name ?? "A bot"} />
@@ -322,6 +322,7 @@ function AskRow({ block, bot }: { block: Extract<Block, { type: "ask" }>; bot: B
   const canGroup = useGroups((s) => s.ready);
   const [expanded, setExpanded] = useState(false);
   const target = useBotByName(block.botName);
+  const named = useOtherBots(target?.id);
   const name = target?.name ?? block.botName;
   const question = firstLine(block.question);
   return (
@@ -378,7 +379,7 @@ function AskRow({ block, bot }: { block: Extract<Block, { type: "ask" }>; bot: B
             <Text className="text-[14px] leading-[20px] text-ink-40">{block.question}</Text>
           ) : null}
           {block.reply ? (
-            <Markdown text={block.reply} tone="muted" />
+            <Markdown text={block.reply} tone="muted" bots={named} />
           ) : (
             <Text className="text-[14px] leading-[20px] text-ink-40">Waiting for {name}…</Text>
           )}
@@ -454,18 +455,20 @@ function GroupToolRow({ block }: { block: Extract<Block, { type: "group" }> }) {
 function AssistantBubble({
   item,
   threadId,
-  bots,
+  botId,
 }: {
   item: Item<"assistant">;
   threadId: string;
-  bots?: ReadonlyArray<Bot> | undefined;
+  /** Who said it. */
+  botId: string | undefined;
 }) {
+  const named = useOtherBots(botId);
   if (!item.text.trim()) return null;
   return (
     <View className="flex-row items-end gap-1">
       <View className="max-w-[85%] min-w-0 shrink items-start">
         <View className="max-w-full min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2">
-          <Markdown text={item.text} bots={bots} />
+          <Markdown text={item.text} bots={named} />
         </View>
         <ReactionChips threadId={threadId} itemId={item.id} yours={false} />
       </View>

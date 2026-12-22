@@ -1,3 +1,4 @@
+import { NAMING_TEAMMATES } from "./memory/memoryDb.ts";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 
@@ -843,9 +844,9 @@ export const make = Effect.gen(function* () {
         return { session: live.session, missed: null };
       // Bot settings, its apps or its group changed: restart, resuming the provider session.
       if (live) yield* closeSession(thread.id);
-      const memoryPreamble = [yield* store.memoryPreamble(bot.id), group]
-        .filter(Boolean)
-        .join("\n\n");
+      const memoryPreamble = [yield* store.memoryPreamble(bot.id), group || NAMING_TEAMMATES].join(
+        "\n\n",
+      );
       const known = yield* store.agentSession(thread.id, bot.provider);
       const { hooks, dispose } = makeHooks(thread, bot.provider);
       const session = yield* Effect.tryPromise({
