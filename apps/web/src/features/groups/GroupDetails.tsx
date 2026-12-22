@@ -42,7 +42,7 @@ export function GroupDetails({ group, visible }: { group: Group; visible: boolea
   const tab = useUi((s) => s.detailsTab);
   return (
     <aside aria-label={`${title} details`} className="flex h-full min-h-0 flex-col bg-panel">
-      <div className="app-drag flex h-[60px] shrink-0 items-center gap-1.5 px-3">
+      <div className="app-drag flex h-[60px] shrink-0 items-center gap-1.5 px-3 max-md:pl-lights">
         <IconButton label="Group settings" round onClick={() => openGroupSettings(group.id)}>
           <Settings className={ICON} />
         </IconButton>

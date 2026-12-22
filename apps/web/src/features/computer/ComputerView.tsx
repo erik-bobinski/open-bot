@@ -58,14 +58,6 @@ export function ComputerHost() {
   ) : null;
 }
 
-const mac = (): boolean => {
-  try {
-    return window.openBot?.platform === "darwin";
-  } catch {
-    return false;
-  }
-};
-
 function ComputerOverlay({ open }: { open: boolean }) {
   const client = useClient();
   const info = useComputerInfo((s) => s.info);
@@ -177,12 +169,7 @@ function ComputerOverlay({ open }: { open: boolean }) {
       )}
     >
       {/* Top: which desktop, and the window controls (the screen itself stays clear). */}
-      <div
-        className={cx(
-          "app-drag flex h-14 shrink-0 items-center gap-2 pr-3",
-          mac() ? "pl-[80px]" : "pl-4",
-        )}
-      >
+      <div className="app-drag pl-lights flex h-14 shrink-0 items-center gap-2 pr-3">
         {ownDesktops.length ? (
           <Select
             variant="bar"

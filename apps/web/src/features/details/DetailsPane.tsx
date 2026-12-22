@@ -48,7 +48,7 @@ export function DetailsPane({
 
   return (
     <aside aria-label={`${bot.name} details`} className="flex h-full min-h-0 flex-col bg-panel">
-      <div className="app-drag flex h-[60px] shrink-0 items-center gap-1.5 px-3">
+      <div className="app-drag flex h-[60px] shrink-0 items-center gap-1.5 px-3 max-md:pl-lights">
         <IconButton label="Bot settings" round onClick={() => openBotPage(bot.id)}>
           <Settings className={ICON} />
         </IconButton>

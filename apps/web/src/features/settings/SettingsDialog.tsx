@@ -130,7 +130,7 @@ function SettingsDialog({ section }: { section: SettingsSection }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-overlay sm:p-[4vh_4vw]"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-overlay sm:p-[max(4vh,env(titlebar-area-height,0px))_4vw]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeSettings();
       }}
@@ -145,7 +145,7 @@ function SettingsDialog({ section }: { section: SettingsSection }) {
       >
         <nav
           aria-label="Settings sections"
-          className="flex shrink-0 gap-0.5 p-2 sm:w-[216px] sm:flex-col sm:border-r sm:border-line sm:p-3 max-sm:overflow-x-auto max-sm:pr-12"
+          className="flex shrink-0 gap-0.5 p-2 sm:w-[216px] sm:flex-col sm:border-r sm:border-line sm:p-3 max-sm:pl-lights max-sm:overflow-x-auto max-sm:pr-12"
         >
           {SECTIONS.map((s) => (
             <button
