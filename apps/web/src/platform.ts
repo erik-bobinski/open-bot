@@ -12,7 +12,12 @@ export interface OpenBotBridge {
   /** The theme setting, for the window bar the OS draws. */
   readonly setTheme?: (theme: string) => Promise<void>;
   readonly setBadge?: (count: number) => Promise<unknown> | void;
-  readonly notify?: (notification: { title: string; body: string }) => Promise<unknown> | void;
+  /** `threadId`: the chat a click on it opens. */
+  readonly notify?: (notification: {
+    title: string;
+    body: string;
+    threadId: string;
+  }) => Promise<unknown> | void;
   /** Gateway URL baked into the desktop build + a device name for pairing requests. */
   readonly getDefaults?: () => Promise<{ url: string; deviceName: string } | null>;
   /** Desktop build version + updater state (see state/desktopApp.ts). */
@@ -30,7 +35,9 @@ export interface OpenBotBridge {
   readonly quickDone?: (threadId: string | null) => Promise<void>;
   readonly quickHide?: () => Promise<void>;
   readonly onQuickShown?: (listener: () => void) => () => void;
-  /** Main window: open a chat sent from the quick bar. */
+  /** Main window: Settings… was picked in the Mac menu bar. */
+  readonly onOpenSettings?: (listener: () => void) => () => void;
+  /** Main window: open a chat sent from the quick bar, or whose notification was clicked. */
   readonly onOpenThread?: (listener: (threadId: string) => void) => () => void;
 }
 
@@ -179,7 +186,8 @@ export function installWebPlatform(): void {
     deviceName,
     isLooking: () => document.visibilityState === "visible" && focused,
     setBadge: (count) => best(() => window.openBot?.setBadge?.(count)),
-    notify: ({ title, body }) => best(() => window.openBot?.notify?.({ title, body })),
+    notify: ({ title, body, threadId }) =>
+      best(() => window.openBot?.notify?.({ title, body, threadId })),
     openThread,
     openHome,
     currentThreadId,
