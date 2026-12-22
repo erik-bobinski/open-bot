@@ -13,8 +13,9 @@ import { markdownPreview } from "../lib/preview.ts";
 import { platform } from "../platform.ts";
 import { call } from "../rpc/gateway.ts";
 import { setDraft } from "./drafts.ts";
+import { PLAIN, wittyPhrase } from "./phrases.ts";
 import { forgetThreadView } from "./threads.ts";
-import { phraseForTool } from "./transcript.ts";
+import { workForTool } from "./transcript.ts";
 
 /**
  * Group chats: several bots and the user in one chat. A group's id is used like a
@@ -84,8 +85,9 @@ const are = (names: ReadonlyArray<string>, doing: string) =>
 /**
  * What the members are doing, as one line: "Alice is typing…", "Alice · Searching the web…",
  * "Alice and Bob are working · Carol is reading…". Empty when nobody's in a turn.
+ * `step` (usePhraseStep) picks a witty line for one bot's work; without it, it's plain.
  */
-export function presenceText(turns: ReadonlyArray<GroupTurn>, bots: Bots): string {
+export function presenceText(turns: ReadonlyArray<GroupTurn>, bots: Bots, step?: number): string {
   const names = (list: ReadonlyArray<GroupTurn>) => list.map((t) => bots[t.botId]?.name ?? "A bot");
   const waiting = turns.filter((t) => t.phase === "waiting");
   const busy = turns.filter((t) => t.phase === "working" || t.phase === "typing");
@@ -93,9 +95,14 @@ export function presenceText(turns: ReadonlyArray<GroupTurn>, bots: Bots): strin
   const parts: string[] = [];
   if (waiting.length) parts.push(are(names(waiting), "waiting for you"));
   const one = busy.length === 1 ? busy[0] : undefined;
-  if (one?.tool)
+  const work = one?.tool
+    ? workForTool({ kind: one.tool.kind as ToolKind, title: one.tool.title })
+    : one?.phase === "working" && step !== undefined
+      ? "thinking"
+      : null;
+  if (one && work)
     parts.push(
-      `${names([one])[0]} · ${phraseForTool({ kind: one.tool.kind as ToolKind, title: one.tool.title })}`,
+      `${names([one])[0]} · ${step === undefined ? PLAIN[work] : wittyPhrase(work, one.botId, step)}`,
     );
   else if (busy.length)
     parts.push(are(names(busy), busy.every((t) => t.phase === "typing") ? "typing" : "working"));
@@ -109,12 +116,13 @@ export function presenceText(turns: ReadonlyArray<GroupTurn>, bots: Bots): strin
 export function groupLine(
   group: Group,
   bots: Bots,
+  step?: number,
 ): { readonly text: string; readonly tone: "normal" | "attention" } {
   // Reading alone isn't news: most of it ends in silence.
   const shown = group.turns.filter((t) => t.phase !== "reading");
   if (shown.length)
     return {
-      text: presenceText(shown, bots),
+      text: presenceText(shown, bots, step),
       tone: shown.some((t) => t.phase === "waiting") ? "attention" : "normal",
     };
   const said = markdownPreview(group.lastMessagePreview);

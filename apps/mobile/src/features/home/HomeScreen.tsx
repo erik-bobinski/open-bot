@@ -14,6 +14,7 @@ import {
 } from "@open-bot/client/state/attention";
 import { useDrafts } from "@open-bot/client/state/drafts";
 import { groupLine, groupTitle, useGroups } from "@open-bot/client/state/groups";
+import { usePhraseStep } from "@open-bot/client/state/phrases";
 import { loadProviders, useProviders } from "@open-bot/client/state/providers";
 import {
   type RosterRow,
@@ -24,7 +25,7 @@ import {
 } from "@open-bot/client/state/roster";
 import { useThreadViews } from "@open-bot/client/state/threads";
 import { toast } from "@open-bot/client/state/toast";
-import { rowStatusLine } from "@open-bot/client/state/transcript";
+import { rowStatusLine, turnStartedAt } from "@open-bot/client/state/transcript";
 import {
   ArrowDown,
   ArrowUp,
@@ -437,7 +438,8 @@ const BotEntry = memo(function BotEntry({
     threads[0];
   const view = useThreadViews((s) => (focus ? s[focus.id] : undefined));
   const draft = useDrafts((s) => (threads[0] ? s[threads[0].id] : undefined));
-  const status = rowStatusLine(focus, view);
+  const step = usePhraseStep(focus?.status === "running" ? turnStartedAt(view) : null);
+  const status = rowStatusLine(focus, view, step);
   const unread = threads.some((t) => isUnread(t, seen));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const confirmed = useRef(false);
@@ -525,6 +527,7 @@ const GroupEntry = memo(function GroupEntry({ group, ...props }: EntryProps & { 
   const draft = useDrafts((s) => s[group.id]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const unread = isUnread(group, seen);
+  const step = usePhraseStep(group.turns.length ? 0 : null);
   return (
     <>
       <Entry
@@ -537,7 +540,7 @@ const GroupEntry = memo(function GroupEntry({ group, ...props }: EntryProps & { 
         line={
           draft && group.turns.length === 0
             ? { text: `Draft: ${markdownPreview(draft) || draft}`, tone: "normal" }
-            : groupLine(group, bots)
+            : groupLine(group, bots, step)
         }
         at={group.lastSeq > 0 ? group.updatedAt : null}
         unread={unread}

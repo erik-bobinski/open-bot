@@ -122,6 +122,14 @@ const program = Effect.gen(function* () {
     },
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);
+  // One to watch the bot work in.
+  const watch = yield* store.createThread(cody.id, "Watch");
+  yield* add(watch.id, [
+    { _tag: "UserMessage", itemId: "u1", text: "Hi" },
+    { _tag: "TurnStarted", turnId: "t1" },
+    { _tag: "AssistantMessage", itemId: "a1", text: "Hello!" },
+    { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
+  ]);
   // Cards, as show_card leaves them: one that arrived, one on its way, one stuck, and the other parts.
   const cards = yield* store.createThread(bob.id, "Cards");
   yield* add(cards.id, [
@@ -157,6 +165,7 @@ const program = Effect.gen(function* () {
       long: chat.id,
       short: second.id,
       talk: talk.id,
+      watch: watch.id,
       cards: cards.id,
       computer: computer.id,
     }),

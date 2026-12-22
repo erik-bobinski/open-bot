@@ -3,16 +3,17 @@ import { isBoolean, readJson, writeJson } from "@open-bot/client/lib/storage";
 import { errorText, openBot } from "@open-bot/client/state/actions";
 import { useActivity } from "@open-bot/client/state/activity";
 import { groupStatus, groupTitle, presenceText } from "@open-bot/client/state/groups";
+import { usePhraseStep } from "@open-bot/client/state/phrases";
 import { useThreadViews } from "@open-bot/client/state/threads";
 import { toast } from "@open-bot/client/state/toast";
 import { buildGroupBlocks, type GroupBlock } from "@open-bot/client/state/transcript";
 import { X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
 
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
 import { GroupAvatar, PHASE_BLOB } from "../../components/GroupAvatar.tsx";
+import { LiveText } from "../../components/LiveText.tsx";
 import { cx, IconButton } from "../../components/ui.tsx";
 import { navigate } from "../../navigation.ts";
 import { useColors, useNameColor } from "../../theme.ts";
@@ -192,13 +193,15 @@ function Entry({
 /** "Alice is reading…", "Alice and Bob are working…", with the avatars of whoever's at it. */
 function Presence({ group }: { group: Group }) {
   const bots = useActivity((s) => s.bots);
-  const text = presenceText(group.turns, bots);
+  const step = usePhraseStep(group.turns.length ? 0 : null);
+  const plain = presenceText(group.turns, bots);
   const only = group.turns.every((t) => t.phase === "reading");
   return (
     <View
       className="mt-3 flex-row items-center gap-2"
+      accessible
       accessibilityLiveRegion="polite"
-      accessibilityLabel={text}
+      accessibilityLabel={plain}
     >
       <View className="shrink-0 flex-row">
         {group.turns.map((t, i) => {
@@ -210,16 +213,13 @@ function Presence({ group }: { group: Group }) {
           ) : null;
         })}
       </View>
-      <Animated.View
-        key={text}
-        // Reading often ends in silence: say it quietly, and not for a blink.
-        {...(only ? { entering: FadeIn.delay(1000).duration(200) } : {})}
-        className="min-w-0 shrink"
-      >
-        <Text className={cx("text-[14px] leading-[20px]", only ? "text-ink-40" : "text-ink-60")}>
-          {text}
-        </Text>
-      </Animated.View>
+      <LiveText
+        text={presenceText(group.turns, bots, step)}
+        plain={plain}
+        // Reading often ends in silence: not for a blink.
+        delayed={only}
+        still={group.turns.every((t) => t.phase === "waiting")}
+      />
     </View>
   );
 }

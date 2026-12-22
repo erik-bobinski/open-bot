@@ -4,11 +4,13 @@ import { useMemo, useRef, useState } from "react";
 
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
 import { GroupAvatar, PHASE_BLOB } from "../../components/GroupAvatar.tsx";
+import { LiveText } from "../../components/LiveText.tsx";
 import { cx, ICON, IconButton, shortcut } from "../../components/ui.tsx";
 import { errorText, openBot } from "@open-bot/client/state/actions";
 import { useActivity } from "@open-bot/client/state/activity";
 import { groupStatus, groupTitle, presenceText } from "@open-bot/client/state/groups";
 import type { ThreadView } from "@open-bot/client/state/threadReducer";
+import { usePhraseStep } from "@open-bot/client/state/phrases";
 import { useThreadViews } from "@open-bot/client/state/threads";
 import { toast } from "@open-bot/client/state/toast";
 import { buildGroupBlocks, type GroupBlock } from "@open-bot/client/state/transcript";
@@ -217,7 +219,8 @@ function Entry({
 /** "Alice is reading…", "Alice and Bob are working…", with the avatars of whoever's at it. */
 function Presence({ group }: { group: Group }) {
   const bots = useActivity((s) => s.bots);
-  const text = presenceText(group.turns, bots);
+  const step = usePhraseStep(group.turns.length ? 0 : null);
+  const text = presenceText(group.turns, bots, step);
   if (!text) return null;
   const only = group.turns.every((t) => t.phase === "reading");
   return (
@@ -237,16 +240,13 @@ function Presence({ group }: { group: Group }) {
           ) : null;
         })}
       </span>
-      <span
-        key={text}
-        // Reading often ends in silence: say it quietly, and not for a blink.
-        className={cx(
-          "text-[14px] leading-[20px]",
-          only ? "animate-status-delayed text-ink-40" : "text-ink-60",
-        )}
-      >
-        {text}
-      </span>
+      <LiveText
+        text={text}
+        plain={presenceText(group.turns, bots)}
+        // Reading often ends in silence: not for a blink.
+        delayed={only}
+        still={group.turns.every((t) => t.phase === "waiting")}
+      />
     </div>
   );
 }

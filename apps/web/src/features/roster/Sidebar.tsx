@@ -69,10 +69,11 @@ import { DeleteGroupDialog } from "../groups/GroupDetails.tsx";
 import { dropIndex, groupBounds, shiftFor } from "./reorder.ts";
 import { openThread } from "../../state/ui.ts";
 import { installUpdate, useDesktopApp } from "../../state/desktopApp.ts";
+import { usePhraseStep } from "@open-bot/client/state/phrases";
 import { useThreadViews } from "@open-bot/client/state/threads";
 import { toast } from "@open-bot/client/state/toast";
 import { useConnection } from "@open-bot/client/state/connection";
-import { rowStatusLine } from "@open-bot/client/state/transcript";
+import { rowStatusLine, turnStartedAt } from "@open-bot/client/state/transcript";
 import {
   setPaletteOpen,
   openBotPage,
@@ -572,7 +573,8 @@ const BotRow = memo(function BotRow({
   const view = useThreadViews((s) => (focus ? s[focus.id] : undefined));
   const draft = useDrafts((s) => (threads[0] ? s[threads[0].id] : undefined));
   const canGroup = useGroups((s) => s.ready);
-  const status = rowStatusLine(focus, view);
+  const step = usePhraseStep(focus?.status === "running" ? turnStartedAt(view) : null);
+  const status = rowStatusLine(focus, view, step);
   const unread = threads.some((t) => isUnread(t, seen));
 
   return (
@@ -652,7 +654,8 @@ const GroupRow = memo(function GroupRow({ group, ...row }: RowProps & { group: G
   const bots = useActivity((s) => s.bots);
   const draft = useDrafts((s) => s[group.id]);
   const title = groupTitle(group, bots);
-  const line = groupLine(group, bots);
+  const step = usePhraseStep(group.turns.length ? 0 : null);
+  const line = groupLine(group, bots, step);
   const unread = isUnread(group, seen);
   return (
     <>

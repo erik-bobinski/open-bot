@@ -1,6 +1,7 @@
-import { type Card, CRON_SILENT, shownCard, type Thread, type ToolKind } from "@open-bot/contracts";
+import { type Card, CRON_SILENT, shownCard, type Thread } from "@open-bot/contracts";
 
 import { markdownPreview } from "../lib/preview.ts";
+import { PLAIN, type Work, wittyPhrase } from "./phrases.ts";
 import { isQueued, type ChatItem, type Reactions, type ThreadView } from "./threadReducer.ts";
 
 /**
@@ -485,69 +486,75 @@ export function computerActive(view: ThreadView | undefined): boolean {
   );
 }
 
+/** When the current turn began: its first message's time, or 0 when that isn't known. */
+export function turnStartedAt(view: ThreadView | undefined): number {
+  const start = view?.order.findLast((id) => {
+    const item = view.items[id];
+    return item !== undefined && startsTurn(item, view);
+  });
+  return (start && view?.items[start]?.at) || 0;
+}
+
 export interface WorkingPhrase {
+  readonly work: Work;
+  /** What the line says. */
   readonly text: string;
+  /** The same in plain words, for screen readers. */
+  readonly plain: string;
   /** Generic phrases wait ~1s before showing, so quick turns don't flicker. */
   readonly generic: boolean;
   /** Hover detail: the current action. */
-  readonly detail: string | null;
+  readonly detail: string;
 }
 
-const toolPhrase: Record<ToolKind, string> = {
-  command: "Running a command",
-  file: "Editing files",
-  mcp: "Using a tool",
-  web: "Searching the web",
-  agent: "Handing off to a helper",
-  other: "Working on it",
-};
-
-export function phraseForTool(tool: Pick<ToolItem, "kind" | "title">): string {
-  if (isComputerTool(tool)) return "Working on your computer";
-  if (/request_secret/.test(tool.title)) return "Waiting for you";
-  if (isCardTool(tool)) return "Making a card";
-  if (isReactTool(tool)) return "Reacting";
-  if (/vault_(use|list)/.test(tool.title)) return "Checking the vault";
-  if (/cron_(create|update|delete)/.test(tool.title)) return "Setting up a cron";
-  if (/ask_bot/.test(tool.title)) return "Asking a teammate";
-  if (/bots_list/.test(tool.title)) return "Checking teammates";
-  if (/bot_create/.test(tool.title)) return "Making a new bot";
-  if (/group_chat_/.test(tool.title)) return "Setting up a group chat";
-  if (isMemoryTool(tool))
-    return /memory_(search|list)/.test(tool.title) ? "Remembering" : "Saving to memory";
-  return toolPhrase[tool.kind];
+export function workForTool(tool: Pick<ToolItem, "kind" | "title">): Work {
+  if (isComputerTool(tool)) return "computer";
+  if (/request_secret/.test(tool.title)) return "secret";
+  if (isCardTool(tool)) return "card";
+  if (isReactTool(tool)) return "react";
+  if (/vault_(use|list)/.test(tool.title)) return "vault";
+  if (/cron_(create|update|delete)/.test(tool.title)) return "cron";
+  if (/ask_bot/.test(tool.title)) return "askBot";
+  if (/bots_list/.test(tool.title)) return "bots";
+  if (/bot_create/.test(tool.title)) return "newBot";
+  if (/group_chat_/.test(tool.title)) return "group";
+  if (isMemoryTool(tool)) return /memory_(search|list)/.test(tool.title) ? "remember" : "memorize";
+  return tool.kind;
 }
 
-export function workingPhrase(view: ThreadView | undefined): WorkingPhrase {
-  const generic: WorkingPhrase = { text: "Thinking", generic: true, detail: null };
-  if (!view) return generic;
-  const items = currentTurnItems(view);
+/** What the bot is doing. `step` (usePhraseStep) picks a witty line; without it, it's plain. */
+export function workingPhrase(view: ThreadView | undefined, step?: number): WorkingPhrase {
+  const items = view ? currentTurnItems(view) : [];
   const running = items.findLast((i): i is ToolItem => i.type === "tool" && i.status === "running");
-  if (running) {
-    return {
-      text: phraseForTool(running),
-      generic: false,
-      detail: running.input ? `${running.title}: ${running.input}` : running.title,
-    };
-  }
   const last = items.at(-1);
-  if (last?.type === "assistant" && last.streaming) {
-    return { text: "Writing", generic: true, detail: null };
-  }
-  return generic;
+  const work = running
+    ? workForTool(running)
+    : last?.type === "assistant" && last.streaming
+      ? "writing"
+      : "thinking";
+  const plain = PLAIN[work];
+  const seed = view?.activeTurnId ?? view?.threadId ?? "";
+  return {
+    work,
+    text: step === undefined ? plain : wittyPhrase(work, seed, step),
+    plain,
+    generic: !running,
+    detail: running?.input ? `${running.title}: ${running.input}` : (running?.title ?? plain),
+  };
 }
 
 /** The roster row's second line: status first, then the last message. */
 export function rowStatusLine(
   thread: Pick<Thread, "status" | "lastMessagePreview"> | undefined,
   view: ThreadView | undefined,
+  step?: number,
 ): { readonly text: string; readonly tone: "normal" | "attention" | "error" } {
   if (!thread) return { text: "No messages yet", tone: "normal" };
   switch (thread.status) {
     case "waiting":
       return { text: "Permission required", tone: "attention" };
     case "running":
-      return { text: `${workingPhrase(view).text}…`, tone: "normal" };
+      return { text: `${workingPhrase(view, step).text}…`, tone: "normal" };
     case "error":
       return {
         text: markdownPreview(thread.lastMessagePreview) || "Something went wrong",

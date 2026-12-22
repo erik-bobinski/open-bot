@@ -3,14 +3,17 @@ import { PanelRight, Menu as MenuIcon, Monitor, UsersRound } from "lucide-react"
 import { useMemo, useRef } from "react";
 
 import { BlobAvatar, blobStateFor } from "../../components/BlobAvatar.tsx";
+import { LiveText } from "../../components/LiveText.tsx";
 import { cx, ICON, IconButton, shortcut, Spinner } from "../../components/ui.tsx";
 import { useActivity } from "@open-bot/client/state/activity";
 import { useGroups } from "@open-bot/client/state/groups";
+import { usePhraseStep } from "@open-bot/client/state/phrases";
 import { useThreadViews } from "@open-bot/client/state/threads";
 import {
   blockSide,
   buildBlocks,
   computerActive,
+  turnStartedAt,
   workingPhrase,
   quietCronTurn,
 } from "@open-bot/client/state/transcript";
@@ -197,7 +200,7 @@ function Transcript({
   );
 }
 
-/** The avatar is the typing indicator; a short phrase says what's happening. */
+/** The avatar is the typing indicator; a short phrase says what's happening, in its own way. */
 function LiveStatus({
   bot,
   thread,
@@ -207,28 +210,25 @@ function LiveStatus({
   thread: Thread;
   view: ThreadView | undefined;
 }) {
+  const step = usePhraseStep(turnStartedAt(view));
   const waiting = thread.status === "waiting";
-  const phrase = workingPhrase(view);
-  const text = waiting ? "Permission required" : `${phrase.text}…`;
-  const thinking = phrase.text === "Thinking";
+  const phrase = workingPhrase(view, step);
+  const asking = "Permission required";
   return (
     <div className="mt-3 flex items-center gap-2" aria-live="polite">
       <BlobAvatar
         avatar={bot.avatar}
         size={28}
-        state={waiting ? "waiting" : thinking ? "thinking" : "working"}
+        state={waiting ? "waiting" : phrase.work === "thinking" ? "thinking" : "working"}
         seed={bot.id}
       />
-      <span
-        key={text}
-        title={phrase.detail ?? undefined}
-        className={cx(
-          "text-[14px] leading-[20px] text-ink-60",
-          !waiting && phrase.generic && "animate-status-delayed",
-        )}
-      >
-        {text}
-      </span>
+      <LiveText
+        text={waiting ? asking : `${phrase.text}…`}
+        plain={waiting ? asking : `${phrase.plain}…`}
+        title={phrase.detail}
+        delayed={!waiting && phrase.generic}
+        still={waiting || phrase.work === "secret"}
+      />
     </div>
   );
 }

@@ -2,12 +2,14 @@ import type { Bot, Thread } from "@open-bot/contracts";
 import { useActivity } from "@open-bot/client/state/activity";
 import { useGroups } from "@open-bot/client/state/groups";
 import { useBotModelSummary } from "@open-bot/client/state/providers";
+import { usePhraseStep } from "@open-bot/client/state/phrases";
 import { isQueued, type ThreadView } from "@open-bot/client/state/threadReducer";
 import { useThreadViews } from "@open-bot/client/state/threads";
 import {
   blockSide,
   buildBlocks,
   computerActive,
+  turnStartedAt,
   workingPhrase,
   quietCronTurn,
 } from "@open-bot/client/state/transcript";
@@ -15,10 +17,10 @@ import { useRoute, type RouteProp } from "@react-navigation/native";
 import { Monitor } from "lucide-react-native";
 import { useMemo } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BlobAvatar, blobStateFor } from "../../components/BlobAvatar.tsx";
+import { LiveText } from "../../components/LiveText.tsx";
 import { cx, IconButton, Spinner } from "../../components/ui.tsx";
 import { navigate, openComputerFor, type RootStackParams } from "../../navigation.ts";
 import { useColors } from "../../theme.ts";
@@ -167,7 +169,7 @@ function Transcript({
   );
 }
 
-/** The avatar is the typing indicator; a short phrase says what's happening. */
+/** The avatar is the typing indicator; a short phrase says what's happening, in its own way. */
 function LiveStatus({
   bot,
   thread,
@@ -177,29 +179,31 @@ function LiveStatus({
   thread: Thread;
   view: ThreadView | undefined;
 }) {
+  const step = usePhraseStep(turnStartedAt(view));
   const waiting = thread.status === "waiting";
-  const phrase = workingPhrase(view);
-  const text = waiting ? "Permission required" : `${phrase.text}…`;
-  const thinking = phrase.text === "Thinking";
+  const phrase = workingPhrase(view, step);
+  const asking = "Permission required";
+  const plain = waiting ? asking : `${phrase.plain}…`;
   return (
     <View
       className="mt-3 flex-row items-center gap-2"
+      accessible
       accessibilityLiveRegion="polite"
-      accessibilityLabel={text}
-      accessibilityHint={waiting ? undefined : (phrase.detail ?? undefined)}
+      accessibilityLabel={plain}
+      accessibilityHint={waiting || phrase.generic ? undefined : phrase.detail}
     >
       <BlobAvatar
         avatar={bot.avatar}
         size={28}
-        state={waiting ? "waiting" : thinking ? "thinking" : "working"}
+        state={waiting ? "waiting" : phrase.work === "thinking" ? "thinking" : "working"}
         seed={bot.id}
       />
-      <Animated.View
-        key={text}
-        {...(!waiting && phrase.generic ? { entering: FadeIn.delay(1000).duration(200) } : {})}
-      >
-        <Text className="text-[14px] leading-[20px] text-ink-60">{text}</Text>
-      </Animated.View>
+      <LiveText
+        text={waiting ? asking : `${phrase.text}…`}
+        plain={plain}
+        delayed={!waiting && phrase.generic}
+        still={waiting || phrase.work === "secret"}
+      />
     </View>
   );
 }

@@ -2,6 +2,7 @@ import type { Thread, ThreadEvent, ThreadStreamItem } from "@open-bot/contracts"
 import { describe, expect, it } from "vite-plus/test";
 
 import { attentionFor, isUnread, markSeenIn, seedSeen } from "./attention.ts";
+import { WITTY } from "./phrases.ts";
 import { emptyThreadView, reduceThreadAll } from "./threadReducer.ts";
 import {
   shownReactions,
@@ -12,6 +13,7 @@ import {
   friendlyToolTitle,
   isComputerTool,
   rowStatusLine,
+  turnStartedAt,
   workingPhrase,
 } from "./transcript.ts";
 
@@ -262,6 +264,33 @@ describe("status phrases", () => {
       tool(3, "k1", "open_computer.computer_click", "running", "mcp"),
     ]);
     expect(workingPhrase(computer).text).toBe("Working on your computer");
+  });
+
+  it("says it with a wink once it's told which line it's at", () => {
+    const thinking = reduceThreadAll(emptyThreadView("t1"), [
+      ev(1, { _tag: "UserMessage", itemId: "u1", text: "go" }),
+      ev(2, { _tag: "TurnStarted", turnId: "x" }),
+    ]);
+    const { text, plain } = workingPhrase(thinking, 0);
+    expect(WITTY.thinking).toContain(text);
+    expect(plain).toBe("Thinking");
+    // The sidebar says what the chat says.
+    expect(rowStatusLine(thread({ status: "running" }), thinking, 0).text).toBe(`${text}…`);
+    // What needs you is said plainly.
+    const secret = reduceThreadAll(thinking, [
+      tool(3, "s1", "mcp__open-memory__request_secret", "running", "mcp"),
+    ]);
+    expect(workingPhrase(secret, 3).text).toBe("Waiting for you");
+  });
+
+  it("counts a turn from the message it answers", () => {
+    const first = reduceThreadAll(emptyThreadView("t1"), [
+      ev(1, { _tag: "UserMessage", itemId: "u1", text: "go" }),
+      ev(2, { _tag: "TurnStarted", turnId: "x" }),
+      tool(3, "c1", "Run command", "running"),
+    ]);
+    expect(turnStartedAt(first)).toBe(first.items["u1"]?.at);
+    expect(turnStartedAt(undefined)).toBe(0);
   });
 
   it("puts waiting first in the roster line", () => {

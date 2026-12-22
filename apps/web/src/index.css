@@ -651,6 +651,20 @@ summary,
 .animate-slide-right {
   animation: slide-right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* A light passing over the words, left to right: a bot is at it. */
+.shimmer {
+  --rest: rgb(var(--ink-rgb) / 0.5);
+  background: linear-gradient(100deg, var(--rest) 35%, var(--ink) 50%, var(--rest) 65%) 0 0 / 300%
+    100%;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2.2s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+}
 /* Generic working phrases wait ~1s before showing. */
 .animate-status-delayed {
   animation: status-in 200ms ease-out 1s both;
@@ -666,11 +680,23 @@ summary,
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .shimmer {
+    animation: none !important;
+    background: none;
+    color: var(--ink-60);
+  }
   /* Poses stay; only the motion goes. */
   .blob .blob-body,
   .blob .blob-eyes,
   .blob .blob-eye {
     animation: none !important;
+  }
+}
+
+/* Forced colors drop the background, and the words with it. */
+@media (forced-colors: active) {
+  .shimmer {
+    color: CanvasText;
   }
 }
 

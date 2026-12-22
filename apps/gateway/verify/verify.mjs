@@ -14,6 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { PRINTING_KEYS } from "../../../packages/contracts/src/keyboard.ts";
+import { PLAIN, PHRASE_MS, WITTY } from "../../../packages/client/src/state/phrases.ts";
 import { launch } from "./browser.mjs";
 import { keyPages } from "./keyPage.mjs";
 
@@ -133,6 +134,7 @@ async function verifyBuild() {
     layoutChecks(app),
     cardChecks(app),
     talkChecks(app),
+    workingChecks(app),
     ...(atOnce ? [keyboardChecks(app)] : []),
   ]);
   if (!atOnce) await keyboardChecks(app);
@@ -517,6 +519,80 @@ async function talkChecks(app) {
     await page.until("the bot answers it", () =>
       document.body.innerText.includes("You said: Red ones please"),
     );
+    expect(!page.errors.length, page.errors.join("\n"));
+  });
+  page.close();
+}
+
+/** What a bot at work looks like: a witty line with a light passing over it, and a new one in time. */
+async function workingChecks(app) {
+  const page = await openChat(await newBrowser(), app, app.seeded.watch, { motion: true });
+  /** The line's words, and what a screen reader hears. */
+  const line = (work) =>
+    page.until(
+      `it says it's ${work}`,
+      (plain) => {
+        const words = document.querySelector(".shimmer");
+        const heard = words?.closest("[aria-live]").querySelector(".sr-only").textContent;
+        return heard === plain ? words.textContent : null;
+      },
+      `${PLAIN[work]}…`,
+    );
+  const witty = (work, text) =>
+    expect(WITTY[work].includes(text.replace(/…$/, "")), `"${text}" isn't a line for ${work}`);
+
+  await check("a bot at work says so in its own way, and it shimmers", async () => {
+    await page.run(() => document.querySelector("textarea").focus());
+    await page.send("Input.insertText", { text: "Take your time" });
+    await page.key("Enter", "Enter", 13);
+    const first = await line("thinking");
+    witty("thinking", first);
+    await sleep(1500); // it waits a second before it shows
+    const beside = await page.run(() => document.querySelector("nav").innerText);
+    expect(beside.includes(first), `the sidebar doesn't say "${first}"`);
+    await page.screenshot(path.join(out, "working.png"));
+
+    // Stop the light in the middle: the words there are bright, and those at the edges dim.
+    const { left, width, top, height } = await page.run(() => {
+      const words = document.querySelector(".shimmer");
+      const [light] = words.getAnimations();
+      if (light?.playState !== "running") return {};
+      light.pause();
+      light.currentTime = light.effect.getComputedTiming().duration / 2;
+      return words.getBoundingClientRect().toJSON();
+    });
+    expect(width, "the light doesn't move");
+    const brightest = async (from, to) => {
+      const points = [];
+      for (let x = left + width * from; x < left + width * to; x++)
+        for (let y = top + 4; y < top + height - 4; y++) points.push([x, y]);
+      return Math.max(...(await page.pixels(points)).map(([r]) => r));
+    };
+    const [start, middle, end] = [
+      await brightest(0, 0.12),
+      await brightest(0.4, 0.6),
+      await brightest(0.88, 1),
+    ];
+    expect(
+      middle > start + 60 && middle > end + 60 && Math.min(start, end) > 80,
+      `from left to right the words are ${start}, ${middle}, ${end} bright`,
+    );
+    await page.run(() => document.querySelector(".shimmer").getAnimations()[0].play());
+
+    const second = await page.until(
+      `another line within ${PHRASE_MS} ms`,
+      (was) => {
+        const now = document.querySelector(".shimmer")?.textContent;
+        return now && now !== was ? now : null;
+      },
+      first,
+    );
+    witty("thinking", second);
+    witty("command", await line("command"));
+    await page.until("the answer replaces it", () =>
+      document.body.innerText.includes("That was worth the wait."),
+    );
+    await page.until("the line is gone", () => document.querySelector(".shimmer") === null);
     expect(!page.errors.length, page.errors.join("\n"));
   });
   page.close();

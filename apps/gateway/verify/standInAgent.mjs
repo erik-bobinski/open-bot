@@ -8,24 +8,30 @@ if (process.argv[2] !== "app-server") {
 }
 const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
 const notify = (method, params) => send({ method, params });
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 let n = 0;
 
 const answer = (text) => {
   // An offer accepted: some work, then the reply. Any other reaction needs nothing.
   if (/reacted 👍/.test(text))
     return { work: "order lamp", say: "Done, the second lamp is on its way." };
+  // Long enough to watch it at work: thinking, then a command, in ms.
+  if (/take your time/i.test(text))
+    return { think: 10_000, work: "sleep", works: 2000, say: "That was worth the wait." };
   if (/That's all: they didn't write/.test(text)) return { say: "NO_REPLY" };
   return { say: `You said: ${text.split("\n").at(-1)}` };
 };
 
 const takeTurn = (threadId, text) => {
   const turnId = `turn-${process.pid}-${++n}`;
-  const { work, say } = answer(text);
-  setTimeout(() => {
+  const { think = 0, work, works = 0, say } = answer(text);
+  setTimeout(async () => {
     notify("turn/started", { threadId, turn: { id: turnId } });
+    if (think) await sleep(think);
     if (work) {
       const item = { type: "commandExecution", id: `${turnId}-work`, command: work };
       notify("item/started", { item: { ...item, status: "inProgress" } });
+      if (works) await sleep(works);
       notify("item/completed", { item: { ...item, status: "completed", aggregatedOutput: "ok" } });
     }
     const itemId = `${turnId}-say`;

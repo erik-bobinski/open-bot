@@ -5,6 +5,7 @@ import { holesFor, tilePath, tiles } from "../avatarCluster.ts";
 import { mentionToken } from "../lib/mentionToken.ts";
 import { groupAttentionFor, isUnread, markUnread, useSeen } from "./attention.ts";
 import { groupLine, groupTitle, nameList, presenceText } from "./groups.ts";
+import { WITTY } from "./phrases.ts";
 import { rosterRows } from "./roster.ts";
 import { emptyThreadView, reduceThreadAll } from "./threadReducer.ts";
 import { buildGroupBlocks, groupToolLine, type ToolItem } from "./transcript.ts";
@@ -61,6 +62,17 @@ describe("group names and lines", () => {
     expect(presenceText([{ botId: "a", phase: "waiting", tool: null }], bots)).toBe(
       "Alice is waiting for you",
     );
+  });
+  it("words one bot's work its own way, given which line it's at", () => {
+    const line = (phase: "working" | "typing", kind?: string) =>
+      presenceText(
+        [{ botId: "a", phase, tool: kind ? { kind, title: "Bash" } : null }],
+        bots,
+        0,
+      ).replace(/^Alice · |…$/g, "");
+    expect(WITTY.command).toContain(line("working", "command"));
+    expect(WITTY.thinking).toContain(line("working"));
+    expect(line("typing")).toBe("Alice is typing");
   });
   it("shows the last speaker, and reading doesn't replace that", () => {
     const g = group({

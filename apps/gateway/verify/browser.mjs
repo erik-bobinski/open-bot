@@ -167,8 +167,15 @@ export async function launch() {
   }
   const port = fs.readFileSync(portFile, "utf8").split("\n")[0];
   return {
-    /** A new tab. `init` runs before the page's own scripts, on every load. */
-    open: async ({ url, width = 1200, height = 800, theme = "dark", init = "" }) => {
+    /** A new tab, without animations unless `motion`. `init` runs before the page's own scripts. */
+    open: async ({
+      url,
+      width = 1200,
+      height = 800,
+      theme = "dark",
+      init = "",
+      motion = false,
+    }) => {
       const res = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" });
       const page = await attach(await res.json());
       await page.send("Emulation.setDeviceMetricsOverride", {
@@ -180,7 +187,7 @@ export async function launch() {
       await page.send("Emulation.setEmulatedMedia", {
         features: [
           { name: "prefers-color-scheme", value: theme },
-          { name: "prefers-reduced-motion", value: "reduce" },
+          { name: "prefers-reduced-motion", value: motion ? "no-preference" : "reduce" },
         ],
       });
       if (init) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: init });
