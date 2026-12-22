@@ -35,7 +35,7 @@ export function ConnectorsSection({ bot }: { bot: Bot }) {
                 <AppIcon input={app} size={28} />
                 <span
                   className={cx(
-                    "min-w-0 flex-1 truncate text-[14px]",
+                    "min-w-0 flex-1 truncate text-[15px]",
                     !app.enabled && "text-ink-40",
                   )}
                 >
@@ -58,7 +58,7 @@ export function ConnectorsSection({ bot }: { bot: Bot }) {
           <button
             type="button"
             onClick={() => setAppsOpen(true)}
-            className="-mx-3.5 flex min-h-14 items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-[14px] leading-5 transition-colors hover:bg-elevated-hover"
+            className="-mx-3.5 flex min-h-14 items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-[15px] leading-[22px] transition-colors hover:bg-elevated-hover"
           >
             <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-line-strong text-ink-60">
               <Plug className={ICON} />

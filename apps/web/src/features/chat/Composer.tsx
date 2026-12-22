@@ -314,7 +314,7 @@ export function Composer({
       {error ? (
         <div
           role="status"
-          className="mx-auto mb-2 max-w-[760px] px-3 text-[13px] text-ink-60 break-words"
+          className="mx-auto mb-2 max-w-[760px] px-3 text-[14px] text-ink-60 break-words"
         >
           {error}
         </div>
@@ -419,7 +419,7 @@ export function Composer({
                 ? `Message ${botName.length > 40 ? botName.slice(0, 39) + "…" : botName}`
                 : "Waiting for the gateway…"
             }
-            className="max-h-[220px] min-h-6 min-w-0 flex-1 resize-none self-center overflow-x-hidden bg-transparent px-0.5 py-0.5 text-[14px] leading-5 text-ink placeholder:text-ink-40"
+            className="max-h-[220px] min-h-6 min-w-0 flex-1 resize-none self-center overflow-x-hidden bg-transparent px-0.5 py-0.5 text-[16px] leading-6 text-ink placeholder:text-ink-40"
           />
           {running && canSend ? (
             <button
@@ -517,10 +517,10 @@ function PendingFile({
         <div className="flex items-center gap-2 pl-2.5 pr-7">
           <FileText className="size-4 shrink-0 text-ink-60" />
           <div className="min-w-0">
-            <div className="max-w-32 truncate text-[12px]" title={file.name}>
+            <div className="max-w-32 truncate text-[13px]" title={file.name}>
               {file.name}
             </div>
-            <div className="text-[11px] text-ink-60">{fileSize(file.size)}</div>
+            <div className="text-[12px] text-ink-60">{fileSize(file.size)}</div>
           </div>
         </div>
       )}

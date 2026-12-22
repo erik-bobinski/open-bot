@@ -33,7 +33,7 @@ export function CronsSection({ bot, thread }: { bot: Bot; thread: Thread }) {
           <button
             type="button"
             onClick={() => ask(ADD_CRON_PROMPT)}
-            className="-my-1 flex h-6 items-center gap-1 rounded-full px-2 text-[12px] leading-4 text-ink-60 transition-colors hover:bg-hover hover:text-ink"
+            className="-my-1 flex h-6 items-center gap-1 rounded-full px-2 text-[13px] leading-[18px] text-ink-60 transition-colors hover:bg-hover hover:text-ink"
           >
             <Plus className="size-3 [stroke-width:1.75]" /> Add
           </button>
@@ -41,9 +41,9 @@ export function CronsSection({ bot, thread }: { bot: Bot; thread: Thread }) {
       >
         Crons
       </SectionLabel>
-      {error ? <p className="mb-2 px-3 text-[12.5px] text-red">{error}</p> : null}
+      {error ? <p className="mb-2 px-3 text-[13.5px] text-red">{error}</p> : null}
       {crons && crons.length === 0 ? (
-        <p className={cx(PANE_CARD, "px-3 py-2.5 text-[13px] leading-[18px] text-ink-60")}>
+        <p className={cx(PANE_CARD, "px-3 py-2.5 text-[14px] leading-[20px] text-ink-60")}>
           Ask in chat to set up a cron, e.g. "check example.com every 4 hours and tell me if it
           changed".
         </p>
@@ -110,8 +110,8 @@ function CronRow({
             )}
           />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] leading-[18px]">{cron.name}</span>
-            <span className="block truncate text-[13px] leading-[18px] text-ink-60">
+            <span className="block truncate text-[14px] leading-[20px]">{cron.name}</span>
+            <span className="block truncate text-[14px] leading-[20px] text-ink-60">
               {cron.when}
               {cron.active ? (next ? ` · next ${next}` : "") : " · paused"}
             </span>
@@ -126,7 +126,7 @@ function CronRow({
         <Toggle size="sm" label={`${cron.name} on`} checked={cron.active} onChange={onActive} />
       </div>
       {open ? (
-        <div className="flex flex-col gap-3 px-2.5 pt-2 pb-3 text-[13px] leading-[18px]">
+        <div className="flex flex-col gap-3 px-2.5 pt-2 pb-3 text-[14px] leading-[20px]">
           <Detail label="Schedule">
             {cron.when}{" "}
             <span className="text-ink-40">
@@ -216,7 +216,7 @@ function CronRow({
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[12px] text-ink-40">{label}</span>
+      <span className="text-[13px] text-ink-40">{label}</span>
       <span className="text-ink">{children}</span>
     </div>
   );

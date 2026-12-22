@@ -90,7 +90,7 @@ function CreateBotDialog() {
       className="max-h-[min(92dvh,720px)] sm:max-w-[440px]"
       footer={
         <>
-          {error ? <p className="w-full text-[13px] text-red">{error}</p> : null}
+          {error ? <p className="w-full text-[14px] text-red">{error}</p> : null}
           <Button className="flex-1" onClick={close}>
             Cancel
           </Button>
@@ -123,11 +123,13 @@ function CreateBotDialog() {
           />
         </Field>
         <div className="flex flex-col gap-1.5">
-          <span className="pl-3.5 text-[12px] leading-4 text-ink-60">Avatar</span>
+          <span className="pl-3.5 text-[13px] leading-[18px] text-ink-60">Avatar</span>
           <AvatarPicker value={form.avatar} onChange={(a) => set("avatar", a)} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className="pl-3.5 text-[12px] leading-4 text-ink-60">Or start from a template</span>
+          <span className="pl-3.5 text-[13px] leading-[18px] text-ink-60">
+            Or start from a template
+          </span>
           <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
             {BOT_TEMPLATES.map((t) => (
               <button
@@ -144,13 +146,15 @@ function CreateBotDialog() {
                 )}
               >
                 <BlobAvatar avatar={t.avatar} size={30} state="idle" seed={t.id} />
-                <span className="text-[13px] leading-[18px] font-medium">{t.name}</span>
-                <span className="line-clamp-2 text-[12px] leading-4 text-ink-60">{t.tagline}</span>
+                <span className="text-[14px] leading-[20px] font-medium">{t.name}</span>
+                <span className="line-clamp-2 text-[13px] leading-[18px] text-ink-60">
+                  {t.tagline}
+                </span>
               </button>
             ))}
           </div>
           {template ? (
-            <p className="mt-1 pl-3.5 text-[12px] leading-4 text-ink-60">
+            <p className="mt-1 pl-3.5 text-[13px] leading-[18px] text-ink-60">
               It starts by asking you a couple of questions, then sets up its own crons.
               {template.apps?.length
                 ? ` Works best with ${template.apps

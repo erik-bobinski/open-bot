@@ -169,7 +169,7 @@ function Entry({
       <View className="min-w-0 flex-1">
         {first ? (
           <Text
-            className="mb-1 pl-3 text-[12px] leading-4"
+            className="mb-1 pl-3 text-[13px] leading-[18px]"
             style={{ color: nameColor(bot?.avatar) }}
             numberOfLines={1}
           >
@@ -216,7 +216,7 @@ function Presence({ group }: { group: Group }) {
         {...(only ? { entering: FadeIn.delay(1000).duration(200) } : {})}
         className="min-w-0 shrink"
       >
-        <Text className={cx("text-[13px] leading-[18px]", only ? "text-ink-40" : "text-ink-60")}>
+        <Text className={cx("text-[14px] leading-[20px]", only ? "text-ink-40" : "text-ink-60")}>
           {text}
         </Text>
       </Animated.View>
@@ -237,7 +237,7 @@ function EmptyGroup({ group, members }: { group: Group; members: ReadonlyArray<B
         {title}
       </Text>
       {group.description ? (
-        <Text className="text-center text-[13px] leading-[18px] text-ink-60">
+        <Text className="text-center text-[14px] leading-[20px] text-ink-60">
           {group.description}
         </Text>
       ) : null}
@@ -248,7 +248,7 @@ function EmptyGroup({ group, members }: { group: Group; members: ReadonlyArray<B
             className="h-7 max-w-[180px] flex-row items-center gap-1.5 rounded-full bg-field pr-2.5 pl-1.5"
           >
             <BlobAvatar avatar={bot.avatar} size={18} state="still" seed={bot.id} />
-            <Text className="shrink text-[13px]" numberOfLines={1}>
+            <Text className="shrink text-[14px]" numberOfLines={1}>
               {bot.name}
             </Text>
           </View>
@@ -261,10 +261,10 @@ function EmptyGroup({ group, members }: { group: Group; members: ReadonlyArray<B
           onPress={() => navigate("GroupSettings", { groupId: group.id })}
           className="mt-3 active:opacity-60"
         >
-          <Text className="text-[13px] leading-[18px] text-link">Add a bot to start</Text>
+          <Text className="text-[14px] leading-[20px] text-link">Add a bot to start</Text>
         </Pressable>
       ) : (
-        <Text className="mt-3 text-center text-[13px] leading-[18px] text-ink-40">
+        <Text className="mt-3 text-center text-[14px] leading-[20px] text-ink-40">
           {members.length > 1
             ? "Everyone reads what you write. Mention a bot with @ to ask just that one."
             : "Mention a bot with @ to bring it into the conversation."}
@@ -283,7 +283,7 @@ function UsageNote() {
   return (
     <View className="shrink-0 px-3 pb-1">
       <View className="flex-row items-center gap-2 rounded-xl bg-card py-1.5 pr-1.5 pl-3.5">
-        <Text className="min-w-0 flex-1 text-[13px] leading-[18px] text-ink-60">
+        <Text className="min-w-0 flex-1 text-[14px] leading-[20px] text-ink-60">
           Group chats use more of your usage: every bot reads each message.
         </Text>
         <IconButton

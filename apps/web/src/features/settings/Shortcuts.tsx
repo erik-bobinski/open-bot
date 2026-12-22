@@ -100,7 +100,7 @@ function Combos({ item }: { item: Shortcut }) {
       {item.keys.map((combo, i) => (
         <Fragment key={combo.join("+")}>
           {i > 0 ? (
-            <span className="text-[11px] leading-4 text-ink-40">{item.join ?? "or"}</span>
+            <span className="text-[12px] leading-4 text-ink-40">{item.join ?? "or"}</span>
           ) : null}
           <Keys keys={combo} size="md" />
         </Fragment>
@@ -134,7 +134,7 @@ function ShortcutSheet() {
         <div key={i} className="flex flex-col gap-5">
           {column.map((group) => (
             <section key={group.title} aria-label={group.title}>
-              <h3 className="pb-1 text-[13px] leading-[18px] font-medium text-ink-60">
+              <h3 className="pb-1 text-[14px] leading-[20px] font-medium text-ink-60">
                 {group.title}
               </h3>
               <ul>
@@ -143,10 +143,10 @@ function ShortcutSheet() {
                     key={item.label}
                     className="flex min-h-[34px] items-center gap-3 border-b border-line py-1.5 last:border-b-0"
                   >
-                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-[14px] leading-5">
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-[15px] leading-[22px]">
                       {item.label}
                       {item.hint ? (
-                        <span className="inline-flex items-center gap-1 text-[13px] leading-[18px] text-ink-40">
+                        <span className="inline-flex items-center gap-1 text-[14px] leading-[20px] text-ink-40">
                           {item.hint}
                         </span>
                       ) : null}

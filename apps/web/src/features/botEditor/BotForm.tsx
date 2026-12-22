@@ -60,7 +60,7 @@ export function AvatarPicker({
     <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--line-strong)]">
       {AVATAR_GROUPS.map((group) => (
         <div key={group.label}>
-          <div className="mb-1.5 pl-1 text-[12px] leading-4 text-ink-60">{group.label}</div>
+          <div className="mb-1.5 pl-1 text-[13px] leading-[18px] text-ink-60">{group.label}</div>
           <div role="radiogroup" aria-label={group.label} className="grid grid-cols-8 gap-0.5">
             {group.shapes.map((shape) => {
               const selected = value.shape === shape;
@@ -203,7 +203,7 @@ export function RuntimeFields({
       </div>
       {/* A bot's own page says this under its name already. */}
       {isNew ? (
-        <p className="-mt-1 truncate pl-3.5 text-[12px] leading-4 text-ink-60" title={summary}>
+        <p className="-mt-1 truncate pl-3.5 text-[13px] leading-[18px] text-ink-60" title={summary}>
           {summary}
         </p>
       ) : null}
@@ -224,7 +224,7 @@ export function RuntimeFields({
       )}
       <Field label="Working directory" hint="A folder on the gateway host.">
         <input
-          className={cx(inputClass, "font-mono text-[13px]")}
+          className={cx(inputClass, "font-mono text-[14px]")}
           value={form.cwd}
           onChange={(e) => set("cwd", e.target.value)}
           placeholder={defaultCwd}
@@ -248,8 +248,8 @@ export function RuntimeFields({
       </Field>
       <div className={cx(FORM_CARD, "flex items-center gap-5")}>
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] leading-5">Can use the computer</div>
-          <div className="mt-0.5 text-[13px] leading-[18px] text-ink-60">{COMPUTER_USE_DETAIL}</div>
+          <div className="text-[15px] leading-[22px]">Can use the computer</div>
+          <div className="mt-0.5 text-[14px] leading-[20px] text-ink-60">{COMPUTER_USE_DETAIL}</div>
         </div>
         <Toggle
           label="Can use the computer"
@@ -419,8 +419,8 @@ function DesktopFields({
       ) : null}
       <div className={cx(FORM_CARD, "flex items-center gap-5")}>
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] leading-5">Keep desktop running</div>
-          <div className="mt-0.5 text-[13px] leading-[18px] text-ink-60">
+          <div className="text-[15px] leading-[22px]">Keep desktop running</div>
+          <div className="mt-0.5 text-[14px] leading-[20px] text-ink-60">
             Otherwise it stops after 15 idle minutes (its files and sign-ins stay) and starts again
             when needed.
           </div>
@@ -433,11 +433,11 @@ function DesktopFields({
       </div>
       {botId ? (
         <div className={cx(FORM_CARD, "flex flex-col gap-2")}>
-          <div className="text-[14px] leading-5">Its desktop</div>
-          <div className="text-[13px] leading-[18px] text-ink-60">
+          <div className="text-[15px] leading-[22px]">Its desktop</div>
+          <div className="text-[14px] leading-[20px] text-ink-60">
             {done ?? "Replace it with a copy of another bot's desktop, or start over."}
           </div>
-          {error ? <div className="text-[13px] text-red">{error}</div> : null}
+          {error ? <div className="text-[14px] text-red">{error}</div> : null}
           <div className="mt-1 flex flex-wrap gap-2">
             {others.length ? (
               <Select

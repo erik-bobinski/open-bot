@@ -151,7 +151,7 @@ export function Note({
   const colors = useColors();
   return (
     <Text
-      className={cx("px-1 text-[13px] leading-[18px] text-ink-60", className)}
+      className={cx("px-1 text-[14px] leading-[20px] text-ink-60", className)}
       style={error ? { color: colors.red } : undefined}
     >
       {children}
@@ -189,7 +189,7 @@ export function ToneText({
 export function Detail({ text }: { text: string }) {
   return text.split("`").map((piece, i) =>
     i % 2 ? (
-      <Text key={i} selectable className="font-mono text-[12.5px] text-ink">
+      <Text key={i} selectable className="font-mono text-[13.5px] text-ink">
         {piece}
       </Text>
     ) : (
@@ -201,12 +201,12 @@ export function Detail({ text }: { text: string }) {
 /** What to run on the gateway for an agent that isn't ready (AGENT_FIX). */
 export function FixLine({ fix }: { fix: AgentFix }) {
   return (
-    <Text className="mt-1 text-[13px] leading-[19px] text-ink-60">
+    <Text className="mt-1 text-[14px] leading-[20px] text-ink-60">
       {fix.lead}
       {fix.cmd ? (
         <>
           {" "}
-          <Text selectable className="font-mono text-[12.5px] text-ink">
+          <Text selectable className="font-mono text-[13.5px] text-ink">
             {fix.cmd}
           </Text>
         </>
@@ -219,6 +219,6 @@ export function FixLine({ fix }: { fix: AgentFix }) {
 /** Small soft-filled tag ("This device"). */
 export const Tag = ({ children }: { children: string }) => (
   <View className="rounded-md bg-ink-10 px-1.5 py-px">
-    <Text className="text-[12px] font-medium text-ink-60">{children}</Text>
+    <Text className="text-[13px] font-medium text-ink-60">{children}</Text>
   </View>
 );

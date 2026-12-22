@@ -218,6 +218,16 @@ async function themeChecks(app, theme) {
   const page = await openChat(await newBrowser(), app, app.seeded.long, { theme });
   await page.until("the messages are there", () => document.body.innerText.includes("Answer 14"));
 
+  await check(`${theme}: messages are 16px, on 24px lines`, async () => {
+    const sizes = await page.run(() =>
+      [...document.querySelectorAll(".bg-bubble-user, .bg-bubble-bot, textarea")].map((el) => {
+        const { fontSize, lineHeight } = getComputedStyle(el);
+        return `${fontSize}/${lineHeight}`;
+      }),
+    );
+    expect(sizes.length > 2, "there are no messages");
+    expect(new Set(sizes).size === 1 && sizes[0] === "16px/24px", `they are ${sizes.join(", ")}`);
+  });
   await check(`${theme}: the neutrals have no tint`, async () => {
     const tinted = await page.run(() => {
       const style = getComputedStyle(document.documentElement);

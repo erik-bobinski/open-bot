@@ -198,7 +198,7 @@ function ComputerOverlay({ open }: { open: boolean }) {
             ]}
           />
         ) : (
-          <span className="min-w-0 truncate text-[13px] text-white/50">{info?.hostname ?? ""}</span>
+          <span className="min-w-0 truncate text-[14px] text-white/50">{info?.hostname ?? ""}</span>
         )}
         <div className="flex-1" />
         <RoundButton
@@ -233,7 +233,7 @@ function ComputerOverlay({ open }: { open: boolean }) {
       >
         <div className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center">
           {!info ? (
-            <div className="flex items-center gap-2 text-[13px] text-white/60">
+            <div className="flex items-center gap-2 text-[14px] text-white/60">
               {error ? <span className="text-[#ff8a94]">{error}</span> : <Spinner />}
             </div>
           ) : (
@@ -248,7 +248,7 @@ function ComputerOverlay({ open }: { open: boolean }) {
             />
           )}
           {control && controlHint ? (
-            <div className="absolute top-2 left-1/2 flex max-w-[calc(100%-16px)] -translate-x-1/2 animate-pop-in items-center gap-3 rounded-full bg-computer-bar px-3.5 py-2 text-[13px] shadow-pop">
+            <div className="absolute top-2 left-1/2 flex max-w-[calc(100%-16px)] -translate-x-1/2 animate-pop-in items-center gap-3 rounded-full bg-computer-bar px-3.5 py-2 text-[14px] shadow-pop">
               <span className="size-2 shrink-0 rounded-full bg-purple" />
               <span className="truncate">
                 <span className="font-medium">You're in control</span>
@@ -345,21 +345,21 @@ function ComputerOverlay({ open }: { open: boolean }) {
           {control ? (
             <>
               <span className="size-2 rounded-full bg-purple" />
-              <span className="ml-1.5 text-[14px] font-medium">In control</span>
+              <span className="ml-1.5 text-[15px] font-medium">In control</span>
               <span className="mx-2.5 h-4 w-px bg-white/15" />
               <Kbd>Ctrl</Kbd>
               <Kbd>Alt</Kbd>
               <Kbd>Esc</Kbd>
-              <span className="mr-2 ml-1.5 text-[13px] text-white/55 max-sm:hidden">release</span>
+              <span className="mr-2 ml-1.5 text-[14px] text-white/55 max-sm:hidden">release</span>
               <PillButton onClick={releaseControl}>I'm done</PillButton>
             </>
           ) : (
             <>
               <Eye className="size-4 text-white/70 [stroke-width:1.75]" />
-              <span className="ml-1.5 text-[14px] font-medium">Watching</span>
+              <span className="ml-1.5 text-[15px] font-medium">Watching</span>
               <span className="mx-2.5 h-4 w-px bg-white/15" />
               <Kbd>Esc</Kbd>
-              <span className="mr-2 ml-1.5 text-[13px] text-white/55">exit</span>
+              <span className="mr-2 ml-1.5 text-[14px] text-white/55">exit</span>
               <PillButton
                 takeControlButton
                 onClick={takeControl}
@@ -397,7 +397,7 @@ function ComputerOverlay({ open }: { open: boolean }) {
 
 function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="mx-0.5 rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[11.5px] text-white/75">
+    <kbd className="mx-0.5 rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[12.5px] text-white/75">
       {children}
     </kbd>
   );
@@ -423,7 +423,7 @@ function PillButton({
       disabled={disabled}
       title={title}
       data-take-control={takeControlButton ? true : undefined}
-      className="inline-flex h-9 items-center rounded-full bg-white px-4 text-[14px] font-medium text-[#141414] transition-colors hover:bg-white/85 disabled:opacity-40"
+      className="inline-flex h-9 items-center rounded-full bg-white px-4 text-[15px] font-medium text-[#141414] transition-colors hover:bg-white/85 disabled:opacity-40"
     >
       {children}
     </button>
@@ -504,7 +504,7 @@ function RecordButton({
         <button
           type="button"
           onClick={() => setDone(null)}
-          className="h-9 rounded-full px-3 text-[14px] text-white/70 hover:bg-white/10 hover:text-white"
+          className="h-9 rounded-full px-3 text-[15px] text-white/70 hover:bg-white/10 hover:text-white"
         >
           Discard
         </button>
@@ -548,7 +548,7 @@ function RecordButton({
         )}
       />
       {rec ? (
-        <span className="text-[14px] font-medium tabular-nums">
+        <span className="text-[15px] font-medium tabular-nums">
           {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}
         </span>
       ) : null}
@@ -593,7 +593,7 @@ function SettingsMenu({
         <div className="absolute right-0 bottom-[52px] z-10 flex w-[240px] animate-pop-in flex-col gap-2 rounded-2xl bg-[#1e1e1e] p-3 shadow-[0_10px_30px_rgb(0_0_0/0.6),0_0_0_1px_rgb(255_255_255/0.1)]">
           {apps.length ? (
             <div className="flex flex-col gap-1">
-              <span className="px-1 text-[12px] text-white/50">Open on this computer</span>
+              <span className="px-1 text-[13px] text-white/50">Open on this computer</span>
               <div className="flex flex-wrap gap-1">
                 {apps.map((app) => (
                   <button
@@ -603,7 +603,7 @@ function SettingsMenu({
                       setOpen(false);
                       void openApp(app);
                     }}
-                    className="h-8 rounded-full bg-white/10 px-3 text-[13px] hover:bg-white/15"
+                    className="h-8 rounded-full bg-white/10 px-3 text-[14px] hover:bg-white/15"
                   >
                     {APP_LABELS[app]}
                   </button>
@@ -665,7 +665,7 @@ function TermTabButton({
   return (
     <div
       className={cx(
-        "flex h-7 shrink-0 items-center rounded-lg text-[13px] transition-colors duration-100",
+        "flex h-7 shrink-0 items-center rounded-lg text-[14px] transition-colors duration-100",
         active ? "bg-white/12 text-white" : "text-white/60 hover:bg-white/8 hover:text-white",
       )}
     >

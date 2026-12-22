@@ -56,7 +56,7 @@ export function BarButton({
       ) : null}
       {children ? (
         <Text
-          className={cx("text-[14px] font-medium", primary ? "text-[#141414]" : "text-white/85")}
+          className={cx("text-[15px] font-medium", primary ? "text-[#141414]" : "text-white/85")}
           numberOfLines={1}
         >
           {children}
@@ -95,7 +95,7 @@ export function Segmented<T extends string>({
             )}
           >
             <Icon icon={o.icon} size={15} color={on ? "#ffffff" : WHITE_50} />
-            <Text className={cx("text-[13px] font-medium", on ? "text-white" : "text-white/60")}>
+            <Text className={cx("text-[14px] font-medium", on ? "text-white" : "text-white/60")}>
               {o.label}
             </Text>
           </Pressable>
@@ -128,7 +128,7 @@ export function DarkSelect<T extends string>({
         onPress={() => setOpen(true)}
         className="h-8 shrink-0 flex-row items-center gap-1 rounded-lg bg-white/10 pr-2 pl-2.5 active:bg-white/15"
       >
-        <Text className="text-[13px] text-white/85" numberOfLines={1}>
+        <Text className="text-[14px] text-white/85" numberOfLines={1}>
           {current?.label ?? value}
         </Text>
         <ChevronDown size={14} color={WHITE_50} strokeWidth={1.8} />
@@ -149,7 +149,7 @@ export function DarkSelect<T extends string>({
               <View className="flex-1">
                 <Text className="text-[16px]">{o.label}</Text>
                 {o.detail ? (
-                  <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-60">{o.detail}</Text>
+                  <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60">{o.detail}</Text>
                 ) : null}
               </View>
               {o.value === value ? <Icon icon={Check} size={18} color={colors.ink} /> : null}
@@ -194,7 +194,7 @@ export function KeyCap({
         <Icon icon={icon} size={17} color={active ? "#141414" : WHITE_80} />
       ) : (
         <Text
-          className={cx("text-[14px] font-medium", active ? "text-[#141414]" : "text-white/85")}
+          className={cx("text-[15px] font-medium", active ? "text-[#141414]" : "text-white/85")}
         >
           {text ?? label}
         </Text>

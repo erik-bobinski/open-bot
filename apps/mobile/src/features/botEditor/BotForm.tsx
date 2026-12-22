@@ -73,7 +73,7 @@ export function AvatarPicker({
     <View className="gap-3">
       {AVATAR_GROUPS.map((group) => (
         <View key={group.label}>
-          <Text className="mb-1 px-1 text-[12px] text-ink-60">{group.label}</Text>
+          <Text className="mb-1 px-1 text-[13px] text-ink-60">{group.label}</Text>
           <View
             accessibilityRole="radiogroup"
             accessibilityLabel={group.label}
@@ -160,7 +160,7 @@ function ShapeCell({
 /** Text with `code` spans (provider details like "run `codex login`"). */
 export function DetailText({
   text,
-  className = "px-0.5 text-[12px] leading-4 text-ink-40",
+  className = "px-0.5 text-[13px] leading-[18px] text-ink-40",
 }: {
   text: string;
   className?: string;
@@ -169,7 +169,7 @@ export function DetailText({
     <Text className={className}>
       {detailPieces(text).map((piece, i) =>
         piece.code ? (
-          <Text key={i} className="font-mono text-[11.5px] text-ink-60">
+          <Text key={i} className="font-mono text-[12.5px] text-ink-60">
             {piece.text}
           </Text>
         ) : (
@@ -235,7 +235,7 @@ function PickerField<T extends string>({
           {sections.map((section, i) => (
             <View key={section.title ?? i}>
               {section.title ? (
-                <Text className="px-3 pt-3 pb-1 text-[13px] text-ink-60">{section.title}</Text>
+                <Text className="px-3 pt-3 pb-1 text-[14px] text-ink-60">{section.title}</Text>
               ) : null}
               {section.options.map((o) => (
                 <Pressable
@@ -257,7 +257,7 @@ function PickerField<T extends string>({
                     {o.detail ? (
                       <DetailText
                         text={o.detail}
-                        className="mt-0.5 text-[13px] leading-[18px] text-ink-60"
+                        className="mt-0.5 text-[14px] leading-[20px] text-ink-60"
                       />
                     ) : null}
                   </View>
@@ -369,7 +369,7 @@ export function RuntimeFields({
           onChange={(id) => set("model", id === "" ? null : id)}
         />
       </Field>
-      <Text className="-mt-1 px-0.5 text-[13px] text-ink-60" numberOfLines={1}>
+      <Text className="-mt-1 px-0.5 text-[14px] text-ink-60" numberOfLines={1}>
         {summary}
       </Text>
       {form.provider === "antigravity" ? null : (
@@ -399,7 +399,7 @@ export function RuntimeFields({
       <Field label="Working directory" hint="A folder on the gateway host.">
         <TextField
           accessibilityLabel="Working directory"
-          className="font-mono text-[14px]"
+          className="font-mono text-[15px]"
           value={form.cwd}
           onChangeText={(v) => set("cwd", v)}
           placeholder={defaultCwd}
@@ -414,7 +414,7 @@ export function RuntimeFields({
         hint={
           <Text
             className={cx(
-              "px-0.5 text-[12px] leading-4",
+              "px-0.5 text-[13px] leading-[18px]",
               permissions.warn ? "text-orange" : "text-ink-40",
             )}
           >
@@ -444,7 +444,7 @@ export function RuntimeFields({
       <View className="flex-row items-center gap-4 rounded-xl bg-card px-4 py-3">
         <View className="min-w-0 flex-1">
           <Text className="text-[15px] leading-5">Can use the computer</Text>
-          <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-60">
+          <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60">
             {COMPUTER_USE_DETAIL}
           </Text>
         </View>
@@ -614,7 +614,7 @@ function DesktopFields({
       <View className="flex-row items-center gap-4 rounded-xl bg-card px-4 py-3">
         <View className="min-w-0 flex-1">
           <Text className="text-[15px] leading-5">Keep desktop running</Text>
-          <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-60">
+          <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60">
             Otherwise it stops after 15 idle minutes (its files and sign-ins stay) and starts again
             when needed.
           </Text>
@@ -628,10 +628,10 @@ function DesktopFields({
       {botId ? (
         <View className="gap-2 rounded-xl bg-card px-4 py-3">
           <Text className="text-[15px] leading-5">Its desktop</Text>
-          <Text className="text-[13px] leading-[18px] text-ink-60">
+          <Text className="text-[14px] leading-[20px] text-ink-60">
             {done ?? "Replace it with a copy of another bot's desktop, or start over."}
           </Text>
-          {error ? <Text className="text-[13px] text-red">{error}</Text> : null}
+          {error ? <Text className="text-[14px] text-red">{error}</Text> : null}
           {others.length ? (
             <PickerField<string>
               title="Replace with a copy of"

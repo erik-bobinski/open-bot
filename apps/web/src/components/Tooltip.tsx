@@ -100,7 +100,7 @@ function Tip({ text, box }: { text: string; box: DOMRect }) {
       ref={ref}
       role="tooltip"
       style={pos ?? { left: -9999, top: -9999 }}
-      className="pointer-events-none fixed z-[80] max-w-[320px] animate-fade-in rounded-lg bg-elevated px-2 py-1 text-[12px] leading-4 break-words whitespace-pre-line text-ink shadow-pop"
+      className="pointer-events-none fixed z-[80] max-w-[320px] animate-fade-in rounded-lg bg-elevated px-2 py-1 text-[13px] leading-[18px] break-words whitespace-pre-line text-ink shadow-pop"
     >
       {keys ? (
         <>

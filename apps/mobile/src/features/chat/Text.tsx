@@ -16,7 +16,7 @@ const COLOR = /(?:^|\s)text-(?!\[\d|center|left|right|justify)[a-z[#]/;
 /**
  * ui.tsx's Text, but the 15px / ink defaults only apply when the caller didn't set a size or
  * colour: class conflicts resolve by stylesheet order, not className order, so a default
- * `text-[15px]` beats `text-[13px]` and `text-ink` beats `text-bubble-user-fg`.
+ * `text-[15px]` beats `text-[14px]` and `text-ink` beats `text-bubble-user-fg`.
  */
 export function Text({ className = "", ...props }: TextProps & { className?: string }) {
   return (

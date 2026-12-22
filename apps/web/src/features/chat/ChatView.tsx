@@ -54,7 +54,7 @@ function BotChat({ threadId }: { threadId: string }) {
     return (
       <div className="flex h-full flex-col bg-panel">
         <MobileBar />
-        <div className="flex flex-1 items-center justify-center text-[13px] text-ink-60">
+        <div className="flex flex-1 items-center justify-center text-[14px] text-ink-60">
           {activityReady && groupsSettled ? "This chat no longer exists." : <Spinner />}
         </div>
       </div>
@@ -108,7 +108,7 @@ function ChatHeader({
             state={blobStateFor(thread.status)}
             seed={bot.id}
           />
-          <span className="truncate text-[14px] leading-5 font-medium">{bot.name}</span>
+          <span className="truncate text-[15px] leading-[22px] font-medium">{bot.name}</span>
         </button>
       </div>
       <div className="flex-1" />
@@ -223,7 +223,7 @@ function LiveStatus({
         key={text}
         title={phrase.detail ?? undefined}
         className={cx(
-          "text-[13px] leading-[18px] text-ink-60",
+          "text-[14px] leading-[20px] text-ink-60",
           !waiting && phrase.generic && "animate-status-delayed",
         )}
       >
@@ -238,9 +238,11 @@ function EmptyChat({ bot }: { bot: Bot }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-1 py-10 text-center">
       <BlobAvatar avatar={bot.avatar} size={96} state="idle" seed={bot.id} />
-      <div className="mt-3 max-w-full truncate text-[17px] leading-6 font-semibold">{bot.name}</div>
-      <div className="text-[13px] leading-[18px] text-ink-60">{summary}</div>
-      <div className="max-w-full truncate font-mono text-[12px] leading-4 text-ink-40">
+      <div className="mt-3 max-w-full truncate text-[18px] leading-[26px] font-semibold">
+        {bot.name}
+      </div>
+      <div className="text-[14px] leading-[20px] text-ink-60">{summary}</div>
+      <div className="max-w-full truncate font-mono text-[13px] leading-[18px] text-ink-40">
         {bot.cwd}
       </div>
     </div>
@@ -254,7 +256,7 @@ export function MobileBar({ title }: { title?: string }) {
       <IconButton label="Open sidebar" onClick={() => setDrawerOpen(true)}>
         <MenuIcon className={ICON} />
       </IconButton>
-      {title ? <span className="text-[14px] font-medium">{title}</span> : null}
+      {title ? <span className="text-[15px] font-medium">{title}</span> : null}
     </div>
   );
 }

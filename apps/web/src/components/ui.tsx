@@ -33,8 +33,8 @@ const variants: Record<Variant, string> = {
 };
 /** Pill buttons: 30px for buttons in a row, 32px on their own; regular weight. */
 const sizes: Record<Size, string> = {
-  sm: "h-[30px] px-3 text-[13px] gap-1 rounded-full",
-  md: "h-8 px-3 text-[14px] gap-1.5 rounded-full",
+  sm: "h-[30px] px-3 text-[14px] gap-1 rounded-full",
+  md: "h-8 px-3 text-[15px] gap-1.5 rounded-full",
 };
 
 export function Button({
@@ -167,7 +167,7 @@ export const Kbd = ({
 }) => (
   <kbd
     className={cx(
-      "inline-flex items-center justify-center rounded-[4px] bg-field px-1 font-sans text-[11px] leading-none whitespace-nowrap text-ink-60 shadow-[inset_0_0_0_1px_rgb(var(--ink-rgb)/0.04)]",
+      "inline-flex items-center justify-center rounded-[4px] bg-field px-1 font-sans text-[12px] leading-none whitespace-nowrap text-ink-60 shadow-[inset_0_0_0_1px_rgb(var(--ink-rgb)/0.04)]",
       size === "md" ? "h-5 min-w-5" : "h-4 min-w-4",
       className,
     )}
@@ -193,7 +193,7 @@ export function StatusPill({
   return (
     <span
       className={cx(
-        "inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-full px-2 text-[12px] font-medium",
+        "inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium",
         tones[tone],
       )}
     >
@@ -212,7 +212,7 @@ export { providerLabel, runtimeModeInfo } from "@open-bot/client/labels";
 // ── form controls ────────────────────────────────────────────────────────────
 /** Text field: a 38px card-filled box with a hairline ring that firms up on focus. */
 export const inputClass =
-  "h-[38px] w-full min-w-0 rounded-xl bg-card px-3.5 text-[14px] text-ink placeholder:text-ink-40 shadow-[inset_0_0_0_1px_var(--line-strong)] outline-none transition-shadow focus:shadow-[inset_0_0_0_1px_var(--ink-30)]";
+  "h-[38px] w-full min-w-0 rounded-xl bg-card px-3.5 text-[15px] text-ink placeholder:text-ink-40 shadow-[inset_0_0_0_1px_var(--line-strong)] outline-none transition-shadow focus:shadow-[inset_0_0_0_1px_var(--ink-30)]";
 
 export const textareaClass = cx(inputClass, "h-auto min-h-[96px] resize-y py-2 leading-5");
 
@@ -227,9 +227,9 @@ export function Field({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="pl-3.5 text-[12px] leading-4 text-ink-60">{label}</span>
+      <span className="pl-3.5 text-[13px] leading-[18px] text-ink-60">{label}</span>
       {children}
-      {hint ? <span className="pl-3.5 text-[12px] leading-4 text-ink-40">{hint}</span> : null}
+      {hint ? <span className="pl-3.5 text-[13px] leading-[18px] text-ink-40">{hint}</span> : null}
     </label>
   );
 }
@@ -260,9 +260,9 @@ export function Row({
   return (
     <div className="flex min-h-14 items-center gap-5 py-3 max-sm:flex-wrap max-sm:gap-y-2">
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] leading-5">{title}</div>
+        <div className="text-[15px] leading-[22px]">{title}</div>
         {description ? (
-          <div className="mt-0.5 text-[13px] leading-[18px] break-words text-ink-60">
+          <div className="mt-0.5 text-[14px] leading-[20px] break-words text-ink-60">
             {description}
           </div>
         ) : null}
@@ -274,7 +274,7 @@ export function Row({
 
 /** A settings group's name, lined up with the text of the rows below it. */
 export const GroupLabel = ({ children }: { children: ReactNode }) => (
-  <h3 className="mt-6 mb-2 pr-1 pl-3.5 text-[13px] leading-[18px] text-ink-60 first:mt-0">
+  <h3 className="mt-6 mb-2 pr-1 pl-3.5 text-[14px] leading-[20px] text-ink-60 first:mt-0">
     {children}
   </h3>
 );
@@ -304,7 +304,7 @@ export function Tabs<T extends string>({
           onClick={() => onChange(id)}
           className={cx(
             "rounded-full transition-colors duration-100",
-            size === "sm" ? "h-[26px] px-2 text-[13px] leading-[18px]" : "h-7 px-3 text-[14px]",
+            size === "sm" ? "h-[26px] px-2 text-[14px] leading-[20px]" : "h-7 px-3 text-[15px]",
             value === id ? "bg-field text-ink" : "text-ink-60 hover:bg-hover hover:text-ink",
           )}
         >
@@ -338,12 +338,12 @@ export function PageSection({
       className="flex flex-col gap-3"
     >
       <div className="flex min-h-6 items-center justify-between gap-3 pr-1 pl-3.5">
-        <h2 className="min-w-0 truncate text-[13px] leading-[18px] text-ink-60">{title}</h2>
+        <h2 className="min-w-0 truncate text-[14px] leading-[20px] text-ink-60">{title}</h2>
         {action}
       </div>
       {children}
       {footnote ? (
-        <p className="pr-1 pl-3.5 text-[13px] leading-[18px] text-ink-60">{footnote}</p>
+        <p className="pr-1 pl-3.5 text-[14px] leading-[20px] text-ink-60">{footnote}</p>
       ) : null}
     </section>
   );
@@ -351,7 +351,7 @@ export function PageSection({
 
 /** The small text action beside a section heading ("Add", "Connect apps"). */
 export const SECTION_ACTION =
-  "flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[12px] leading-4 text-ink-60 transition-colors hover:bg-hover hover:text-ink";
+  "flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] leading-[18px] text-ink-60 transition-colors hover:bg-hover hover:text-ink";
 
 /** A single-row card inside a form (a switch with its explanation). */
 export const FORM_CARD =
@@ -364,7 +364,7 @@ export const PANE_CARD = "rounded-xl border border-line bg-card";
 export function SectionLabel({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-2.5 flex min-h-[18px] items-center justify-between gap-1 px-3">
-      <h3 className="text-[13px] leading-[18px] text-ink-60">{children}</h3>
+      <h3 className="text-[14px] leading-[20px] text-ink-60">{children}</h3>
       {action}
     </div>
   );
@@ -540,7 +540,7 @@ export function Dialog({
             {center ? <span aria-hidden className="size-8 shrink-0" /> : null}
             <h2
               className={cx(
-                "min-w-0 flex-1 truncate text-[17px] leading-6 font-medium",
+                "min-w-0 flex-1 truncate text-[18px] leading-[26px] font-medium",
                 center && "text-center",
               )}
             >
@@ -612,7 +612,7 @@ export function ConfirmDialog({
       }
     >
       {children ? <p className="text-ink-60">{children}</p> : null}
-      {error ? <p className="mt-2 text-[13px] text-red">{error}</p> : null}
+      {error ? <p className="mt-2 text-[14px] text-red">{error}</p> : null}
     </Dialog>
   );
 }

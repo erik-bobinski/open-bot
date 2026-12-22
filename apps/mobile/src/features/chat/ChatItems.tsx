@@ -107,7 +107,7 @@ export const BlockView = memo(function BlockView({
       return <CronCaption name={block.name} />;
     case "time":
       return (
-        <Text className="py-2 text-center text-[12px] leading-4 text-ink-60">
+        <Text className="py-2 text-center text-[13px] leading-[18px] text-ink-60">
           {stampTime(block.at)}
         </Text>
       );
@@ -163,7 +163,7 @@ export const BlockView = memo(function BlockView({
 /** Group news: centered, quiet. */
 function NewsLine({ children }: { children: ReactNode }) {
   return (
-    <Text className="px-4 py-1 text-center text-[12px] leading-4 text-ink-60">{children}</Text>
+    <Text className="px-4 py-1 text-center text-[13px] leading-[18px] text-ink-60">{children}</Text>
   );
 }
 
@@ -185,7 +185,7 @@ function UserBubble({
         {item.cron ? (
           <View className="flex-row items-center gap-1 px-1">
             <Icon icon={Clock} size={12} color={colors.ink40} />
-            <Text className="text-[12px] text-ink-40">Cron · {item.cron.name}</Text>
+            <Text className="text-[13px] text-ink-40">Cron · {item.cron.name}</Text>
           </View>
         ) : null}
         {item.attachments?.length ? (
@@ -197,20 +197,20 @@ function UserBubble({
           ? item.citations.map((c, i) => (
               <View key={i} className="max-w-full rounded-xl bg-card px-2.5 py-1.5">
                 <Text
-                  className="border-l-2 border-ink-15 pl-2 text-[12.5px] leading-[18px] text-ink-60"
+                  className="border-l-2 border-ink-15 pl-2 text-[13.5px] leading-[20px] text-ink-60"
                   numberOfLines={2}
                 >
                   {c.text}
                 </Text>
                 {c.comment ? (
-                  <Text className="mt-0.5 text-[13px] leading-[18px]">{c.comment}</Text>
+                  <Text className="mt-0.5 text-[14px] leading-[20px]">{c.comment}</Text>
                 ) : null}
               </View>
             ))
           : null}
         {item.text ? (
-          <View className="max-w-full rounded-[18px] bg-bubble-user px-3 py-2">
-            <SelectableText className="text-[14px] leading-5 text-bubble-user-fg">
+          <View className="max-w-full rounded-[20px] bg-bubble-user px-3.5 py-2">
+            <SelectableText className="text-[16px] leading-[23px] text-bubble-user-fg">
               {bots
                 ? mentionParts(item.text, bots).map((part, i) =>
                     part.type === "mention" ? (
@@ -223,7 +223,7 @@ function UserBubble({
             </SelectableText>
           </View>
         ) : null}
-        {queued ? <Text className="px-1 text-[12px] text-ink-60">Queued</Text> : null}
+        {queued ? <Text className="px-1 text-[13px] text-ink-60">Queued</Text> : null}
       </View>
     </View>
   );
@@ -269,11 +269,11 @@ function FromBotBubble({
         </View>
       )}
       <View className="max-w-[85%] min-w-0 items-start gap-1">
-        <Text className="px-1 text-[12px] leading-4 text-ink-40">From {name}</Text>
-        <View className="max-w-full rounded-[18px] bg-card px-3 py-2">
-          <SelectableText className="text-[14px] leading-5">{item.text}</SelectableText>
+        <Text className="px-1 text-[13px] leading-[18px] text-ink-40">From {name}</Text>
+        <View className="max-w-full rounded-[20px] bg-card px-3.5 py-2">
+          <SelectableText className="text-[16px] leading-[23px]">{item.text}</SelectableText>
         </View>
-        {queued ? <Text className="px-1 text-[12px] text-ink-60">Queued</Text> : null}
+        {queued ? <Text className="px-1 text-[13px] text-ink-60">Queued</Text> : null}
       </View>
     </View>
   );
@@ -306,7 +306,7 @@ function AskRow({ block, bot }: { block: Extract<Block, { type: "ask" }>; bot: B
           ) : (
             <Icon icon={BotIcon} size={14} color={colors.ink60} strokeWidth={1.5} />
           )}
-          <Text className="text-[12.5px] leading-[18px] text-ink-60">Asked {name}</Text>
+          <Text className="text-[13.5px] leading-[20px] text-ink-60">Asked {name}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -318,7 +318,7 @@ function AskRow({ block, bot }: { block: Extract<Block, { type: "ask" }>; bot: B
         >
           {question ? (
             <Text
-              className="min-w-0 shrink text-[12.5px] leading-[18px] text-ink-40"
+              className="min-w-0 shrink text-[13.5px] leading-[20px] text-ink-40"
               numberOfLines={1}
             >
               · {question}
@@ -341,12 +341,12 @@ function AskRow({ block, bot }: { block: Extract<Block, { type: "ask" }>; bot: B
           className="mt-1 mb-1 ml-1 w-full gap-2 border-l border-ink-10 pl-3"
         >
           {block.question.includes("\n") ? (
-            <Text className="text-[13px] leading-[18px] text-ink-40">{block.question}</Text>
+            <Text className="text-[14px] leading-[20px] text-ink-40">{block.question}</Text>
           ) : null}
           {block.reply ? (
             <Markdown text={block.reply} tone="muted" />
           ) : (
-            <Text className="text-[13px] leading-[18px] text-ink-40">Waiting for {name}…</Text>
+            <Text className="text-[14px] leading-[20px] text-ink-40">Waiting for {name}…</Text>
           )}
           {target ? (
             <View className="flex-row flex-wrap gap-2">
@@ -404,7 +404,7 @@ function GroupToolRow({ block }: { block: Extract<Block, { type: "group" }> }) {
             <Icon icon={UsersRound} size={18} color={colors.ink40} strokeWidth={1.5} />
           )}
           <View className="min-w-0 shrink">
-            <Text className="text-[12px] leading-4 text-ink-60">{block.action}</Text>
+            <Text className="text-[13px] leading-[18px] text-ink-60">{block.action}</Text>
             <Text className="text-[15px] leading-5" numberOfLines={1}>
               {title}
             </Text>
@@ -427,7 +427,7 @@ function AssistantBubble({
   if (!item.text.trim()) return null;
   return (
     <View className="flex-row items-end">
-      <View className="max-w-[85%] min-w-0 rounded-[18px] bg-bubble-bot px-3 py-2">
+      <View className="max-w-[85%] min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2">
         <Markdown text={item.text} bots={bots} />
       </View>
     </View>
@@ -462,10 +462,10 @@ function ActivityBlock({
         <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}>
           <Icon icon={ChevronRight} size={14} color={colors.ink40} />
         </View>
-        <Text className="text-[13px] text-ink-40">
+        <Text className="text-[14px] text-ink-40">
           {open ? "Hide activity" : `Show activity (${n} ${n === 1 ? "step" : "steps"})`}
           {failed > 0 && !open ? (
-            <Text className="text-[13px] text-red"> · {failed} failed</Text>
+            <Text className="text-[14px] text-red"> · {failed} failed</Text>
           ) : null}
         </Text>
         {live && !open ? (
@@ -500,7 +500,7 @@ function Pre({ text, maxHeight }: { text: string; maxHeight: number }) {
       className="rounded-lg border-[0.5px] border-ink-10 bg-inset"
       contentContainerClassName="px-2.5 py-1.5"
     >
-      <Text selectable className="font-mono text-[12px] leading-[18px] text-ink-60">
+      <Text selectable className="font-mono text-[13px] leading-[19px] text-ink-60">
         {text}
       </Text>
     </ScrollView>
@@ -523,8 +523,8 @@ function StepTool({ item, paused }: { item: Item<"tool">; paused: boolean }) {
         className="min-h-8 w-full min-w-0 flex-row items-center gap-2 rounded-lg px-2 py-1 active:bg-pressed"
       >
         <Icon icon={ToolIcon} size={14} color={colors.ink40} strokeWidth={1.5} />
-        <Text className="shrink-0 text-[13px]">{friendlyToolTitle(item.title)}</Text>
-        <Text className="min-w-0 flex-1 font-mono text-[12px] text-ink-40" numberOfLines={1}>
+        <Text className="shrink-0 text-[14px]">{friendlyToolTitle(item.title)}</Text>
+        <Text className="min-w-0 flex-1 font-mono text-[13px] text-ink-40" numberOfLines={1}>
           {item.input}
         </Text>
         {item.denied ? (
@@ -574,10 +574,10 @@ function StepThought({ item }: { item: Item<"reasoning" | "assistant"> }) {
           color={colors.ink40}
           strokeWidth={1.5}
         />
-        <Text className="shrink-0 text-[13px]">
+        <Text className="shrink-0 text-[14px]">
           {item.type === "assistant" ? "Note" : "Thought"}
         </Text>
-        <Text className="min-w-0 flex-1 text-[12px] text-ink-40" numberOfLines={1}>
+        <Text className="min-w-0 flex-1 text-[13px] text-ink-40" numberOfLines={1}>
           {first}
         </Text>
       </Pressable>
@@ -604,9 +604,9 @@ function MemoryLine({ action, text }: { action: string; text: string }) {
         color={colors.ink60}
         strokeWidth={1.5}
       />
-      <Text className="shrink-0 text-[12.5px] leading-[18px] text-ink-60">{action}</Text>
+      <Text className="shrink-0 text-[13.5px] leading-[20px] text-ink-60">{action}</Text>
       {text ? (
-        <Text className="min-w-0 shrink text-[12.5px] leading-[18px] text-ink-40" numberOfLines={1}>
+        <Text className="min-w-0 shrink text-[13.5px] leading-[20px] text-ink-40" numberOfLines={1}>
           · {text}
         </Text>
       ) : null}
@@ -627,9 +627,9 @@ function ComputerLine({
   return (
     <View className="max-w-full flex-row items-center gap-2.5 self-start rounded-2xl bg-card py-1.5 pr-1.5 pl-3">
       <Icon icon={Monitor} size={18} color={status === "running" ? colors.purple : colors.ink60} />
-      <Text className="text-[14px]">
+      <Text className="text-[15px]">
         Computer
-        <Text className="text-[14px] text-ink-60">
+        <Text className="text-[15px] text-ink-60">
           {" · "}
           {status === "running" ? "Working" : status === "failed" ? "Stopped" : "Done"}
         </Text>
@@ -711,9 +711,9 @@ function ApprovalCard({
           color={colors.ink40}
           strokeWidth={info.denied ? 1.5 : 2}
         />
-        <Text className="shrink-0 text-[13px] leading-[18px] text-ink-60">{info.label}</Text>
-        <Text className="min-w-0 shrink text-[13px] leading-[18px] text-ink-40" numberOfLines={1}>
-          · <Text className="font-mono text-[12px] text-ink-40">{detail || sentence}</Text>
+        <Text className="shrink-0 text-[14px] leading-[20px] text-ink-60">{info.label}</Text>
+        <Text className="min-w-0 shrink text-[14px] leading-[20px] text-ink-40" numberOfLines={1}>
+          · <Text className="font-mono text-[13px] text-ink-40">{detail || sentence}</Text>
         </Text>
       </View>
     );
@@ -725,7 +725,7 @@ function ApprovalCard({
       accessibilityLabel="Permission required"
       className="w-full rounded-2xl border border-line-strong bg-card p-3"
     >
-      <Text className="text-[14px] leading-5 font-semibold">{sentence}</Text>
+      <Text className="text-[15px] leading-[22px] font-semibold">{sentence}</Text>
       {detail ? (
         <View className="mt-2">
           <ScrollView
@@ -734,14 +734,14 @@ function ApprovalCard({
             className="rounded-xl border-[0.5px] border-ink-10 bg-inset"
             contentContainerClassName="px-3 py-2"
           >
-            <Text selectable className="font-mono text-[12.5px] leading-[19px]">
+            <Text selectable className="font-mono text-[14px] leading-[21px]">
               {detail}
             </Text>
           </ScrollView>
         </View>
       ) : null}
-      {warning ? <Text className="mt-2 text-[13px] leading-[18px] text-red">{warning}</Text> : null}
-      {error ? <Text className="mt-2 text-[13px] leading-[18px] text-red">{error}</Text> : null}
+      {warning ? <Text className="mt-2 text-[14px] leading-[20px] text-red">{warning}</Text> : null}
+      {error ? <Text className="mt-2 text-[14px] leading-[20px] text-red">{error}</Text> : null}
       <View className="mt-3 flex-row flex-wrap gap-2">
         <Button
           variant="primary"
@@ -781,13 +781,13 @@ function ApprovalCard({
 function TurnErrorLine({ item }: { item: Item<"turnError"> }) {
   if (item.status === "interrupted") {
     return (
-      <Text className="py-1 text-center text-[12px] leading-4 text-ink-40">
+      <Text className="py-1 text-center text-[13px] leading-[18px] text-ink-40">
         Stopped{item.error ? `: ${item.error}` : ""}
       </Text>
     );
   }
   return (
-    <Text className="mx-auto max-w-[85%] py-1 text-center text-[13px] leading-[18px] text-red">
+    <Text className="mx-auto max-w-[85%] py-1 text-center text-[14px] leading-[20px] text-red">
       {item.error ?? "The turn failed."}
     </Text>
   );
@@ -797,7 +797,7 @@ function NoticeLine({ item }: { item: Item<"notice"> }) {
   return (
     <Text
       className={cx(
-        "mx-auto max-w-[85%] py-1 text-center text-[12px] leading-4",
+        "mx-auto max-w-[85%] py-1 text-center text-[13px] leading-[18px]",
         item.level === "error" ? "text-red" : "text-ink-40",
       )}
     >
@@ -812,7 +812,7 @@ function CronCaption({ name }: { name: string }) {
   return (
     <View className="flex-row items-center gap-1 px-1">
       <Icon icon={Clock} size={12} color={colors.ink40} />
-      <Text className="text-[12px] text-ink-40">Cron · {name}</Text>
+      <Text className="text-[13px] text-ink-40">Cron · {name}</Text>
     </View>
   );
 }

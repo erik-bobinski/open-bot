@@ -128,7 +128,7 @@ export function QuickChat() {
                   ? `Ask ${bot.name}…`
                   : "No bots yet"
             }
-            className="max-h-40 min-h-10 min-w-0 flex-1 resize-none self-center bg-transparent py-2.5 text-[16px] leading-5 outline-none placeholder:text-ink-40 focus-visible:outline-none"
+            className="max-h-40 min-h-10 min-w-0 flex-1 resize-none self-center bg-transparent py-2.5 text-[17px] leading-[22px] outline-none placeholder:text-ink-40 focus-visible:outline-none"
           />
           <button
             type="button"
@@ -140,7 +140,7 @@ export function QuickChat() {
             {sending ? <Spinner className="size-4" /> : <ArrowUp className="size-[18px]" />}
           </button>
         </div>
-        {error ? <div className="px-4 pb-3 text-[13px] text-red">{error}</div> : null}
+        {error ? <div className="px-4 pb-3 text-[14px] text-red">{error}</div> : null}
         {picking ? (
           <ul className="max-h-64 overflow-y-auto border-t border-ink-10 p-1.5" aria-label="Bots">
             {ordered.map((b) => (
@@ -154,14 +154,14 @@ export function QuickChat() {
                   )}
                 >
                   <BlobAvatar avatar={b.avatar} size={28} seed={b.id} />
-                  <span className="truncate text-[14px] font-medium">{b.name}</span>
+                  <span className="truncate text-[15px] font-medium">{b.name}</span>
                 </button>
               </li>
             ))}
           </ul>
         ) : null}
       </div>
-      <div className="mt-2 text-center text-[11px] text-white/70 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
+      <div className="mt-2 text-center text-[12px] text-white/70 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
         Enter to send · Tab to switch bot · Esc to close
       </div>
     </div>

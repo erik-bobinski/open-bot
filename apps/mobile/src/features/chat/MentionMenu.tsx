@@ -115,7 +115,7 @@ export function MentionMenu({ menu }: { menu: MentionMenuState }) {
         {menu.choices.map((choice, i) => (
           <View key={choice.id}>
             {i === firstOutside ? (
-              <Text className="px-2.5 pt-2 pb-1 text-[12px] leading-4 text-ink-40">
+              <Text className="px-2.5 pt-2 pb-1 text-[13px] leading-[18px] text-ink-40">
                 Not in this chat
               </Text>
             ) : null}
@@ -139,7 +139,7 @@ export function MentionMenu({ menu }: { menu: MentionMenuState }) {
               <Text className="min-w-0 flex-1 text-[15px]" numberOfLines={1}>
                 {choice.bot ? choice.name : "Everyone"}
               </Text>
-              {choice.outside ? <Text className="text-[13px] text-ink-40">Add</Text> : null}
+              {choice.outside ? <Text className="text-[14px] text-ink-40">Add</Text> : null}
             </Pressable>
           </View>
         ))}

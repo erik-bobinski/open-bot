@@ -72,13 +72,13 @@ export function PendingRequests({
                 <Text className="text-[16px] leading-5 font-medium" numberOfLines={1}>
                   {p.name}
                 </Text>
-                <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-60" numberOfLines={2}>
+                <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60" numberOfLines={2}>
                   From {p.from} · expires {shortTimeUntil(p.expiresAt)}
                 </Text>
               </View>
             </View>
             <View className="flex-row items-center justify-between rounded-xl bg-panel px-3.5 py-2.5">
-              <Text className="text-[13px] text-ink-60">Code</Text>
+              <Text className="text-[14px] text-ink-60">Code</Text>
               <Text
                 selectable
                 accessibilityLabel={`Code ${p.code.split("").join(" ")}`}
@@ -198,7 +198,7 @@ export function DevicesSection() {
       }}
     >
       <Note className="mt-2 mb-4">
-        A new device taps <Text className="text-[13px] text-ink">Request access</Text> and shows a
+        A new device taps <Text className="text-[14px] text-ink">Request access</Text> and shows a
         code. Approve it here only if the code matches what that device shows.
       </Note>
       {error ? (
@@ -294,7 +294,7 @@ function DeviceRow({
             </Text>
             {isSelf ? <Tag>This device</Tag> : null}
           </View>
-          <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-60">
+          <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60">
             Paired {shortDate(d.createdAt)}
             {seen ? ` · ${seen}` : ""}
           </Text>

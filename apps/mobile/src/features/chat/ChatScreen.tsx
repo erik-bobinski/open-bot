@@ -66,7 +66,7 @@ function BotChat({ threadId }: { threadId: string }) {
         </View>
         <View className="flex-1 items-center justify-center">
           {activityReady && groupsSettled ? (
-            <Text className="text-[14px] text-ink-60">This chat no longer exists.</Text>
+            <Text className="text-[15px] text-ink-60">This chat no longer exists.</Text>
           ) : (
             <Spinner />
           )}
@@ -198,7 +198,7 @@ function LiveStatus({
         key={text}
         {...(!waiting && phrase.generic ? { entering: FadeIn.delay(1000).duration(200) } : {})}
       >
-        <Text className="text-[13px] leading-[18px] text-ink-60">{text}</Text>
+        <Text className="text-[14px] leading-[20px] text-ink-60">{text}</Text>
       </Animated.View>
     </View>
   );
@@ -217,9 +217,9 @@ function EmptyChat({ bot }: { bot: Bot }) {
       <Text className="mt-3 max-w-full text-[17px] leading-6 font-medium" numberOfLines={1}>
         {bot.name}
       </Text>
-      <Text className="text-center text-[13px] leading-[18px] text-ink-60">{summary}</Text>
+      <Text className="text-center text-[14px] leading-[20px] text-ink-60">{summary}</Text>
       <Text
-        className="max-w-full font-mono text-[12px] leading-4 text-ink-40"
+        className="max-w-full font-mono text-[13px] leading-[18px] text-ink-40"
         numberOfLines={1}
         ellipsizeMode="middle"
       >

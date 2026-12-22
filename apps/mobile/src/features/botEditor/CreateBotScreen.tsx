@@ -123,13 +123,13 @@ export function CreateBotScreen() {
         {error ? (
           <Text
             accessibilityRole="alert"
-            className="rounded-xl bg-red-soft px-3.5 py-2.5 text-[14px] text-red"
+            className="rounded-xl bg-red-soft px-3.5 py-2.5 text-[15px] text-red"
           >
             {error}
           </Text>
         ) : null}
         <View>
-          <Text className="mb-2 px-0.5 text-[13px] text-ink-60">Start from a template</Text>
+          <Text className="mb-2 px-0.5 text-[14px] text-ink-60">Start from a template</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -151,8 +151,8 @@ export function CreateBotScreen() {
                   )}
                 >
                   <BlobAvatar avatar={t.avatar} size={30} state="idle" seed={t.id} />
-                  <Text className="text-[14px] font-medium">{t.name}</Text>
-                  <Text className="text-[12px] leading-4 text-ink-60" numberOfLines={3}>
+                  <Text className="text-[15px] font-medium">{t.name}</Text>
+                  <Text className="text-[13px] leading-[18px] text-ink-60" numberOfLines={3}>
                     {t.tagline}
                   </Text>
                 </Pressable>
@@ -160,7 +160,7 @@ export function CreateBotScreen() {
             })}
           </ScrollView>
           {template ? (
-            <Text className="mt-2 px-0.5 text-[13px] leading-[18px] text-ink-60">
+            <Text className="mt-2 px-0.5 text-[14px] leading-[20px] text-ink-60">
               It starts by asking you a couple of questions, then sets up its own crons.
               {template.apps?.length
                 ? ` Works best with ${template.apps.map((id) => catalogApp(id)?.name ?? id).join(" and ")} (Settings → Connect apps).`

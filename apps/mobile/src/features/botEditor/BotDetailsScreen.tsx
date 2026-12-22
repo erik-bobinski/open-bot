@@ -201,7 +201,7 @@ function Profile({
       <Text className="mt-2 text-[19px] leading-6 font-medium" numberOfLines={1}>
         {bot.name}
       </Text>
-      <Text className="text-[13px] leading-[18px] text-ink-60" numberOfLines={1}>
+      <Text className="text-[14px] leading-[20px] text-ink-60" numberOfLines={1}>
         {modelLabel}
       </Text>
       <Tabs
@@ -229,7 +229,7 @@ function About({ bot, onEdit }: { bot: Bot; onEdit: () => void }) {
         {text ? (
           <>
             <Text
-              className="px-3.5 pt-3 text-[14px] leading-5"
+              className="px-3.5 pt-3 text-[15px] leading-[22px]"
               numberOfLines={open || !long ? undefined : 4}
             >
               {text}
@@ -240,7 +240,7 @@ function About({ bot, onEdit }: { bot: Bot; onEdit: () => void }) {
                 onPress={() => setOpen(!open)}
                 className="items-center py-2.5 active:bg-pressed"
               >
-                <Text className="text-[14px] text-ink-60">{open ? "Show less" : "Show more"}</Text>
+                <Text className="text-[15px] text-ink-60">{open ? "Show less" : "Show more"}</Text>
               </Pressable>
             ) : (
               <View className="h-3" />
@@ -252,14 +252,14 @@ function About({ bot, onEdit }: { bot: Bot; onEdit: () => void }) {
             onPress={onEdit}
             className="px-3.5 py-3 active:bg-pressed"
           >
-            <Text className="text-[14px] text-ink-60">
+            <Text className="text-[15px] text-ink-60">
               No instructions yet. Tell {bot.name} what it's for in its settings.
             </Text>
           </Pressable>
         )}
         <Text
           selectable
-          className="px-3.5 pb-3 font-mono text-[12px] leading-4 text-ink-40"
+          className="px-3.5 pb-3 font-mono text-[13px] leading-[18px] text-ink-40"
           numberOfLines={1}
           ellipsizeMode="middle"
         >
@@ -290,7 +290,7 @@ function ComputerSection({ bot, onTurnOn }: { bot: Bot; onTurnOn: () => void }) 
           <Icon icon={Monitor} size={20} color={colors.ink40} />
           <View className="min-w-0 flex-1">
             <Text className="text-[15px]">{bot.name}'s computer</Text>
-            <Text className="text-[13px] text-ink-40">Off · turn it on in settings</Text>
+            <Text className="text-[14px] text-ink-40">Off · turn it on in settings</Text>
           </View>
           <Icon icon={ChevronRight} size={18} color={colors.ink30} />
         </Pressable>
@@ -315,7 +315,7 @@ function GroupSection({ bot }: { bot: Bot }) {
         <Icon icon={UsersRound} size={20} color={colors.ink60} />
         <View className="min-w-0 flex-1">
           <Text className="text-[15px]">New group chat</Text>
-          <Text className="text-[13px] text-ink-40" numberOfLines={1}>
+          <Text className="text-[14px] text-ink-40" numberOfLines={1}>
             With {bot.name} and your other bots
           </Text>
         </View>
@@ -351,7 +351,7 @@ function PageHead({
         </Text>
         <View className="mt-0.5 flex-row items-center gap-1 pl-1">
           <Lock size={13} color={colors.ink60} strokeWidth={1.8} />
-          <Text className="shrink text-[13px] text-ink-60" numberOfLines={1}>
+          <Text className="shrink text-[14px] text-ink-60" numberOfLines={1}>
             Private to you · {summary} · on {host}
           </Text>
         </View>

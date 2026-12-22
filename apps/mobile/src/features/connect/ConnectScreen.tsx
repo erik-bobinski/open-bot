@@ -123,7 +123,7 @@ export function ConnectScreen() {
                 >
                   <View className="relative justify-center">
                     <TextField
-                      className="pr-12 font-mono text-[14px]"
+                      className="pr-12 font-mono text-[15px]"
                       value={token}
                       onChangeText={setToken}
                       secureTextEntry={!reveal}
@@ -147,11 +147,13 @@ export function ConnectScreen() {
 
                 {showError ? (
                   <View accessibilityRole="alert" className="rounded-xl bg-red-soft px-3.5 py-3">
-                    <Text className="text-[14px] leading-5 text-red">{explanation ?? error}</Text>
+                    <Text className="text-[15px] leading-[22px] text-red">
+                      {explanation ?? error}
+                    </Text>
                     {status === "failed" ? (
                       <View className="mt-1 flex-row items-center gap-1.5">
                         {explanation ? null : <Spinner />}
-                        <Text className="text-[13px] text-ink-60">
+                        <Text className="text-[14px] text-ink-60">
                           Trying again{countdown ? ` in ${countdown}s` : "…"}
                         </Text>
                       </View>
@@ -178,7 +180,7 @@ export function ConnectScreen() {
                 setMode((m) => (m === "pair" ? "token" : "pair"));
               }}
             >
-              <Text className="text-[14px] text-ink-60">
+              <Text className="text-[15px] text-ink-60">
                 {mode === "pair"
                   ? "Use an access token instead"
                   : "Request access with a code instead"}
@@ -187,11 +189,11 @@ export function ConnectScreen() {
           </View>
 
           <View className="mt-6 rounded-2xl bg-card px-4 py-3.5">
-            <Text className="text-[14px] font-medium">No gateway yet?</Text>
-            <Text className="mt-0.5 text-[13.5px] leading-[19px] text-ink-60">
+            <Text className="text-[15px] font-medium">No gateway yet?</Text>
+            <Text className="mt-0.5 text-[14.5px] leading-[20px] text-ink-60">
               The gateway runs on an always-on machine with your Codex, Claude or Antigravity
               logins. On that machine, run{" "}
-              <Text className="font-mono text-[13px] text-ink">open-bot-gateway setup</Text>. It
+              <Text className="font-mono text-[14px] text-ink">open-bot-gateway setup</Text>. It
               checks everything, shares the gateway on your tailnet and prints the URL to paste
               here.
             </Text>
@@ -210,14 +212,14 @@ function PairPanel({ url, pairing }: { url: string; pairing: ReturnType<typeof u
     const command = `open-bot-gateway pair approve ${code}`;
     return (
       <View className="items-center rounded-3xl bg-card p-5" accessibilityLiveRegion="polite">
-        <Text className="text-[14px] text-ink-60">Your pairing code</Text>
+        <Text className="text-[15px] text-ink-60">Your pairing code</Text>
         <Text
           selectable
           className="mt-1 font-mono text-[34px] leading-10 font-semibold tracking-[4px]"
         >
           {code}
         </Text>
-        <Text className="mt-3 text-center text-[14px] leading-5 text-ink-60">
+        <Text className="mt-3 text-center text-[15px] leading-[22px] text-ink-60">
           Approve it in Settings → Devices on a device that's already connected, or on the gateway
           host:
         </Text>
@@ -232,16 +234,16 @@ function PairPanel({ url, pairing }: { url: string; pairing: ReturnType<typeof u
           }}
           className="mt-2 w-full rounded-xl bg-panel px-3 py-2"
         >
-          <Text selectable className="text-center font-mono text-[13px]">
+          <Text selectable className="text-center font-mono text-[14px]">
             {command}
           </Text>
-          <Text className="mt-0.5 text-center text-[12px] text-ink-40">
+          <Text className="mt-0.5 text-center text-[13px] text-ink-40">
             {copied ? "Copied" : "Tap to copy"}
           </Text>
         </Pressable>
         <View className="mt-4 flex-row items-center gap-2">
           <Spinner />
-          <Text className="text-[14px] text-ink-60">Waiting for approval…</Text>
+          <Text className="text-[15px] text-ink-60">Waiting for approval…</Text>
         </View>
         <Button variant="ghost" size="sm" className="mt-2" onPress={pairing.cancel}>
           Cancel
@@ -253,7 +255,7 @@ function PairPanel({ url, pairing }: { url: string; pairing: ReturnType<typeof u
     <>
       {state.phase === "failed" ? (
         <View accessibilityRole="alert" className="rounded-xl bg-red-soft px-3.5 py-3">
-          <Text className="text-[14px] leading-5 text-red">{state.message}</Text>
+          <Text className="text-[15px] leading-[22px] text-red">{state.message}</Text>
         </View>
       ) : null}
       <Button
@@ -265,7 +267,7 @@ function PairPanel({ url, pairing }: { url: string; pairing: ReturnType<typeof u
       >
         {state.phase === "failed" ? "Request again" : "Request access"}
       </Button>
-      <Text className="-mt-1 text-center text-[13px] leading-[18px] text-ink-40">
+      <Text className="-mt-1 text-center text-[14px] leading-[20px] text-ink-40">
         You'll get a short code to approve from a device that's already connected.
       </Text>
     </>

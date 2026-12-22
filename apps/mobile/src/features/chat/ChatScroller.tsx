@@ -218,7 +218,7 @@ export function ChatScroller<T>({
 
 function StreamError({ message }: { message: string }) {
   return (
-    <Text className="mt-3 text-center text-[12px] text-red">
+    <Text className="mt-3 text-center text-[13px] text-red">
       Live updates interrupted: {message}
     </Text>
   );

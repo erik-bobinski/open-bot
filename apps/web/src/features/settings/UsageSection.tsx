@@ -18,7 +18,7 @@ export function UsageSection() {
       .then(setReport)
       .catch((e: unknown) => setError(errorText(e)));
   }, []);
-  if (error) return <p className="pl-3.5 text-[13px] text-red">{error}</p>;
+  if (error) return <p className="pl-3.5 text-[14px] text-red">{error}</p>;
   if (!report)
     return (
       <div className="flex justify-center py-10 text-ink-40">
@@ -55,22 +55,22 @@ function AgentCard({ agent }: { agent: AgentUsage }) {
   return (
     <section aria-label={agent.label} className={CARD}>
       <div className="flex items-baseline gap-2">
-        <span className="text-[14px] leading-5 font-medium">{agent.label}</span>
+        <span className="text-[15px] leading-[22px] font-medium">{agent.label}</span>
         {agent.plan ? (
-          <span className="text-[13px] leading-[18px] text-ink-60">
+          <span className="text-[14px] leading-[20px] text-ink-60">
             {agent.plan.charAt(0).toUpperCase() + agent.plan.slice(1)} plan
           </span>
         ) : null}
       </div>
       {agent.note && agent.windows.length === 0 ? (
-        <p className="mt-0.5 text-[13px] leading-[18px] text-ink-60">{agent.note}</p>
+        <p className="mt-0.5 text-[14px] leading-[20px] text-ink-60">{agent.note}</p>
       ) : null}
       {agent.windows.map((w) => {
         const pct = Math.max(0, Math.min(100, w.usedPercent));
         const reset = until(w.resetsAt);
         return (
           <div key={w.label} className="mt-3">
-            <div className="flex items-baseline justify-between gap-3 text-[13px] leading-[18px]">
+            <div className="flex items-baseline justify-between gap-3 text-[14px] leading-[20px]">
               <span>{w.label}</span>
               <span className="text-ink-60">
                 <span className="font-medium text-ink tabular-nums">{Math.round(pct)}%</span> used
@@ -99,7 +99,7 @@ function AgentCard({ agent }: { agent: AgentUsage }) {
       })}
       {agent.daily.length > 0 ? (
         <div className="mt-4">
-          <div className="mb-2 flex items-baseline justify-between gap-3 text-[13px] leading-[18px]">
+          <div className="mb-2 flex items-baseline justify-between gap-3 text-[14px] leading-[20px]">
             <span>Tokens per day</span>
             <span className="text-ink-60">
               <span className="font-medium text-ink tabular-nums">{compact(total)}</span> in{" "}
@@ -165,8 +165,8 @@ function BotsCard({ report }: { report: UsageReport }) {
         <div key={bot.id} className="flex items-center gap-3">
           <BlobAvatar avatar={bot.avatar} size={28} state="still" seed={bot.id} />
           <div className="w-28 min-w-0 shrink-0">
-            <div className="truncate text-[14px] leading-5">{bot.name}</div>
-            <div className="text-[13px] leading-[18px] text-ink-60 tabular-nums">
+            <div className="truncate text-[15px] leading-[22px]">{bot.name}</div>
+            <div className="text-[14px] leading-[20px] text-ink-60 tabular-nums">
               {total === 1 ? "1 turn" : `${total} turns`}
             </div>
           </div>
@@ -181,7 +181,7 @@ function BotsCard({ report }: { report: UsageReport }) {
         </div>
       ))}
       {rows.length === 0 ? (
-        <p className="py-2 text-center text-[13px] text-ink-60">No bots yet.</p>
+        <p className="py-2 text-center text-[14px] text-ink-60">No bots yet.</p>
       ) : null}
     </div>
   );
@@ -231,7 +231,7 @@ function Bars({
       </div>
       {hover !== null && points[hover] ? (
         <div
-          className="pointer-events-none absolute -top-8 z-10 -translate-x-1/2 rounded-lg bg-elevated px-2 py-1 text-[12px] whitespace-nowrap shadow-pop"
+          className="pointer-events-none absolute -top-8 z-10 -translate-x-1/2 rounded-lg bg-elevated px-2 py-1 text-[13px] whitespace-nowrap shadow-pop"
           style={{ left: `${((hover + 0.5) / points.length) * 100}%` }}
         >
           {points[hover].text}

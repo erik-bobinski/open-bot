@@ -43,7 +43,7 @@ export function ReconnectPill() {
       onClick={retryNow}
       title="Retry now"
       role="status"
-      className="fixed top-2.5 left-1/2 z-[60] inline-flex h-10 -translate-x-1/2 animate-pop-in items-center gap-2.5 rounded-full bg-computer-bar pr-4 pl-3 text-[14px] font-medium text-white shadow-pop"
+      className="fixed top-2.5 left-1/2 z-[60] inline-flex h-10 -translate-x-1/2 animate-pop-in items-center gap-2.5 rounded-full bg-computer-bar pr-4 pl-3 text-[15px] font-medium text-white shadow-pop"
     >
       <Spinner className="size-5 border-2 opacity-80" />
       Reconnecting

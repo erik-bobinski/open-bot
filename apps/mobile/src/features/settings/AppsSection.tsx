@@ -96,7 +96,7 @@ export function AppsSection() {
 
   return (
     <SettingsPage title="Connect apps">
-      <Text className="mt-1 px-1 text-[14px] leading-5 text-ink-60">
+      <Text className="mt-1 px-1 text-[15px] leading-[22px] text-ink-60">
         MCP servers your bots can use next to their own tools. A chat picks up changes at its next
         message.
       </Text>
@@ -107,7 +107,7 @@ export function AppsSection() {
         </View>
       ) : apps.length === 0 ? (
         <View className={cx(CARD, "px-4 py-3")}>
-          <Text className="text-[14px] text-ink-60">No apps yet. Pick one below.</Text>
+          <Text className="text-[15px] text-ink-60">No apps yet. Pick one below.</Text>
         </View>
       ) : (
         <View className={CARD}>
@@ -150,12 +150,12 @@ export function AppsSection() {
                     <Text className="text-[15px] font-medium" numberOfLines={1}>
                       {entry.name}
                     </Text>
-                    <Text className="text-[13px] text-ink-60" numberOfLines={2}>
+                    <Text className="text-[14px] text-ink-60" numberOfLines={2}>
                       {entry.description}
                     </Text>
                   </View>
                   {connected.has(entry.id) ? (
-                    <Text className="px-1 text-[13px] text-ink-60">Connected</Text>
+                    <Text className="px-1 text-[14px] text-ink-60">Connected</Text>
                   ) : (
                     <Button size="sm" onPress={() => edit(null, entry.id)}>
                       Connect
@@ -177,7 +177,7 @@ export function AppsSection() {
         </View>
         <View className="min-w-0 flex-1">
           <Text className="text-[15px] font-medium">Custom app</Text>
-          <Text className="text-[13px] text-ink-60">
+          <Text className="text-[14px] text-ink-60">
             Any MCP server: a command on the gateway, or a URL.
           </Text>
         </View>
@@ -217,7 +217,7 @@ function ConnectedRow({
           <Text className="text-[15px] font-medium" numberOfLines={1}>
             {app.name}
           </Text>
-          <Text className="text-[13px] text-ink-60" numberOfLines={1}>
+          <Text className="text-[14px] text-ink-60" numberOfLines={1}>
             {scope}
             {check === "checking"
               ? " · checking…"
@@ -291,7 +291,7 @@ export function AppEditorPage() {
       <View className="mt-2 gap-4">
         <View className="flex-row items-center gap-3">
           <AppIcon input={input} size={48} />
-          <Text className="flex-1 text-[14px] leading-5 text-ink-60">
+          <Text className="flex-1 text-[15px] leading-[22px] text-ink-60">
             {entry?.description ??
               "Any MCP server: a command the gateway runs, or a URL it talks to."}
           </Text>
@@ -311,7 +311,7 @@ export function AppEditorPage() {
               secureTextEntry={"secret" in field && field.secret === true}
               autoCapitalize="none"
               autoCorrect={false}
-              className="font-mono text-[14px]"
+              className="font-mono text-[15px]"
               onChangeText={(v) => setInput((cur) => withField(cur, field, v))}
             />
           </Field>
@@ -348,7 +348,7 @@ export function AppEditorPage() {
           onPress={() => setAdvanced(!advanced)}
           className="self-start py-1"
         >
-          <Text className="text-[14px] text-ink-60">
+          <Text className="text-[15px] text-ink-60">
             {advanced ? "Hide details" : "Show command and settings…"}
           </Text>
         </Pressable>
@@ -374,7 +374,7 @@ export function AppEditorPage() {
                     placeholder="npx"
                     autoCapitalize="none"
                     autoCorrect={false}
-                    className="font-mono text-[14px]"
+                    className="font-mono text-[15px]"
                     onChangeText={(command) => set({ command })}
                   />
                 </Field>
@@ -384,7 +384,7 @@ export function AppEditorPage() {
                     value={input.args.join("\n")}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    className="min-h-[72px] font-mono text-[14px]"
+                    className="min-h-[72px] font-mono text-[15px]"
                     onChangeText={(v) => set({ args: v.split("\n") })}
                   />
                 </Field>
@@ -397,14 +397,14 @@ export function AppEditorPage() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="url"
-                  className="font-mono text-[14px]"
+                  className="font-mono text-[15px]"
                   onChangeText={(url) => set({ url })}
                 />
               </Field>
             )}
           </View>
         ) : null}
-        {error ? <Text className="text-[13px] text-red">{error}</Text> : null}
+        {error ? <Text className="text-[14px] text-red">{error}</Text> : null}
         <Button variant="primary" size="lg" loading={saving} onPress={() => void save()}>
           {id ? "Save" : "Connect"}
         </Button>
@@ -448,7 +448,7 @@ function Chip({
       )}
     >
       {avatar}
-      <Text className={cx("text-[14px] font-medium", on ? "text-primary-fg" : "text-ink")}>
+      <Text className={cx("text-[15px] font-medium", on ? "text-primary-fg" : "text-ink")}>
         {label}
       </Text>
     </Pressable>

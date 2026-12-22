@@ -24,20 +24,20 @@ export function CardView({ card }: { card: Card }) {
   return (
     <article
       aria-label={`${card.source.name}: ${card.title}`}
-      className="flex w-full max-w-[460px] flex-col gap-3.5 rounded-[20px] bg-bubble-bot p-4 text-[14px] leading-5"
+      className="flex w-full max-w-[460px] flex-col gap-3.5 rounded-[20px] bg-bubble-bot p-4 text-[15px] leading-[22px]"
     >
       <header className="flex items-center gap-2.5">
         <SiteIcon name={card.source.name} site={card.source.site} />
         <span className="min-w-0 flex-1 truncate">
           <span className="font-medium">{card.source.name}</span>
           {card.source.site ? (
-            <span className="ml-1.5 text-[13px] text-ink-60">{card.source.site}</span>
+            <span className="ml-1.5 text-[14px] text-ink-60">{card.source.site}</span>
           ) : null}
         </span>
         {card.status ? (
           <span
             className={cx(
-              "shrink-0 rounded-full px-2 py-0.5 text-[12px] leading-4 font-medium",
+              "shrink-0 rounded-full px-2 py-0.5 text-[13px] leading-[18px] font-medium",
               BADGE[card.status.tone],
             )}
           >
@@ -46,10 +46,10 @@ export function CardView({ card }: { card: Card }) {
         ) : null}
       </header>
       <div className="flex flex-col gap-0.5">
-        <h3 className="text-[16px] leading-[22px] font-semibold break-words">{card.title}</h3>
+        <h3 className="text-[17px] leading-6 font-semibold break-words">{card.title}</h3>
         {card.subtitle ? <p className="break-words text-ink-60">{card.subtitle}</p> : null}
         {card.detail ? (
-          <p className="text-[13px] leading-[18px] break-words text-ink-40">{card.detail}</p>
+          <p className="text-[14px] leading-[20px] break-words text-ink-40">{card.detail}</p>
         ) : null}
       </div>
       {card.progress ? <Progress progress={card.progress} /> : null}
@@ -58,7 +58,7 @@ export function CardView({ card }: { card: Card }) {
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
           {card.fields.map((f) => (
             <div key={f.label} className="min-w-0">
-              <dt className="text-[12px] leading-4 text-ink-60">{f.label}</dt>
+              <dt className="text-[13px] leading-[18px] text-ink-60">{f.label}</dt>
               <dd className="break-words">{f.value}</dd>
             </div>
           ))}
@@ -73,7 +73,7 @@ export function CardView({ card }: { card: Card }) {
                 <span className="min-w-0 flex-1">
                   <span className="block break-words">{item.title}</span>
                   {item.detail ? (
-                    <span className="block text-[13px] leading-[18px] break-words text-ink-60">
+                    <span className="block text-[14px] leading-[20px] break-words text-ink-60">
                       {item.detail}
                     </span>
                   ) : null}
@@ -128,7 +128,7 @@ function SiteIcon({ name, site }: { name: string; site: string }) {
   return (
     <span
       aria-hidden
-      className="relative inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-field text-[13px] font-semibold text-ink-60"
+      className="relative inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-field text-[14px] font-semibold text-ink-60"
     >
       {shown === url && url ? null : name[0]?.toUpperCase()}
       {url ? (
@@ -182,7 +182,7 @@ function Progress({ progress }: { progress: NonNullable<Card["progress"]> }) {
       </div>
       {/* The first and last columns are half as wide, so every label is centered on its dot. */}
       <div
-        className="mt-1 grid text-[12px] leading-4"
+        className="mt-1 grid text-[13px] leading-[18px]"
         style={{
           gridTemplateColumns: steps
             .map((_, i) =>

@@ -94,8 +94,10 @@ function Profile({ bot, thread }: { bot: Bot; thread: Thread }) {
           seed={bot.id}
         />
       </button>
-      <div className="mt-2 max-w-full truncate text-[17px] leading-6 font-medium">{bot.name}</div>
-      <div className="max-w-full truncate text-[13px] leading-[18px] text-ink-60">{modelLabel}</div>
+      <div className="mt-2 max-w-full truncate text-[18px] leading-[26px] font-medium">
+        {bot.name}
+      </div>
+      <div className="max-w-full truncate text-[14px] leading-[20px] text-ink-60">{modelLabel}</div>
       <Tabs
         size="sm"
         className="mt-3 rounded-full p-0.5"
@@ -122,7 +124,7 @@ function About({ bot }: { bot: Bot }) {
         {text ? (
           <p
             className={cx(
-              "text-[13px] leading-[18px] whitespace-pre-wrap",
+              "text-[14px] leading-[20px] whitespace-pre-wrap",
               !open && long && "line-clamp-4",
             )}
           >
@@ -132,17 +134,17 @@ function About({ bot }: { bot: Bot }) {
           <button
             type="button"
             onClick={() => openBotPage(bot.id)}
-            className="text-left text-[13px] leading-[18px] text-ink-60 hover:text-ink"
+            className="text-left text-[14px] leading-[20px] text-ink-60 hover:text-ink"
           >
             No instructions yet. Tell {bot.name} what it's for in its settings.
           </button>
         )}
-        <div className="truncate font-mono text-[12px] leading-4 text-ink-40">{bot.cwd}</div>
+        <div className="truncate font-mono text-[13px] leading-[18px] text-ink-40">{bot.cwd}</div>
         {long ? (
           <button
             type="button"
             onClick={() => setOpen(!open)}
-            className="mx-auto rounded-md px-2 text-[14px] leading-5 text-ink-60 hover:text-ink"
+            className="mx-auto rounded-md px-2 text-[15px] leading-[22px] text-ink-60 hover:text-ink"
           >
             {open ? "Show less" : "Show more"}
           </button>
@@ -171,7 +173,7 @@ function ComputerSection({
       {bot.computerUse ? (
         <div className="flex flex-col gap-2">
           <ScreenThumb botName={bot.name} visible={visible} active={active} />
-          <div className="px-3 text-[12px] leading-4 text-ink-60">
+          <div className="px-3 text-[13px] leading-[18px] text-ink-60">
             {bot.computerDesktop === "own" ? `${bot.name}'s own desktop` : "Your desktop"}
             {active ? " · in use now" : ""}
           </div>
@@ -187,8 +189,8 @@ function ComputerSection({
         >
           <Monitor className={cx(ICON, "text-ink-40")} />
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] leading-[18px]">{bot.name}'s computer</span>
-            <span className="block text-[12px] leading-4 text-ink-40">
+            <span className="block text-[14px] leading-[20px]">{bot.name}'s computer</span>
+            <span className="block text-[13px] leading-[18px] text-ink-40">
               Off · turn it on in settings
             </span>
           </span>

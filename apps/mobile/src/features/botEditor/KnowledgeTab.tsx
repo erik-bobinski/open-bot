@@ -28,11 +28,11 @@ export function KnowledgeTab({ bot }: { bot: Bot }) {
   const memory = useBotMemory(bot.id);
   return (
     <View className="gap-6">
-      <Text className="px-1 text-[14px] leading-5 text-ink-60">
+      <Text className="px-1 text-[15px] leading-[22px] text-ink-60">
         {bot.name} remembers what matters across chats and saves notes here as you talk. Ask it
         "what do you remember?" or "forget that", or change them below.
       </Text>
-      {memory.error ? <Text className="px-1 text-[13px] text-red">{memory.error}</Text> : null}
+      {memory.error ? <Text className="px-1 text-[14px] text-red">{memory.error}</Text> : null}
       <Notes
         title="Profile"
         hint="About you. Every bot sees these."
@@ -89,13 +89,13 @@ function Notes({
             className="flex-row items-center gap-1 rounded-full px-2 py-1 active:bg-pressed"
           >
             <Plus size={14} color={colors.ink60} strokeWidth={1.8} />
-            <Text className="text-[13px] text-ink-60">Add</Text>
+            <Text className="text-[14px] text-ink-60">Add</Text>
           </Pressable>
         }
       >
         {title}
       </SectionLabel>
-      <Text className="-mt-1.5 mb-2 px-3 text-[12px] text-ink-40">{hint}</Text>
+      <Text className="-mt-1.5 mb-2 px-3 text-[13px] text-ink-40">{hint}</Text>
       <View className={CARD}>
         {adding ? (
           <Editor
@@ -113,7 +113,7 @@ function Notes({
             <Spinner />
           </View>
         ) : notes.length === 0 && !adding ? (
-          <Text className="py-4 text-center text-[14px] text-ink-60">{empty}</Text>
+          <Text className="py-4 text-center text-[15px] text-ink-60">{empty}</Text>
         ) : (
           notes.map((note, i) => (
             <View key={note.id} className={cx((i > 0 || adding) && "border-t border-line")}>
@@ -154,7 +154,7 @@ function Note({
         <Text selectable className="text-[15px] leading-5">
           {note.body}
         </Text>
-        <Text className="mt-0.5 text-[12px] text-ink-40">
+        <Text className="mt-0.5 text-[13px] text-ink-40">
           {new Date(note.updatedAt).toLocaleDateString(undefined, {
             month: "short",
             day: "numeric",
@@ -214,10 +214,10 @@ function Editor({
         textAlignVertical="top"
       />
       <View className="flex-row items-center gap-2">
-        <Text className="flex-1 text-[12px] text-red" numberOfLines={2}>
+        <Text className="flex-1 text-[13px] text-red" numberOfLines={2}>
           {error ?? ""}
         </Text>
-        <Text className="text-[12px] text-ink-40">
+        <Text className="text-[13px] text-ink-40">
           {text.length}/{MAX_BODY}
         </Text>
         <Button size="sm" variant="ghost" onPress={onCancel}>

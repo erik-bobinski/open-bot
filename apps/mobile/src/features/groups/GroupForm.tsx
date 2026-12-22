@@ -161,7 +161,7 @@ function GroupForm({
         {error ? (
           <Text
             accessibilityRole="alert"
-            className="rounded-xl bg-red-soft px-3.5 py-2.5 text-[14px] text-red"
+            className="rounded-xl bg-red-soft px-3.5 py-2.5 text-[15px] text-red"
           >
             {error}
           </Text>
@@ -213,8 +213,8 @@ function GroupForm({
         </Field>
         <View accessibilityLabel="Bots" className="gap-1.5">
           <View className="flex-row items-baseline justify-between px-3.5">
-            <Text className="text-[13px] text-ink-60">Bots</Text>
-            <Text className={cx("text-[13px]", full ? "text-ink-60" : "text-ink-40")}>
+            <Text className="text-[14px] text-ink-60">Bots</Text>
+            <Text className={cx("text-[14px]", full ? "text-ink-60" : "text-ink-40")}>
               {full ? `${MAX_GROUP_BOTS} is the most` : `${members.length} picked`}
             </Text>
           </View>
@@ -247,7 +247,7 @@ function GroupForm({
               rows
             )}
             {shown.length === 0 ? (
-              <Text className="px-2.5 py-3 text-[14px] text-ink-60">
+              <Text className="px-2.5 py-3 text-[15px] text-ink-60">
                 {q ? "No bot by that name." : "You have no bots yet."}
               </Text>
             ) : null}
@@ -280,7 +280,7 @@ function GroupForm({
             placeholder="Planning the trip: ideas, prices and bookings."
           />
         </Field>
-        <Text className="px-3.5 text-[12px] leading-4 text-ink-40">
+        <Text className="px-3.5 text-[13px] leading-[18px] text-ink-40">
           Every bot reads each message and answers when it has something to add, so group chats use
           more of your usage.
         </Text>

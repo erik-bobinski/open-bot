@@ -75,7 +75,7 @@ export function AgentsSection() {
                   <Text className="min-w-0 flex-1 text-[15px] leading-5">
                     {p.label}
                     {p.version ? (
-                      <Text className="text-[13px] text-ink-40">{`  ${p.version}`}</Text>
+                      <Text className="text-[14px] text-ink-40">{`  ${p.version}`}</Text>
                     ) : null}
                   </Text>
                   <ToneText tone={state.tone} className="leading-5">
@@ -83,10 +83,10 @@ export function AgentsSection() {
                   </ToneText>
                 </View>
                 {detail || p.models.length > 0 ? (
-                  <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-60">
+                  <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60">
                     <Detail text={detail} />
                     {p.models.length > 0 ? (
-                      <Text className="text-[13px] text-ink-40">
+                      <Text className="text-[14px] text-ink-40">
                         {detail ? " · " : ""}
                         {p.models.length} {p.models.length === 1 ? "model" : "models"}
                       </Text>

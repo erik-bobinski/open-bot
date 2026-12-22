@@ -81,7 +81,7 @@ export function CiteButton({
       }}
       disabled={problem !== null}
       title={problem ?? "Cite selection in composer"}
-      className="fixed z-50 inline-flex h-8 -translate-x-1/2 -translate-y-[calc(100%+6px)] animate-pop-in items-center gap-1.5 rounded-full bg-[#141414] px-3 text-[13px] font-medium text-[#fcfcfc] shadow-pop hover:bg-black disabled:opacity-60"
+      className="fixed z-50 inline-flex h-8 -translate-x-1/2 -translate-y-[calc(100%+6px)] animate-pop-in items-center gap-1.5 rounded-full bg-[#141414] px-3 text-[14px] font-medium text-[#fcfcfc] shadow-pop hover:bg-black disabled:opacity-60"
       style={{ left: at.x, top: at.y }}
     >
       <Quote className="size-3.5" aria-hidden />
@@ -120,7 +120,7 @@ export function PendingCitations({
       {citations.map((c) => (
         <div key={c.id} className="flex items-start gap-2 rounded-xl bg-card px-2.5 py-2">
           <div className="min-w-0 flex-1">
-            <div className="line-clamp-2 border-l-2 border-ink-15 pl-2 text-[12.5px] leading-[18px] text-ink-60">
+            <div className="line-clamp-2 border-l-2 border-ink-15 pl-2 text-[13.5px] leading-[20px] text-ink-60">
               {c.text}
             </div>
             <input
@@ -139,7 +139,7 @@ export function PendingCitations({
               placeholder="Add an optional comment…"
               aria-label="Comment on selected text"
               title="Enter to save; Ctrl/⌘+Enter to save and send"
-              className="mt-1 w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-40"
+              className="mt-1 w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-40"
             />
           </div>
           <button
@@ -168,11 +168,11 @@ export function SentCitations({ citations }: { citations: ReadonlyArray<Citation
           title="Go to quoted response"
           className="max-w-full rounded-xl bg-card px-2.5 py-1.5 text-left hover:bg-hover"
         >
-          <span className="line-clamp-2 border-l-2 border-ink-15 pl-2 text-[12.5px] leading-[18px] text-ink-60">
+          <span className="line-clamp-2 border-l-2 border-ink-15 pl-2 text-[13.5px] leading-[20px] text-ink-60">
             {c.text}
           </span>
           {c.comment ? (
-            <span className="mt-0.5 block text-[13px] leading-[18px] text-ink">{c.comment}</span>
+            <span className="mt-0.5 block text-[14px] leading-[20px] text-ink">{c.comment}</span>
           ) : null}
         </button>
       ))}

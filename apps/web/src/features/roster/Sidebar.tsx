@@ -773,7 +773,7 @@ function Row({
         {avatar(tile ? 56 : 36)}
         {tile ? (
           <>
-            <span className="w-full truncate text-center text-[12px] leading-4">{name}</span>
+            <span className="w-full truncate text-center text-[13px] leading-[18px]">{name}</span>
             {unread ? (
               <span
                 aria-label="Unread"
@@ -797,7 +797,9 @@ function Row({
         ) : (
           <span className="flex min-w-0 flex-1 flex-col gap-px">
             <span className="flex items-center gap-1.5">
-              <span className="min-w-0 truncate text-[14px] leading-5 font-medium">{name}</span>
+              <span className="min-w-0 truncate text-[15px] leading-[22px] font-medium">
+                {name}
+              </span>
               {muted ? (
                 <BellOff aria-label="Muted" className="size-3 shrink-0 text-ink-40" />
               ) : null}
@@ -805,7 +807,7 @@ function Row({
             <span className="flex items-center gap-2">
               <span
                 className={cx(
-                  "min-w-0 flex-1 truncate text-[13px] leading-[18px]",
+                  "min-w-0 flex-1 truncate text-[14px] leading-[20px]",
                   line.tone === "error" ? "text-red" : "text-ink-60",
                 )}
               >
@@ -942,7 +944,7 @@ function MoreUnreads({
       type="button"
       onClick={jump}
       className={cx(
-        "absolute left-1/2 z-10 inline-flex h-7 -translate-x-1/2 animate-fade-in items-center gap-1 rounded-full bg-blue pr-3 pl-2 text-[13px] font-medium whitespace-nowrap text-white shadow-pop transition-[filter] hover:brightness-110",
+        "absolute left-1/2 z-10 inline-flex h-7 -translate-x-1/2 animate-fade-in items-center gap-1 rounded-full bg-blue pr-3 pl-2 text-[14px] font-medium whitespace-nowrap text-white shadow-pop transition-[filter] hover:brightness-110",
         where === "below" ? "bottom-2" : "top-1",
       )}
     >
@@ -971,10 +973,10 @@ function Footer({ compact }: { compact: boolean }) {
       title={`Settings (${shortcut(",")})`}
       aria-label="Settings"
     >
-      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-field text-[14px] font-medium tracking-[-0.025em] text-ink-60">
+      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-field text-[15px] font-medium tracking-[-0.025em] text-ink-60">
         {initials}
       </span>
-      {compact ? null : <span className="min-w-0 truncate text-[14px]">{host}</span>}
+      {compact ? null : <span className="min-w-0 truncate text-[15px]">{host}</span>}
     </button>
   );
   if (compact)
@@ -1092,7 +1094,7 @@ function UpdateButton({ rail = false }: { rail?: boolean }) {
           <CircleArrowUp className={cx(ICON, "text-blue")} />
         )}
       </span>
-      {rail ? null : <span className="min-w-0 truncate text-[14px] tabular-nums">{text}</span>}
+      {rail ? null : <span className="min-w-0 truncate text-[15px] tabular-nums">{text}</span>}
     </button>
   );
   return rail ? button : <div className="shrink-0 px-4 pt-1 pb-2">{button}</div>;
@@ -1126,7 +1128,7 @@ function EmptyRoster() {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
       <BlobAvatar avatar={{ shape: "cat", color: "white" }} size={56} state="idle" />
-      <p className="text-[13px] leading-[18px] text-ink-60">
+      <p className="text-[14px] leading-[20px] text-ink-60">
         Bots are coworkers that run Codex, Claude or Antigravity on your gateway.
       </p>
       <Button variant="primary" size="sm" onClick={() => setCreateBotOpen(true)}>

@@ -85,7 +85,7 @@ export function LibraryTab({
           >
             <Text
               className={cx(
-                "text-[14px] font-medium",
+                "text-[15px] font-medium",
                 filter === id ? "text-primary-fg" : "text-ink",
               )}
             >
@@ -94,7 +94,7 @@ export function LibraryTab({
           </Pressable>
         ))}
       </View>
-      {error ? <Text className="px-3 text-[13px] text-red">{error}</Text> : null}
+      {error ? <Text className="px-3 text-[14px] text-red">{error}</Text> : null}
       {items === null && !error ? (
         <View className="items-center py-6">
           <Spinner />
@@ -102,14 +102,14 @@ export function LibraryTab({
       ) : null}
       {items !== null && groups.length === 0 ? (
         <View className={cx(PANE_CARD, "px-3.5 py-3")}>
-          <Text className="text-[14px] text-ink-60">
+          <Text className="text-[15px] text-ink-60">
             {items.length === 0 ? `Files you send ${name} show up here.` : "Nothing matches."}
           </Text>
         </View>
       ) : null}
       {groups.map((group) => (
         <View key={group.label}>
-          <Text className="mb-2 px-3 text-[13px] font-medium text-ink-60">{group.label}</Text>
+          <Text className="mb-2 px-3 text-[14px] font-medium text-ink-60">{group.label}</Text>
           <View className={cx(PANE_CARD, "p-1")}>
             {group.items.map((item) => {
               const Kind = item.mimeType.startsWith("audio/")
@@ -141,7 +141,7 @@ export function LibraryTab({
                   <Text className="flex-1 text-[15px]" numberOfLines={1}>
                     {item.name}
                   </Text>
-                  <Text className="text-[12px] text-ink-40">{fileSize(item.size)}</Text>
+                  <Text className="text-[13px] text-ink-40">{fileSize(item.size)}</Text>
                 </Pressable>
               );
             })}

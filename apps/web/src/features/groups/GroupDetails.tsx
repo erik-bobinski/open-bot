@@ -62,10 +62,10 @@ export function GroupDetails({ group, visible }: { group: Group; visible: boolea
             >
               <GroupAvatar group={group} size={64} />
             </button>
-            <div className="mt-2 max-w-full truncate text-[17px] leading-6 font-medium">
+            <div className="mt-2 max-w-full truncate text-[18px] leading-[26px] font-medium">
               {title}
             </div>
-            <div className="text-[13px] leading-[18px] text-ink-60">
+            <div className="text-[14px] leading-[20px] text-ink-60">
               {group.memberIds.length === 1 ? "1 bot" : `${group.memberIds.length} bots`} and you
             </div>
             <Tabs
@@ -89,7 +89,7 @@ export function GroupDetails({ group, visible }: { group: Group; visible: boolea
                   <p
                     className={cx(
                       PANE_CARD,
-                      "px-3 py-2.5 text-[13px] leading-[18px] whitespace-pre-wrap",
+                      "px-3 py-2.5 text-[14px] leading-[20px] whitespace-pre-wrap",
                     )}
                   >
                     {group.description}
@@ -154,8 +154,8 @@ function Members({ group }: { group: Group }) {
                   seed={bot.id}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] leading-[18px]">{bot.name}</span>
-                  <span className="block truncate text-[12px] leading-4 text-ink-40">
+                  <span className="block truncate text-[14px] leading-[20px]">{bot.name}</span>
+                  <span className="block truncate text-[13px] leading-[18px] text-ink-40">
                     {turn
                       ? presenceText([turn], bots)
                           .replace(`${bot.name} is `, "")
@@ -189,7 +189,7 @@ function Members({ group }: { group: Group }) {
               const box = e.currentTarget.getBoundingClientRect();
               setAdding({ x: box.left, y: box.bottom + 4 });
             }}
-            className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-left text-[13px] text-ink-60 transition-colors hover:bg-hover hover:text-ink disabled:opacity-40"
+            className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-left text-[14px] text-ink-60 transition-colors hover:bg-hover hover:text-ink disabled:opacity-40"
           >
             <span className="grid size-7 place-items-center rounded-full bg-field">
               <Plus className="size-3.5" />
@@ -199,14 +199,14 @@ function Members({ group }: { group: Group }) {
         ) : null}
       </div>
       {full ? (
-        <p className="mt-2 px-3 text-[12px] leading-4 text-ink-40">
+        <p className="mt-2 px-3 text-[13px] leading-[18px] text-ink-40">
           A group chat can have up to {MAX_GROUP_BOTS} bots.
         </p>
       ) : others.length === 0 ? (
         <button
           type="button"
           onClick={() => setCreateBotOpen(true)}
-          className="mt-2 px-3 text-left text-[12px] leading-4 text-ink-40 hover:text-ink-60"
+          className="mt-2 px-3 text-left text-[13px] leading-[18px] text-ink-40 hover:text-ink-60"
         >
           Create more bots to add them here
         </button>
@@ -248,8 +248,8 @@ function ChatOptions({ group, title }: { group: Group; title: string }) {
       <div className={cx(PANE_CARD, "flex flex-col p-1")}>
         <div className="flex min-h-11 items-center gap-2.5 px-2">
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] leading-[18px]">Mute</span>
-            <span className="block text-[12px] leading-4 text-ink-40">
+            <span className="block text-[14px] leading-[20px]">Mute</span>
+            <span className="block text-[13px] leading-[18px] text-ink-40">
               On this device, only when a bot needs you
             </span>
           </span>
@@ -258,7 +258,7 @@ function ChatOptions({ group, title }: { group: Group; title: string }) {
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-left text-[13px] text-red transition-colors hover:bg-hover"
+          className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-left text-[14px] text-red transition-colors hover:bg-hover"
         >
           <Trash2 className="size-3.5 [stroke-width:1.6]" />
           Delete group chat…

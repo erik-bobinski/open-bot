@@ -100,7 +100,7 @@ function PairingToast() {
     <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
       <div
         role="status"
-        className="pointer-events-auto flex animate-pop-in items-center gap-3 rounded-full bg-[#141414] py-1.5 pr-1.5 pl-4 text-[13px] text-[#fcfcfc] shadow-pop"
+        className="pointer-events-auto flex animate-pop-in items-center gap-3 rounded-full bg-[#141414] py-1.5 pr-1.5 pl-4 text-[14px] text-[#fcfcfc] shadow-pop"
       >
         <Laptop className={ICON} />
         <span>
@@ -154,7 +154,7 @@ function SettingsDialog({ section }: { section: SettingsSection }) {
               onClick={() => openSettings(s.id)}
               aria-current={s.id === section ? "page" : undefined}
               className={cx(
-                "flex h-9 shrink-0 items-center gap-[9px] rounded-lg px-[9px] text-left text-[14px] leading-5 transition-colors duration-100",
+                "flex h-9 shrink-0 items-center gap-[9px] rounded-lg px-[9px] text-left text-[15px] leading-[22px] transition-colors duration-100",
                 s.id === section ? "bg-selected" : "hover:bg-hover",
               )}
             >
@@ -176,7 +176,9 @@ function SettingsDialog({ section }: { section: SettingsSection }) {
               scrolled ? "opacity-100" : "opacity-0",
             )}
           >
-            <span className="truncate text-[14px] leading-5 font-medium">{current?.label}</span>
+            <span className="truncate text-[15px] leading-[22px] font-medium">
+              {current?.label}
+            </span>
           </div>
           <div
             // A new section starts at its top.
@@ -220,7 +222,7 @@ function ConnectionSection() {
         <Row
           title="Gateway URL"
           description={
-            <span className="font-mono text-[12.5px]">
+            <span className="font-mono text-[13.5px]">
               {settings ? normalizeUrl(settings.url) : "Not set"}
             </span>
           }
@@ -228,7 +230,7 @@ function ConnectionSection() {
         <Row title="Status" description={status === "connected" ? undefined : (error ?? undefined)}>
           <span
             className={cx(
-              "flex items-center gap-1.5 text-[13px]",
+              "flex items-center gap-1.5 text-[14px]",
               status === "connected" ? "text-green" : "text-ink-60",
             )}
           >
@@ -249,10 +251,10 @@ function ConnectionSection() {
         {info ? (
           <>
             <Row title="Host" description={`The machine the gateway runs on (${info.platform}).`}>
-              <span className="text-[13px] text-ink-60">{info.hostname}</span>
+              <span className="text-[14px] text-ink-60">{info.hostname}</span>
             </Row>
             <Row title="Gateway version">
-              <span className="text-[13px] text-ink-60">
+              <span className="text-[14px] text-ink-60">
                 {info.name} {info.version}
               </span>
             </Row>
@@ -368,11 +370,11 @@ function DevicesSection() {
 
   return (
     <>
-      <p className="mb-4 pr-1 pl-3.5 text-[13px] leading-[18px] text-ink-60">
+      <p className="mb-4 pr-1 pl-3.5 text-[14px] leading-[20px] text-ink-60">
         A new device clicks <span className="text-ink">Request access</span> and shows a code.
         Approve it here only if the code matches what that device shows.
       </p>
-      {error ? <p className="mb-3 pl-3.5 text-[13px] text-red">{error}</p> : null}
+      {error ? <p className="mb-3 pl-3.5 text-[14px] text-red">{error}</p> : null}
       <GroupLabel>Waiting for approval</GroupLabel>
       <RowCard>
         {pending.length === 0 ? (
@@ -484,7 +486,7 @@ function ProvidersSection() {
   return (
     <>
       <div className="mb-2 flex items-center justify-between gap-3 pl-3.5">
-        <span className="text-[13px] text-ink-60">
+        <span className="text-[14px] text-ink-60">
           The coding CLIs installed on the gateway host, using its own logins.
         </span>
         <Button
@@ -497,7 +499,7 @@ function ProvidersSection() {
           Check again
         </Button>
       </div>
-      {error ? <p className="mb-3 pl-3.5 text-[13px] text-red">{error}</p> : null}
+      {error ? <p className="mb-3 pl-3.5 text-[14px] text-red">{error}</p> : null}
       {!list ? (
         <div aria-label="Loading providers" role="status" className="space-y-2">
           {[0, 1, 2].map((i) => (
@@ -521,7 +523,7 @@ function ProvidersSection() {
                   <span>
                     {p.label}
                     {p.version ? (
-                      <span className="ml-2 text-[13px] text-ink-40">{p.version}</span>
+                      <span className="ml-2 text-[14px] text-ink-40">{p.version}</span>
                     ) : null}
                   </span>
                 }
@@ -537,7 +539,7 @@ function ProvidersSection() {
                   </>
                 }
               >
-                <span className={cx("text-[13px]", state.tone)}>{state.text}</span>
+                <span className={cx("text-[14px]", state.tone)}>{state.text}</span>
               </Row>
             );
           })}
@@ -679,7 +681,7 @@ function AboutSection() {
           }
         />
         <Row title="Protocol">
-          <span className="text-[13px] text-ink-60">v{PROTOCOL_VERSION}</span>
+          <span className="text-[14px] text-ink-60">v{PROTOCOL_VERSION}</span>
         </Row>
       </RowCard>
       <GroupLabel>Keyboard shortcuts</GroupLabel>

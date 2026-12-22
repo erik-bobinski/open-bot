@@ -26,7 +26,7 @@ export function StashBadge({
       onPointerDown={(e) => e.preventDefault()}
       onClick={onToggle}
       className={cx(
-        "flex h-7 items-center gap-1.5 rounded-t-xl bg-card px-3 text-[12.5px] transition-colors duration-100",
+        "flex h-7 items-center gap-1.5 rounded-t-xl bg-card px-3 text-[13.5px] transition-colors duration-100",
         open ? "text-ink" : "text-ink-60 hover:text-ink",
       )}
     >
@@ -124,14 +124,14 @@ export function StashDrawer({
             onClick={() => onRestore(entry)}
             className="flex min-w-0 flex-1 items-center gap-2 text-left"
           >
-            <span className="min-w-0 flex-1 truncate text-[13.5px]">{stashSnippet(entry)}</span>
+            <span className="min-w-0 flex-1 truncate text-[14.5px]">{stashSnippet(entry)}</span>
             {entry.files.length + entry.droppedNames.length > 0 && entry.text.trim() ? (
-              <span className="flex shrink-0 items-center gap-0.5 text-[12px] text-ink-60">
+              <span className="flex shrink-0 items-center gap-0.5 text-[13px] text-ink-60">
                 <Paperclip className="size-3" />
                 {entry.files.length + entry.droppedNames.length}
               </span>
             ) : null}
-            <span className="shrink-0 text-[12px] text-ink-60">{shortTime(entry.createdAt)}</span>
+            <span className="shrink-0 text-[13px] text-ink-60">{shortTime(entry.createdAt)}</span>
           </button>
           <button
             type="button"
@@ -143,7 +143,7 @@ export function StashDrawer({
           </button>
         </div>
       ))}
-      <div className="px-2.5 pt-1.5 pb-1 text-[11.5px] text-ink-60">
+      <div className="px-2.5 pt-1.5 pb-1 text-[12.5px] text-ink-60">
         ↑↓ to choose · Enter restores · Esc closes
       </div>
     </div>

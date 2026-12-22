@@ -26,7 +26,7 @@ export function ChatSection() {
         <View className="gap-3 px-4 py-3.5">
           <View>
             <Text className="text-[15px] leading-5">When you message a bot mid-turn</Text>
-            <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-60">
+            <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60">
               {MID_TURN_INFO[mode].detail}
             </Text>
           </View>
@@ -52,7 +52,7 @@ export function ChatSection() {
                 >
                   <Text
                     className={cx(
-                      "text-[14px]",
+                      "text-[15px]",
                       on ? "font-medium text-primary-fg" : "text-ink-60",
                     )}
                   >
@@ -62,7 +62,7 @@ export function ChatSection() {
               );
             })}
           </View>
-          {error ? <Text className="text-[13px] text-red">{error}</Text> : null}
+          {error ? <Text className="text-[14px] text-red">{error}</Text> : null}
         </View>
       </RowCard>
     </SettingsPage>

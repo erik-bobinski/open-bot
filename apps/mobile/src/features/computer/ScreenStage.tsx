@@ -314,8 +314,8 @@ export function ScreenStage({
     return (
       <View className="flex-1 items-center justify-center gap-2 px-6">
         <Icon icon={MonitorOff} size={24} color="rgba(255,255,255,0.6)" />
-        <Text className="text-[14px] font-medium text-white/90">Screen capture is unavailable</Text>
-        <Text className="max-w-sm text-center text-[13px] text-white/60">
+        <Text className="text-[15px] font-medium text-white/90">Screen capture is unavailable</Text>
+        <Text className="max-w-sm text-center text-[14px] text-white/60">
           {info.detail || "The gateway can't capture this host's display."}
         </Text>
       </View>
@@ -344,11 +344,11 @@ export function ScreenStage({
       {!painted ? (
         <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
           {error ? (
-            <Text className="px-6 text-center text-[13px] text-[#ff8a94]">{error}</Text>
+            <Text className="px-6 text-center text-[14px] text-[#ff8a94]">{error}</Text>
           ) : (
             <View className="flex-row items-center gap-2">
               <Spinner color="rgba(255,255,255,0.6)" />
-              <Text className="text-[13px] text-white/60">Connecting</Text>
+              <Text className="text-[14px] text-white/60">Connecting</Text>
             </View>
           )}
         </View>
@@ -358,7 +358,7 @@ export function ScreenStage({
         <View pointerEvents="none" className="absolute right-3 bottom-3 left-3 items-end">
           <Text
             numberOfLines={1}
-            className="overflow-hidden rounded-full bg-black/70 px-3 py-1 text-[12px] text-white/80"
+            className="overflow-hidden rounded-full bg-black/70 px-3 py-1 text-[13px] text-white/80"
           >
             {note}
           </Text>
@@ -373,7 +373,7 @@ export function ScreenStage({
           className="absolute bottom-3 left-3 h-8 flex-row items-center gap-1.5 rounded-full bg-black/70 px-3 active:bg-black/85"
         >
           <Icon icon={Minimize} size={14} color="rgba(255,255,255,0.85)" />
-          <Text className="text-[12px] font-medium text-white/85">Fit</Text>
+          <Text className="text-[13px] font-medium text-white/85">Fit</Text>
         </Pressable>
       ) : null}
     </View>

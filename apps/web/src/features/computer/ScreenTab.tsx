@@ -353,8 +353,8 @@ export function ScreenStage({
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-white/60">
         <MonitorOff className="size-6 [stroke-width:1.5]" />
-        <div className="text-[14px] font-medium text-white/90">Screen capture is unavailable</div>
-        <div className="max-w-sm text-[13px]">
+        <div className="text-[15px] font-medium text-white/90">Screen capture is unavailable</div>
+        <div className="max-w-sm text-[14px]">
           {info.detail || "The gateway can't capture this host's display."}
         </div>
       </div>
@@ -418,29 +418,29 @@ export function ScreenStage({
 
       {!hasPicture ? (
         error ? (
-          <div className="px-6 text-center text-[13px] text-[#ff8a94]">{error}</div>
+          <div className="px-6 text-center text-[14px] text-[#ff8a94]">{error}</div>
         ) : (
-          <div className="flex items-center gap-2 text-[13px] text-white/60">
+          <div className="flex items-center gap-2 text-[14px] text-white/60">
             <Spinner /> Connecting
           </div>
         )
       ) : null}
 
       {inputError && control ? (
-        <div className="absolute bottom-3 left-1/2 max-w-[calc(100%-24px)] -translate-x-1/2 truncate rounded-full bg-[#c21d2e] px-3 py-1 text-[12px] text-white">
+        <div className="absolute bottom-3 left-1/2 max-w-[calc(100%-24px)] -translate-x-1/2 truncate rounded-full bg-[#c21d2e] px-3 py-1 text-[13px] text-white">
           {inputError}
         </div>
       ) : null}
       {error && hasPicture ? (
-        <div className="absolute right-3 bottom-3 max-w-[calc(100%-24px)] truncate rounded-full bg-black/70 px-3 py-1 text-[12px] text-white/80">
+        <div className="absolute right-3 bottom-3 max-w-[calc(100%-24px)] truncate rounded-full bg-black/70 px-3 py-1 text-[13px] text-white/80">
           {error}
         </div>
       ) : stale && hasPicture ? (
-        <div className="absolute right-3 bottom-3 rounded-full bg-black/70 px-3 py-1 text-[12px] text-white/80">
+        <div className="absolute right-3 bottom-3 rounded-full bg-black/70 px-3 py-1 text-[13px] text-white/80">
           Waiting for frames…
         </div>
       ) : !useVideo && hasPicture ? (
-        <div className="absolute right-3 bottom-3 rounded-full bg-black/60 px-3 py-1 text-[12px] text-white/70">
+        <div className="absolute right-3 bottom-3 rounded-full bg-black/60 px-3 py-1 text-[13px] text-white/70">
           Snapshot mode: this device can't decode video
         </div>
       ) : null}

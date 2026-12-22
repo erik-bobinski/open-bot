@@ -35,7 +35,7 @@ export function UsageSection() {
         void load().finally(() => setRefreshing(false));
       }}
     >
-      {error ? <Text className="mt-2 px-1 text-[13px] text-red">{error}</Text> : null}
+      {error ? <Text className="mt-2 px-1 text-[14px] text-red">{error}</Text> : null}
       {!report ? (
         error ? null : (
           <View className="items-center py-10">
@@ -82,13 +82,13 @@ function AgentCard({ agent }: { agent: AgentUsage }) {
       <View className="flex-row items-baseline gap-2">
         <Text className="text-[16px] font-medium">{agent.label}</Text>
         {agent.plan ? (
-          <Text className="text-[13px] text-ink-60">
+          <Text className="text-[14px] text-ink-60">
             {agent.plan.charAt(0).toUpperCase() + agent.plan.slice(1)} plan
           </Text>
         ) : null}
       </View>
       {agent.note && agent.windows.length === 0 ? (
-        <Text className="mt-1 text-[14px] text-ink-60">{agent.note}</Text>
+        <Text className="mt-1 text-[15px] text-ink-60">{agent.note}</Text>
       ) : null}
       {agent.windows.map((w) => {
         const pct = Math.max(0, Math.min(100, w.usedPercent));
@@ -96,8 +96,8 @@ function AgentCard({ agent }: { agent: AgentUsage }) {
         return (
           <View key={w.label} className="mt-3">
             <View className="flex-row justify-between">
-              <Text className="text-[14px]">{w.label}</Text>
-              <Text className="text-[13px] text-ink-60">
+              <Text className="text-[15px]">{w.label}</Text>
+              <Text className="text-[14px] text-ink-60">
                 {Math.round(pct)}% used{reset ? ` · resets in ${reset}` : ""}
               </Text>
             </View>
@@ -120,8 +120,8 @@ function AgentCard({ agent }: { agent: AgentUsage }) {
       {agent.daily.length > 0 ? (
         <View className="mt-4">
           <View className="mb-1.5 flex-row justify-between">
-            <Text className="text-[14px]">Tokens per day</Text>
-            <Text className="text-[13px] text-ink-60">
+            <Text className="text-[15px]">Tokens per day</Text>
+            <Text className="text-[14px] text-ink-60">
               {compact(total)} in {agent.daily.length} active days
             </Text>
           </View>
@@ -166,10 +166,10 @@ function BotsCard({ report }: { report: UsageReport }) {
         <View key={bot.id} className="flex-row items-center gap-3">
           <BlobAvatar avatar={bot.avatar} size={28} state="still" seed={bot.id} />
           <View className="w-24">
-            <Text className="text-[14px]" numberOfLines={1}>
+            <Text className="text-[15px]" numberOfLines={1}>
               {bot.name}
             </Text>
-            <Text className="text-[12px] text-ink-60">
+            <Text className="text-[13px] text-ink-60">
               {total === 1 ? "1 turn" : `${total} turns`}
             </Text>
           </View>

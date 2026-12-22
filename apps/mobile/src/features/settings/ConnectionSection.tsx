@@ -87,7 +87,7 @@ export function ConnectionSection() {
               </Button>
             ) : null}
           </View>
-          <Text selectable className="font-mono text-[13px] leading-[18px] text-ink-60">
+          <Text selectable className="font-mono text-[14px] leading-[20px] text-ink-60">
             {url ?? "Not set"}
           </Text>
         </View>
@@ -107,7 +107,7 @@ export function ConnectionSection() {
           {connected ? null : (
             <>
               {error ? (
-                <Text className="text-[13px] leading-[18px] text-ink-60">{error}</Text>
+                <Text className="text-[14px] leading-[20px] text-ink-60">{error}</Text>
               ) : null}
               <View className="flex-row items-center gap-3">
                 <RetryCountdown key={nextRetryAt} />
@@ -172,7 +172,7 @@ export function ConnectionSection() {
         onClose={() => setConfirmSignOut(false)}
         title="Sign out of this gateway?"
         header={
-          <Text className="px-3 pb-2 text-[14px] leading-5 text-ink-60">
+          <Text className="px-3 pb-2 text-[15px] leading-[22px] text-ink-60">
             This phone will forget the access token for {info?.hostname ?? url ?? "this gateway"}.
           </Text>
         }
@@ -193,7 +193,7 @@ export function ConnectionSection() {
 function RetryCountdown() {
   const countdown = useRetryCountdown();
   return (
-    <Text className="flex-1 text-[13px] text-ink-40">
+    <Text className="flex-1 text-[14px] text-ink-40">
       {countdown !== null ? `Trying again in ${countdown}s` : "Trying again…"}
     </Text>
   );

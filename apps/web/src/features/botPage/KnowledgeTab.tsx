@@ -28,11 +28,11 @@ export function KnowledgeTab({ bot }: { bot: Bot }) {
   const memory = useBotMemory(bot.id);
   return (
     <div className="flex flex-col gap-6">
-      <p className="pr-1 pl-3.5 text-[13px] leading-[18px] text-ink-60">
+      <p className="pr-1 pl-3.5 text-[14px] leading-[20px] text-ink-60">
         {bot.name} remembers what matters across chats and saves notes here as you talk. Ask it
         "what do you remember?" or "forget that", or change them below.
       </p>
-      {memory.error ? <p className="pl-3.5 text-[13px] text-red">{memory.error}</p> : null}
+      {memory.error ? <p className="pl-3.5 text-[14px] text-red">{memory.error}</p> : null}
       <NoteSection
         title="Profile"
         hint="About you. Every bot sees these."
@@ -104,7 +104,7 @@ function NoteSection({
             <Spinner />
           </div>
         ) : notes.length === 0 && !adding ? (
-          <div className="flex min-h-14 items-center justify-center px-3.5 text-[14px] leading-5 text-ink-60">
+          <div className="flex min-h-14 items-center justify-center px-3.5 text-[15px] leading-[22px] text-ink-60">
             {empty}
           </div>
         ) : (
@@ -143,8 +143,8 @@ function NoteRow({
   return (
     <div className="group flex min-h-14 items-start gap-3 px-3.5 py-3">
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] leading-5 break-words">{note.body}</div>
-        <div className="mt-0.5 text-[13px] leading-[18px] text-ink-60">
+        <div className="text-[15px] leading-[22px] break-words">{note.body}</div>
+        <div className="mt-0.5 text-[14px] leading-[20px] text-ink-60">
           {new Date(note.updatedAt).toLocaleDateString(undefined, {
             month: "short",
             day: "numeric",
@@ -221,8 +221,8 @@ function NoteEditor({
         className={cx(textareaClass, "min-h-[72px]")}
       />
       <div className="flex items-center gap-2">
-        <span className="flex-1 truncate text-[12px] text-red">{error}</span>
-        <span className="text-[12px] text-ink-40">
+        <span className="flex-1 truncate text-[13px] text-red">{error}</span>
+        <span className="text-[13px] text-ink-40">
           {text.length}/{MAX_BODY}
         </span>
         <Button size="sm" variant="ghost" onClick={onCancel}>

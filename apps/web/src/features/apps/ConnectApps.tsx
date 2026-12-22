@@ -172,14 +172,14 @@ function Header({
         <button
           type="button"
           onClick={back.onClick}
-          className="absolute top-[15px] left-3 flex h-7 items-center gap-0.5 rounded-full pr-2.5 pl-1.5 text-[13px] leading-[18px] text-ink-60 transition-colors hover:bg-hover hover:text-ink"
+          className="absolute top-[15px] left-3 flex h-7 items-center gap-0.5 rounded-full pr-2.5 pl-1.5 text-[14px] leading-[20px] text-ink-60 transition-colors hover:bg-hover hover:text-ink"
         >
           <ChevronLeft className="size-4 [stroke-width:1.5]" />
           {back.label}
         </button>
       ) : null}
       <div className="flex min-h-6 items-center gap-3">
-        <h2 className="min-w-0 flex-1 truncate text-[17px] leading-6 font-medium">{title}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-[18px] leading-[26px] font-medium">{title}</h2>
         {right}
       </div>
     </div>
@@ -217,7 +217,7 @@ function Browse({
             <button
               type="button"
               onClick={onConnected}
-              className="flex h-7 items-center gap-2 rounded-lg pr-2 pl-1 text-[12px] leading-4 text-ink-60 transition-colors hover:bg-hover hover:text-ink"
+              className="flex h-7 items-center gap-2 rounded-lg pr-2 pl-1 text-[13px] leading-[18px] text-ink-60 transition-colors hover:bg-hover hover:text-ink"
             >
               <span className="flex -space-x-1">
                 {apps.slice(0, 3).map((a) => (
@@ -241,7 +241,7 @@ function Browse({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search apps"
               aria-label="Search apps"
-              className="h-full w-full min-w-0 bg-transparent pr-3 pl-8 text-[14px] outline-none placeholder:text-ink-40 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+              className="h-full w-full min-w-0 bg-transparent pr-3 pl-8 text-[15px] outline-none placeholder:text-ink-40 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
             />
           </div>
           <button
@@ -250,7 +250,7 @@ function Browse({
               setAppsOpen(false);
               setCreateBotOpen(true);
             }}
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-elevated pr-2.5 pl-1.5 text-[13px] leading-[18px] transition-colors hover:bg-elevated-hover"
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-elevated pr-2.5 pl-1.5 text-[14px] leading-[20px] transition-colors hover:bg-elevated-hover"
           >
             <BlobAvatar avatar={{ shape: "cat", color: "white" }} size={20} state="still" />
             Bot templates
@@ -266,7 +266,7 @@ function Browse({
               aria-checked={category === c}
               onClick={() => setCategory(c)}
               className={cx(
-                "h-7 shrink-0 rounded-full px-2.5 text-[13px] leading-[18px] font-medium whitespace-nowrap transition-colors",
+                "h-7 shrink-0 rounded-full px-2.5 text-[14px] leading-[20px] font-medium whitespace-nowrap transition-colors",
                 category === c
                   ? "bg-primary text-primary-fg"
                   : "bg-field text-ink hover:bg-pressed",
@@ -280,12 +280,12 @@ function Browse({
       <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8 max-sm:px-4">
         {groups.map(({ c, items }) => (
           <section key={c} className="mt-4 first:mt-0">
-            <h3 className="pt-2 pb-1.5 text-[14px] leading-5 font-medium">{c}</h3>
+            <h3 className="pt-2 pb-1.5 text-[15px] leading-[22px] font-medium">{c}</h3>
             <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
               {items.map((entry) => (
                 <div key={entry.id} className="flex items-center gap-2.5 py-3">
                   <AppIcon input={{ name: entry.name, catalogId: entry.id }} size={38} />
-                  <div className="min-w-0 flex-1 text-[13px] leading-[18px]">
+                  <div className="min-w-0 flex-1 text-[14px] leading-[20px]">
                     <div className="truncate font-medium">{entry.name}</div>
                     <div className="truncate text-ink-60" title={entry.description}>
                       {entry.description}
@@ -295,7 +295,7 @@ function Browse({
                     <button
                       type="button"
                       onClick={onConnected}
-                      className="shrink-0 px-1 text-[12px] leading-4 text-ink-40 hover:text-ink"
+                      className="shrink-0 px-1 text-[13px] leading-[18px] text-ink-40 hover:text-ink"
                     >
                       Connected
                     </button>
@@ -303,7 +303,7 @@ function Browse({
                     <button
                       type="button"
                       onClick={() => onPick(entry)}
-                      className="h-6 shrink-0 rounded-full bg-field px-2 text-[12px] leading-4 transition-colors hover:bg-pressed"
+                      className="h-6 shrink-0 rounded-full bg-field px-2 text-[13px] leading-[18px] transition-colors hover:bg-pressed"
                     >
                       Connect
                     </button>
@@ -314,7 +314,7 @@ function Browse({
           </section>
         ))}
         {groups.length === 0 ? (
-          <p className="py-8 text-center text-[14px] text-ink-60">No apps match “{query}”.</p>
+          <p className="py-8 text-center text-[15px] text-ink-60">No apps match “{query}”.</p>
         ) : null}
         <button
           type="button"
@@ -324,7 +324,7 @@ function Browse({
           <span className="grid size-[38px] place-items-center rounded-[10px] border border-line-strong text-ink-60">
             <Plus className={ICON} />
           </span>
-          <span className="min-w-0 flex-1 text-[13px] leading-[18px]">
+          <span className="min-w-0 flex-1 text-[14px] leading-[20px]">
             <span className="block font-medium">Custom app</span>
             <span className="block text-ink-60">
               Any MCP server: a command on the gateway, or a URL.
@@ -351,7 +351,7 @@ function Connected({
     <>
       <Header title="Connected apps" back={{ label: "Connect apps", onClick: onBack }} />
       <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8 max-sm:px-4">
-        <p className="mb-4 pl-3.5 text-[13px] leading-[18px] text-ink-60">
+        <p className="mb-4 pl-3.5 text-[14px] leading-[20px] text-ink-60">
           Bots get these apps' tools next to their own. A chat picks up changes at its next message.
         </p>
         {apps === null ? (
@@ -359,7 +359,7 @@ function Connected({
             <Spinner />
           </div>
         ) : apps.length === 0 ? (
-          <p className="py-8 text-center text-[14px] text-ink-60">No apps yet.</p>
+          <p className="py-8 text-center text-[15px] text-ink-60">No apps yet.</p>
         ) : (
           <div className="flex flex-col rounded-2xl bg-card px-3.5 shadow-[inset_0_0_0_1px_var(--line-strong)] [&>*+*]:shadow-[inset_0_1px_0_var(--line)]">
             {apps.map((app) => {
@@ -379,7 +379,7 @@ function Connected({
                     className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
                     <AppIcon input={app} size={38} />
-                    <span className="min-w-0 flex-1 text-[13px] leading-[18px]">
+                    <span className="min-w-0 flex-1 text-[14px] leading-[20px]">
                       <span className="block truncate font-medium">{app.name}</span>
                       <span className="block truncate text-ink-60">
                         {scope}
@@ -466,7 +466,7 @@ function Editor({
         <div className="mx-auto flex max-w-[560px] flex-col gap-4">
           <div className="flex items-center gap-3">
             <AppIcon input={input} size={48} />
-            <p className="min-w-0 flex-1 text-[13px] leading-[18px] text-ink-60">
+            <p className="min-w-0 flex-1 text-[14px] leading-[20px] text-ink-60">
               {entry?.description ??
                 "Any MCP server: a command the gateway runs, or a URL it talks to."}
             </p>
@@ -485,7 +485,7 @@ function Editor({
               hint={field === entry.fields.at(-1) ? entry.help : undefined}
             >
               <input
-                className={cx(inputClass, "font-mono text-[13px]")}
+                className={cx(inputClass, "font-mono text-[14px]")}
                 type={"secret" in field && field.secret ? "password" : "text"}
                 autoComplete="off"
                 placeholder={field.placeholder}
@@ -521,7 +521,7 @@ function Editor({
                       })
                     }
                     className={cx(
-                      "flex h-8 items-center gap-1.5 rounded-full pr-3 pl-1 text-[13px] transition-colors",
+                      "flex h-8 items-center gap-1.5 rounded-full pr-3 pl-1 text-[14px] transition-colors",
                       on ? "bg-primary text-primary-fg" : "bg-field hover:bg-pressed",
                     )}
                   >
@@ -535,12 +535,12 @@ function Editor({
           <button
             type="button"
             onClick={() => setAdvanced(!advanced)}
-            className="self-start pl-3.5 text-[13px] text-ink-60 hover:text-ink"
+            className="self-start pl-3.5 text-[14px] text-ink-60 hover:text-ink"
           >
             {advanced ? "Hide details" : "Show command and settings…"}
           </button>
           {advanced ? <Advanced input={input} set={set} /> : null}
-          {error ? <p className="text-[13px] text-red">{error}</p> : null}
+          {error ? <p className="text-[14px] text-red">{error}</p> : null}
           <div className="flex items-center gap-2 pt-1">
             {id ? (
               <Button
@@ -603,7 +603,7 @@ function Advanced({ input, set }: { input: AppInput; set: (patch: Partial<AppInp
         <>
           <Field label="Command">
             <input
-              className={cx(inputClass, "font-mono text-[13px]")}
+              className={cx(inputClass, "font-mono text-[14px]")}
               value={input.command}
               placeholder="npx"
               onChange={(e) => set({ command: e.target.value })}
@@ -611,14 +611,14 @@ function Advanced({ input, set }: { input: AppInput; set: (patch: Partial<AppInp
           </Field>
           <Field label="Arguments" hint="One per line.">
             <textarea
-              className={cx(textareaClass, "min-h-[72px] font-mono text-[13px]")}
+              className={cx(textareaClass, "min-h-[72px] font-mono text-[14px]")}
               value={input.args.join("\n")}
               onChange={(e) => set({ args: e.target.value.split("\n") })}
             />
           </Field>
           <Field label="Environment" hint="NAME=value, one per line. Stored on the gateway.">
             <textarea
-              className={cx(textareaClass, "min-h-[72px] font-mono text-[13px]")}
+              className={cx(textareaClass, "min-h-[72px] font-mono text-[14px]")}
               value={envText}
               onChange={(e) => {
                 setEnvText(e.target.value);
@@ -631,7 +631,7 @@ function Advanced({ input, set }: { input: AppInput; set: (patch: Partial<AppInp
         <>
           <Field label="URL">
             <input
-              className={cx(inputClass, "font-mono text-[13px]")}
+              className={cx(inputClass, "font-mono text-[14px]")}
               value={input.url}
               placeholder="https://example.com/mcp"
               onChange={(e) => set({ url: e.target.value })}
@@ -639,7 +639,7 @@ function Advanced({ input, set }: { input: AppInput; set: (patch: Partial<AppInp
           </Field>
           <Field label="Headers" hint="Name: value, one per line.">
             <textarea
-              className={cx(textareaClass, "min-h-[72px] font-mono text-[13px]")}
+              className={cx(textareaClass, "min-h-[72px] font-mono text-[14px]")}
               value={headerText}
               onChange={(e) => {
                 setHeaderText(e.target.value);

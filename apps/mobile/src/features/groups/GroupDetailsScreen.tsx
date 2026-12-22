@@ -65,7 +65,7 @@ export function GroupDetailsScreen() {
             {group.description ? (
               <View>
                 <SectionLabel>What it's for</SectionLabel>
-                <Text className={cx(PANE_CARD, "px-3.5 py-3 text-[14px] leading-5")}>
+                <Text className={cx(PANE_CARD, "px-3.5 py-3 text-[15px] leading-[22px]")}>
                   {group.description}
                 </Text>
               </View>
@@ -103,7 +103,7 @@ function Profile({
       <Text className="mt-2 text-center text-[19px] leading-6 font-medium" numberOfLines={2}>
         {title}
       </Text>
-      <Text className="text-[13px] leading-[18px] text-ink-60">
+      <Text className="text-[14px] leading-[20px] text-ink-60">
         {group.memberIds.length === 1 ? "1 bot" : `${group.memberIds.length} bots`} and you
       </Text>
       <Tabs
@@ -169,7 +169,7 @@ function Members({ group }: { group: Group }) {
                 <Text className="text-[15px] leading-5" numberOfLines={1}>
                   {bot.name}
                 </Text>
-                <Text className="text-[13px] leading-[17px] text-ink-40" numberOfLines={1}>
+                <Text className="text-[14px] leading-[19px] text-ink-40" numberOfLines={1}>
                   {turn
                     ? presenceText([turn], bots)
                         .replace(`${bot.name} is `, "")
@@ -213,7 +213,7 @@ function Members({ group }: { group: Group }) {
         ) : null}
       </View>
       {full ? (
-        <Text className="mt-2 px-3.5 text-[12px] leading-4 text-ink-40">
+        <Text className="mt-2 px-3.5 text-[13px] leading-[18px] text-ink-40">
           A group chat can have up to {MAX_GROUP_BOTS} bots.
         </Text>
       ) : others.length === 0 ? (
@@ -223,7 +223,7 @@ function Members({ group }: { group: Group }) {
           onPress={() => navigate("CreateBot")}
           className="mt-2 self-start px-3.5 active:opacity-60"
         >
-          <Text className="text-[12px] leading-4 text-ink-40">
+          <Text className="text-[13px] leading-[18px] text-ink-40">
             Create more bots to add them here
           </Text>
         </Pressable>
@@ -272,7 +272,7 @@ function ChatOptions({ group }: { group: Group }) {
         <View className="min-h-[52px] flex-row items-center gap-3 px-2.5 py-1.5">
           <View className="min-w-0 flex-1">
             <Text className="text-[15px] leading-5">Mute</Text>
-            <Text className="text-[13px] leading-[17px] text-ink-40">
+            <Text className="text-[14px] leading-[19px] text-ink-40">
               On this device, only when a bot needs you
             </Text>
           </View>

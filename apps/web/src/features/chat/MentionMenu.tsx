@@ -123,7 +123,7 @@ export function MentionMenu({ menu }: { menu: MentionMenuState }) {
       {menu.choices.map((choice, i) => (
         <div key={choice.id}>
           {i === firstOutside ? (
-            <div className="px-2 pt-1.5 pb-0.5 text-[12px] leading-[18px] text-ink-40">
+            <div className="px-2 pt-1.5 pb-0.5 text-[13px] leading-[19px] text-ink-40">
               Not in this chat
             </div>
           ) : null}
@@ -133,7 +133,7 @@ export function MentionMenu({ menu }: { menu: MentionMenuState }) {
             onPointerMove={() => i !== menu.index && menu.setIndex(i)}
             onClick={() => menu.pick(choice)}
             className={cx(
-              "avatar-host flex h-[34px] cursor-pointer items-center gap-2 rounded-[10px] px-2 text-[14px] leading-[18px]",
+              "avatar-host flex h-[34px] cursor-pointer items-center gap-2 rounded-[10px] px-2 text-[15px] leading-[20px]",
               i === menu.index && "bg-hover",
             )}
           >
@@ -145,7 +145,7 @@ export function MentionMenu({ menu }: { menu: MentionMenuState }) {
               </span>
             )}
             <span className="min-w-0 flex-1 truncate">{choice.bot ? choice.name : "Everyone"}</span>
-            {choice.outside ? <span className="text-[12px] text-ink-40">Add</span> : null}
+            {choice.outside ? <span className="text-[13px] text-ink-40">Add</span> : null}
           </div>
         </div>
       ))}

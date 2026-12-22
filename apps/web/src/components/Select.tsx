@@ -147,13 +147,13 @@ export function Select<T extends string>({
         className={cx(
           "inline-flex min-w-0 items-center justify-between gap-2 text-left outline-none disabled:opacity-40",
           variant === "field" &&
-            "h-[38px] w-full rounded-xl bg-card pr-3 pl-3.5 text-[14px] text-ink shadow-[inset_0_0_0_1px_var(--line-strong)] transition-shadow focus-visible:shadow-[inset_0_0_0_1px_var(--ink-30)]",
+            "h-[38px] w-full rounded-xl bg-card pr-3 pl-3.5 text-[15px] text-ink shadow-[inset_0_0_0_1px_var(--line-strong)] transition-shadow focus-visible:shadow-[inset_0_0_0_1px_var(--ink-30)]",
           variant === "field" && open && "shadow-[inset_0_0_0_1px_var(--ink-30)]",
           variant === "chip" &&
-            "h-8 max-w-full rounded-lg pr-2 pl-2.5 text-[13px] text-ink shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors hover:bg-hover focus-visible:shadow-[inset_0_0_0_1px_var(--ink-30)]",
+            "h-8 max-w-full rounded-lg pr-2 pl-2.5 text-[14px] text-ink shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors hover:bg-hover focus-visible:shadow-[inset_0_0_0_1px_var(--ink-30)]",
           variant === "chip" && open && "bg-hover",
           variant === "bar" &&
-            "h-9 max-w-[280px] shrink-0 rounded-full bg-white/10 pr-2.5 pl-3 text-[13px] text-white/85 transition-colors hover:bg-white/15 focus-visible:bg-white/15",
+            "h-9 max-w-[280px] shrink-0 rounded-full bg-white/10 pr-2.5 pl-3 text-[14px] text-white/85 transition-colors hover:bg-white/15 focus-visible:bg-white/15",
           variant === "bar" && open && "bg-white/15",
           className,
         )}
@@ -270,7 +270,7 @@ function Listbox<T extends string>({
         onPointerMove={() => !option.disabled && active !== i && onActive(i)}
         onClick={() => onPick(option)}
         className={cx(
-          "flex min-h-[34px] cursor-pointer items-center gap-2 rounded-[10px] px-2 py-1 text-[14px] leading-[18px] text-ink",
+          "flex min-h-[34px] cursor-pointer items-center gap-2 rounded-[10px] px-2 py-1 text-[15px] leading-[20px] text-ink",
           option.disabled && "cursor-default opacity-40",
           i === active && !option.disabled && "bg-hover",
         )}
@@ -310,7 +310,7 @@ function Listbox<T extends string>({
           isGroup(entry) ? (
             <div key={`g${i}`} role="group" aria-label={entry.label}>
               {i > 0 ? <div className="mx-2 my-1.5 h-px bg-line-strong" /> : null}
-              <div className="px-2 pt-1 pb-0.5 text-[12px] leading-[18px] text-ink-40">
+              <div className="px-2 pt-1 pb-0.5 text-[13px] leading-[19px] text-ink-40">
                 {entry.label}
               </div>
               {entry.options.map(row)}

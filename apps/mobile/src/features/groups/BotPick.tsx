@@ -28,7 +28,7 @@ export function BotLine({
           {bot.name}
         </Text>
         {about ? (
-          <Text className="text-[13px] leading-[17px] text-ink-60" numberOfLines={1}>
+          <Text className="text-[14px] leading-[19px] text-ink-60" numberOfLines={1}>
             {about}
           </Text>
         ) : null}

@@ -80,7 +80,7 @@ function Splash() {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 bg-panel text-ink-60">
       <BlobAvatar avatar={{ shape: "cat", color: "white" }} size={48} state="thinking" />
-      <div className="text-[13px]">
+      <div className="text-[14px]">
         {url ? `Connecting to ${url.replace(/^https?:\/\//, "")}…` : "Starting…"}
       </div>
     </div>
@@ -495,7 +495,7 @@ function Home() {
           <div className="flex max-w-[340px] flex-col items-center text-center">
             <BlobAvatar avatar={{ shape: "owl", color: "purple" }} size={96} state="idle" />
             <h1 className="mt-5 text-[22px] leading-7 font-semibold">Create your first bot</h1>
-            <p className="mt-2 text-[14px] leading-5 text-ink-60">
+            <p className="mt-2 text-[15px] leading-[22px] text-ink-60">
               A bot is a coworker that runs Codex, Claude or Antigravity on your gateway, in a
               folder you choose, with its own rules.
             </p>
@@ -510,7 +510,7 @@ function Home() {
           </div>
         ) : (
           <div className="flex flex-col items-center">
-            <p className="mb-5 text-[14px] text-ink-60">Who do you want to talk to?</p>
+            <p className="mb-5 text-[15px] text-ink-60">Who do you want to talk to?</p>
             <div className="flex max-w-[520px] flex-wrap justify-center gap-2">
               {sorted.map((bot) => (
                 <button
@@ -522,7 +522,7 @@ function Home() {
                   className="avatar-host flex w-[104px] flex-col items-center gap-2 rounded-xl p-3 transition-colors duration-100 hover:bg-hover"
                 >
                   <BlobAvatar avatar={bot.avatar} size={56} seed={bot.id} />
-                  <span className="w-full truncate text-[13px] font-medium">{bot.name}</span>
+                  <span className="w-full truncate text-[14px] font-medium">{bot.name}</span>
                 </button>
               ))}
             </div>
@@ -542,7 +542,7 @@ function AgentReadiness() {
   if (!list) return null;
   return (
     <div className="mt-6 w-full rounded-xl bg-card p-1.5 text-left">
-      <div className="px-2.5 pt-1.5 pb-1 text-[12px] text-ink-60">Agents on your gateway</div>
+      <div className="px-2.5 pt-1.5 pb-1 text-[13px] text-ink-60">Agents on your gateway</div>
       {list.map((p) => {
         const ready = p.installed && p.authenticated !== false;
         const fix = AGENT_FIX[p.kind];
@@ -556,7 +556,7 @@ function AgentReadiness() {
               aria-hidden
             />
             <div className="min-w-0 flex-1">
-              <div className="text-[13.5px]">
+              <div className="text-[14.5px]">
                 {p.label}
                 <span className="text-ink-60">{ready ? ` · ${p.detail}` : ""}</span>
               </div>
@@ -571,12 +571,12 @@ function AgentReadiness() {
 
 function FixLine({ fix }: { fix: AgentFix }) {
   return (
-    <div className="text-[12px] leading-[18px] text-ink-60">
+    <div className="text-[13px] leading-[19px] text-ink-60">
       {fix.lead}
       {fix.cmd ? (
         <>
           {" "}
-          <code className="rounded bg-panel px-1 py-px font-mono text-[11.5px] whitespace-nowrap text-ink select-all">
+          <code className="rounded bg-panel px-1 py-px font-mono text-[12.5px] whitespace-nowrap text-ink select-all">
             {fix.cmd}
           </code>
         </>
@@ -595,7 +595,7 @@ function Toast() {
       key={id}
       role="alert"
       className={cx(
-        "fixed bottom-24 left-1/2 z-[80] flex max-w-[min(520px,calc(100vw-32px))] -translate-x-1/2 animate-rise-in items-center gap-3 rounded-full bg-computer-bar py-2 pr-2 pl-4 text-[13px] text-white shadow-pop",
+        "fixed bottom-24 left-1/2 z-[80] flex max-w-[min(520px,calc(100vw-32px))] -translate-x-1/2 animate-rise-in items-center gap-3 rounded-full bg-computer-bar py-2 pr-2 pl-4 text-[14px] text-white shadow-pop",
       )}
     >
       <span className="min-w-0 flex-1 break-words">{text}</span>

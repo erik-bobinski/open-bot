@@ -35,19 +35,19 @@ export function CronsSection({ bot }: { bot: Bot }) {
   return (
     <View className="gap-2">
       <View className="min-h-6 flex-row items-center justify-between pr-1 pl-3.5">
-        <Text className="text-[13px] text-ink-60">Crons</Text>
+        <Text className="text-[14px] text-ink-60">Crons</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => ask(ADD_CRON_PROMPT)}
           className="flex-row items-center gap-1 rounded-md px-1.5 py-1 active:bg-pressed"
         >
           <Icon icon={Plus} size={14} color={colors.ink60} />
-          <Text className="text-[13px] text-ink-60">Add</Text>
+          <Text className="text-[14px] text-ink-60">Add</Text>
         </Pressable>
       </View>
-      {error ? <Text className="pl-3.5 text-[13px] text-red">{error}</Text> : null}
+      {error ? <Text className="pl-3.5 text-[14px] text-red">{error}</Text> : null}
       {crons && crons.length === 0 ? (
-        <Text className="overflow-hidden rounded-xl border border-line bg-card px-3.5 py-3 text-[14px] leading-5 text-ink-60">
+        <Text className="overflow-hidden rounded-xl border border-line bg-card px-3.5 py-3 text-[15px] leading-[22px] text-ink-60">
           Ask in chat to set up a cron, e.g. "check example.com every 4 hours and tell me if it
           changed".
         </Text>
@@ -68,7 +68,7 @@ export function CronsSection({ bot }: { bot: Bot }) {
                 <Text className="text-[15px] leading-5" numberOfLines={1}>
                   {cron.name}
                 </Text>
-                <Text className="text-[13px] leading-[18px] text-ink-60" numberOfLines={1}>
+                <Text className="text-[14px] leading-[20px] text-ink-60" numberOfLines={1}>
                   {cron.when}
                   {cron.active ? (next ? ` · next ${next}` : "") : " · paused"}
                 </Text>
@@ -80,7 +80,7 @@ export function CronsSection({ bot }: { bot: Bot }) {
             {expanded ? (
               <View className="gap-3 border-t border-line px-3 pt-2.5 pb-3">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[14px]">Active</Text>
+                  <Text className="text-[15px]">Active</Text>
                   <Toggle
                     label="Active"
                     checked={cron.active}
@@ -95,15 +95,15 @@ export function CronsSection({ bot }: { bot: Bot }) {
                 </Detail>
                 <Detail label="Instruction">{cron.instruction}</Detail>
                 <View className="gap-1">
-                  <Text className="text-[12px] text-ink-40">Run history</Text>
+                  <Text className="text-[13px] text-ink-40">Run history</Text>
                   {cron.runs.length === 0 ? (
-                    <Text className="text-[13px] text-ink-40">No runs yet.</Text>
+                    <Text className="text-[14px] text-ink-40">No runs yet.</Text>
                   ) : (
                     cron.runs.map((run) => (
                       <View key={run.id}>
                         <Text
                           className={cx(
-                            "text-[13px]",
+                            "text-[14px]",
                             run.status === "failed" ? "text-red" : "text-ink-60",
                           )}
                         >
@@ -111,7 +111,7 @@ export function CronsSection({ bot }: { bot: Bot }) {
                           {run.trigger === "test" ? " · test" : ""}
                         </Text>
                         {run.summary ? (
-                          <Text className="text-[13px] text-ink-40" numberOfLines={2}>
+                          <Text className="text-[14px] text-ink-40" numberOfLines={2}>
                             {run.summary}
                           </Text>
                         ) : null}
@@ -174,8 +174,8 @@ export function CronsSection({ bot }: { bot: Bot }) {
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View className="gap-0.5">
-      <Text className="text-[12px] text-ink-40">{label}</Text>
-      <Text className="text-[14px]">{children}</Text>
+      <Text className="text-[13px] text-ink-40">{label}</Text>
+      <Text className="text-[15px]">{children}</Text>
     </View>
   );
 }

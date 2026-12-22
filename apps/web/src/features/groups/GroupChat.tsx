@@ -54,7 +54,7 @@ function Header({ group }: { group: Group }) {
           className="avatar-host pointer-events-auto flex h-10 min-w-0 items-center gap-2 rounded-full bg-elevated py-2 pr-3.5 pl-2 shadow-inline transition-colors duration-100 hover:bg-elevated-hover"
         >
           <GroupAvatar group={group} size={24} />
-          <span className="truncate text-[14px] leading-5 font-medium">{title}</span>
+          <span className="truncate text-[15px] leading-[22px] font-medium">{title}</span>
         </button>
       </div>
       <div className="flex-1" />
@@ -195,7 +195,7 @@ function Entry({
       <div className="min-w-0 flex-1">
         {first ? (
           <div
-            className="mb-1 truncate pl-3 text-[12px] leading-4"
+            className="mb-1 truncate pl-3 text-[13px] leading-[18px]"
             style={{ color: nameColor(bot?.avatar) }}
           >
             {name}
@@ -241,7 +241,7 @@ function Presence({ group }: { group: Group }) {
         key={text}
         // Reading often ends in silence: say it quietly, and not for a blink.
         className={cx(
-          "text-[13px] leading-[18px]",
+          "text-[14px] leading-[20px]",
           only ? "animate-status-delayed text-ink-40" : "text-ink-60",
         )}
       >
@@ -256,22 +256,24 @@ function EmptyGroup({ group, members }: { group: Group; members: ReadonlyArray<B
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-1 py-10 text-center">
       <GroupAvatar group={group} size={96} />
-      <div className="mt-3 max-w-full truncate text-[17px] leading-6 font-semibold">{title}</div>
+      <div className="mt-3 max-w-full truncate text-[18px] leading-[26px] font-semibold">
+        {title}
+      </div>
       {group.description ? (
-        <p className="max-w-[420px] text-[13px] leading-[18px] text-ink-60">{group.description}</p>
+        <p className="max-w-[420px] text-[14px] leading-[20px] text-ink-60">{group.description}</p>
       ) : null}
       <div className="mt-3 flex max-w-[460px] flex-wrap justify-center gap-1.5">
         {members.map((bot) => (
           <span
             key={bot.id}
-            className="flex h-7 max-w-[180px] items-center gap-1.5 rounded-full bg-field pr-2.5 pl-1.5 text-[13px]"
+            className="flex h-7 max-w-[180px] items-center gap-1.5 rounded-full bg-field pr-2.5 pl-1.5 text-[14px]"
           >
             <BlobAvatar avatar={bot.avatar} size={18} state="still" seed={bot.id} />
             <span className="truncate">{bot.name}</span>
           </span>
         ))}
       </div>
-      <p className="mt-3 text-[13px] leading-[18px] text-ink-40">
+      <p className="mt-3 text-[14px] leading-[20px] text-ink-40">
         {members.length === 0 ? (
           <button
             type="button"
@@ -300,7 +302,7 @@ function UsageNote() {
     <div className="shrink-0 px-4 pb-2 max-sm:px-3">
       <div
         role="status"
-        className="mx-auto flex max-w-[760px] items-center gap-2 rounded-xl bg-card py-1.5 pr-1.5 pl-3.5 text-[13px] leading-[18px] text-ink-60"
+        className="mx-auto flex max-w-[760px] items-center gap-2 rounded-xl bg-card py-1.5 pr-1.5 pl-3.5 text-[14px] leading-[20px] text-ink-60"
       >
         <span className="min-w-0 flex-1">
           Group chats use more of your usage: every bot reads each message.

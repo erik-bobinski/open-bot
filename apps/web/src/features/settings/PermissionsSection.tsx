@@ -30,13 +30,13 @@ export function PermissionsSection() {
   return (
     <>
       <GroupLabel>Exceptions</GroupLabel>
-      {error ? <p className="mb-3 pl-3.5 text-[13px] text-red">{error}</p> : null}
+      {error ? <p className="mb-3 pl-3.5 text-[14px] text-red">{error}</p> : null}
       {!settings ? (
         <div className="flex justify-center py-6 text-ink-40">
           <Spinner />
         </div>
       ) : rules === undefined ? (
-        <p className="pl-3.5 text-[13px] text-ink-60">
+        <p className="pl-3.5 text-[14px] text-ink-60">
           Update the gateway to use permission rules.
         </p>
       ) : (
@@ -55,7 +55,7 @@ export function PermissionsSection() {
           />
         </>
       )}
-      <p className="pr-1 pl-3.5 text-[13px] leading-[18px] text-ink-60">
+      <p className="pr-1 pl-3.5 text-[14px] leading-[20px] text-ink-60">
         When a bot asks to run a command or change a file, these rules answer for you. A rule
         matches anywhere in the request, ignoring case; <code className="text-ink">*</code> matches
         anything (<code className="text-ink">npm run *</code>). Always deny wins. Bots with Full
@@ -97,12 +97,12 @@ function RuleGroup({
               action === "allow" ? "text-green" : "text-red",
             )}
           />
-          <span className="text-[14px] leading-5">{title}</span>
-          <span className="text-[13px] leading-[18px] text-ink-40">{hint}</span>
+          <span className="text-[15px] leading-[22px]">{title}</span>
+          <span className="text-[14px] leading-[20px] text-ink-40">{hint}</span>
         </div>
         {rules.map((rule) => (
           <div key={rule.id} className="group flex min-h-11 items-center gap-3 py-1.5 pl-[26px]">
-            <code className="min-w-0 flex-1 truncate font-mono text-[13px]" title={rule.pattern}>
+            <code className="min-w-0 flex-1 truncate font-mono text-[14px]" title={rule.pattern}>
               {rule.pattern}
             </code>
             <IconButton
@@ -133,7 +133,7 @@ function RuleGroup({
             aria-label={`Add a ${title} rule`}
             className={cx(
               inputClass,
-              "h-8 bg-transparent px-0 font-mono text-[13px] shadow-none placeholder:font-sans placeholder:text-[14px] focus:shadow-none",
+              "h-8 bg-transparent px-0 font-mono text-[14px] shadow-none placeholder:font-sans placeholder:text-[15px] focus:shadow-none",
             )}
           />
           {draft.trim() ? (

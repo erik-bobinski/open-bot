@@ -140,15 +140,15 @@ function FileDownload({ file, url }: { file: AttachmentRef; url: string }) {
       >
         <Icon icon={FileText} size={20} color={colors.ink60} />
         <View className="min-w-0 flex-1">
-          <Text className="text-[13px]" numberOfLines={1}>
+          <Text className="text-[14px]" numberOfLines={1}>
             {file.name}
           </Text>
-          <Text className="text-[12px] text-ink-60">{fileSize(file.size)}</Text>
+          <Text className="text-[13px] text-ink-60">{fileSize(file.size)}</Text>
         </View>
         <Icon icon={Download} size={16} color={colors.ink60} />
       </Pressable>
       {error ? (
-        <Text accessibilityRole="alert" className="mt-1 text-[12px] text-ink-60">
+        <Text accessibilityRole="alert" className="mt-1 text-[13px] text-ink-60">
           Couldn’t download this file.
         </Text>
       ) : null}

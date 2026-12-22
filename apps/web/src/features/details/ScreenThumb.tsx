@@ -128,12 +128,12 @@ export function ScreenThumb({
             ) : (
               <Monitor className="size-5 [stroke-width:1.5]" />
             )}
-            <span className="px-4 text-center text-[12px] leading-4">
+            <span className="px-4 text-center text-[13px] leading-[18px]">
               {infoError && !info ? infoError : label}
             </span>
           </span>
         ) : (
-          <span className="absolute inset-0 grid place-items-center bg-black/35 text-[13px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          <span className="absolute inset-0 grid place-items-center bg-black/35 text-[14px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
             Open computer ↗
           </span>
         )}

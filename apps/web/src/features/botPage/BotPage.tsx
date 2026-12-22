@@ -31,7 +31,7 @@ export function BotPage({ botId, tab }: { botId: string; tab: BotPageTab }) {
   useEscape(closeBotPage, !anyModal);
   if (!bot) {
     return (
-      <div className="flex h-full items-center justify-center text-[13px] text-ink-60">
+      <div className="flex h-full items-center justify-center text-[14px] text-ink-60">
         {ready ? "This bot no longer exists." : <Spinner />}
       </div>
     );
@@ -64,7 +64,7 @@ function BotPageBody({ bot, tab }: { bot: Bot; tab: BotPageTab }) {
               })
               .catch((e: unknown) => toast(errorText(e)))
           }
-          className="h-9 rounded-full border border-line bg-elevated px-4 text-[14px] transition-colors hover:bg-elevated-hover"
+          className="h-9 rounded-full border border-line bg-elevated px-4 text-[15px] transition-colors hover:bg-elevated-hover"
         >
           Create a copy
         </button>
@@ -88,7 +88,7 @@ function BotPageBody({ bot, tab }: { bot: Bot; tab: BotPageTab }) {
           </div>
           <div className="flex flex-col gap-1 px-3 pt-1">
             <h1 className="truncate text-[26px] leading-8 font-medium">{bot.name}</h1>
-            <div className="flex items-center gap-1 text-[14px] leading-5 text-ink-60">
+            <div className="flex items-center gap-1 text-[15px] leading-[22px] text-ink-60">
               <Lock className="size-3.5 shrink-0 [stroke-width:1.75]" />
               <span className="truncate">
                 Private to you · {summary} · on {host}

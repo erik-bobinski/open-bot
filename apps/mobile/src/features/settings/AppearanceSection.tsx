@@ -18,7 +18,7 @@ export function AppearanceSection() {
         <View className="gap-3 px-4 py-3.5">
           <View>
             <Text className="text-[15px] leading-5">Theme</Text>
-            <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-60">
+            <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60">
               System follows your phone. Saved on this phone only.
             </Text>
           </View>
@@ -43,7 +43,7 @@ export function AppearanceSection() {
                 >
                   <Text
                     className={cx(
-                      "text-[14px]",
+                      "text-[15px]",
                       on ? "font-medium text-primary-fg" : "text-ink-60",
                     )}
                   >

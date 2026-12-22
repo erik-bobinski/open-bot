@@ -110,13 +110,13 @@ export function ScreenThumb({
             ) : (
               <Icon icon={Monitor} size={20} color={colors.ink40} />
             )}
-            <Text className="px-4 text-center text-[12px] leading-4 text-ink-40">
+            <Text className="px-4 text-center text-[13px] leading-[18px] text-ink-40">
               {infoError && !info ? infoError : label}
             </Text>
           </View>
         ) : null}
       </Pressable>
-      <Text className="max-w-full text-[13px] leading-[18px] text-ink-60" numberOfLines={1}>
+      <Text className="max-w-full text-[14px] leading-[20px] text-ink-60" numberOfLines={1}>
         {botName}'s screen
       </Text>
     </View>

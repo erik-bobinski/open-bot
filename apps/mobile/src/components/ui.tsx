@@ -88,7 +88,7 @@ const variants: Record<Variant, { box: string; text: string }> = {
   destructive: { box: "bg-[#d72d38] active:opacity-80", text: "text-white" },
 };
 const sizes: Record<Size, { box: string; text: string }> = {
-  sm: { box: "h-8 px-3.5 gap-1.5 rounded-full", text: "text-[14px]" },
+  sm: { box: "h-8 px-3.5 gap-1.5 rounded-full", text: "text-[15px]" },
   md: { box: "h-10 px-4 gap-2 rounded-full", text: "text-[15px]" },
   lg: { box: "h-12 px-5 gap-2 rounded-full", text: "text-[16px]" },
 };
@@ -252,7 +252,7 @@ export function StatusPill({
       ) : (
         <View className="size-1.5 rounded-full" style={{ backgroundColor: t.dot }} />
       )}
-      <Text className={cx("text-[12px] font-medium", t.text)}>{children}</Text>
+      <Text className={cx("text-[13px] font-medium", t.text)}>{children}</Text>
     </View>
   );
 }
@@ -293,11 +293,11 @@ export function Field({
 }) {
   return (
     <View className="gap-1.5">
-      <Text className="pl-3.5 text-[13px] text-ink-60">{label}</Text>
+      <Text className="pl-3.5 text-[14px] text-ink-60">{label}</Text>
       {children}
       {hint ? (
         typeof hint === "string" ? (
-          <Text className="pl-3.5 text-[12px] leading-4 text-ink-40">{hint}</Text>
+          <Text className="pl-3.5 text-[13px] leading-[18px] text-ink-40">{hint}</Text>
         ) : (
           hint
         )
@@ -339,7 +339,7 @@ export function Row({
         {typeof title === "string" ? <Text className="text-[15px] leading-5">{title}</Text> : title}
         {description ? (
           typeof description === "string" ? (
-            <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-60">{description}</Text>
+            <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60">{description}</Text>
           ) : (
             description
           )
@@ -364,7 +364,7 @@ export function Row({
 
 /** A settings group's name, lined up with the text of the rows below it. */
 export const GroupLabel = ({ children, first }: { children: ReactNode; first?: boolean }) => (
-  <Text className={cx("mb-2 pr-1 pl-3.5 text-[13px] text-ink-60", first ? "mt-0" : "mt-6")}>
+  <Text className={cx("mb-2 pr-1 pl-3.5 text-[14px] text-ink-60", first ? "mt-0" : "mt-6")}>
     {children}
   </Text>
 );
@@ -404,7 +404,7 @@ export function Tabs<T extends string>({
 export function SectionLabel({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <View className="mb-2.5 min-h-6 flex-row items-center justify-between pr-1 pl-3.5">
-      <Text className="text-[13px] text-ink-60">{children}</Text>
+      <Text className="text-[14px] text-ink-60">{children}</Text>
       {action}
     </View>
   );
@@ -630,7 +630,7 @@ export function ConfirmSheet({
           children
         )}
         {error ? (
-          <Text accessibilityRole="alert" className="text-[14px] text-red">
+          <Text accessibilityRole="alert" className="text-[15px] text-red">
             {error}
           </Text>
         ) : null}
@@ -765,7 +765,7 @@ export function Select<T extends string>({
           className,
         )}
       >
-        <Text className={cx("flex-1", chip ? "text-[14px]" : "text-[16px]")} numberOfLines={1}>
+        <Text className={cx("flex-1", chip ? "text-[15px]" : "text-[16px]")} numberOfLines={1}>
           {current?.label ?? value}
         </Text>
         <ChevronDown size={16} color={colors.ink40} strokeWidth={1.8} />
@@ -786,7 +786,7 @@ export function Select<T extends string>({
               <View className="flex-1">
                 <Text className="text-[16px]">{o.label}</Text>
                 {o.detail ? (
-                  <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-60">{o.detail}</Text>
+                  <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60">{o.detail}</Text>
                 ) : null}
               </View>
               {o.value === value ? <Icon icon={Check} size={18} color={colors.ink} /> : null}

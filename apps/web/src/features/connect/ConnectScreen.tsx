@@ -75,7 +75,7 @@ export function ConnectScreen() {
         <div className="mb-8 flex flex-col items-center text-center">
           <BlobAvatar avatar={{ shape: "cat", color: "white" }} size={56} state="idle" />
           <h1 className="mt-4 text-[22px] leading-7 font-semibold">Connect to your gateway</h1>
-          <p className="mt-1 text-[14px] leading-5 text-ink-60">
+          <p className="mt-1 text-[15px] leading-[22px] text-ink-60">
             The open-bot gateway on your home server.
           </p>
         </div>
@@ -108,7 +108,7 @@ export function ConnectScreen() {
               >
                 <span className="relative flex">
                   <input
-                    className={cx(inputClass, "pr-10 font-mono text-[13px]")}
+                    className={cx(inputClass, "pr-10 font-mono text-[14px]")}
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
                     type={reveal ? "text" : "password"}
@@ -135,7 +135,7 @@ export function ConnectScreen() {
               {showError ? (
                 <div
                   role="alert"
-                  className="rounded-xl bg-red-soft px-3 py-2.5 text-[13px] leading-[18px] text-red"
+                  className="rounded-xl bg-red-soft px-3 py-2.5 text-[14px] leading-[20px] text-red"
                 >
                   <div className="break-words">{explanation ?? error}</div>
                   {status === "failed" ? (
@@ -150,7 +150,7 @@ export function ConnectScreen() {
               <Button
                 type="submit"
                 variant="primary"
-                className="h-10 w-full text-[14px]"
+                className="h-10 w-full text-[15px]"
                 loading={trying}
                 disabled={!url.trim() || !token.trim()}
               >
@@ -160,7 +160,7 @@ export function ConnectScreen() {
           )}
           <button
             type="button"
-            className="mx-auto text-[13px] text-ink-60 underline-offset-2 hover:text-ink hover:underline"
+            className="mx-auto text-[14px] text-ink-60 underline-offset-2 hover:text-ink hover:underline"
             onClick={() => {
               pairing.cancel();
               setMode((m) => (m === "pair" ? "token" : "pair"));
@@ -169,11 +169,11 @@ export function ConnectScreen() {
             {mode === "pair" ? "Use an access token instead" : "Request access with a code instead"}
           </button>
         </div>
-        <div className="mt-6 rounded-xl bg-card px-3.5 py-3 text-[12.5px] leading-[18px] text-ink-60">
+        <div className="mt-6 rounded-xl bg-card px-3.5 py-3 text-[13.5px] leading-[20px] text-ink-60">
           <div className="font-medium text-ink">No gateway yet?</div>
           The gateway runs on an always-on machine with your Codex, Claude or Antigravity logins. On
           that machine, run{" "}
-          <code className="rounded bg-panel px-1 py-0.5 font-mono text-[12px] whitespace-nowrap text-ink select-all">
+          <code className="rounded bg-panel px-1 py-0.5 font-mono text-[13px] whitespace-nowrap text-ink select-all">
             open-bot-gateway setup
           </code>
           . It checks everything, shares the gateway on your tailnet and prints the URL to paste
@@ -190,18 +190,18 @@ function PairPanel({ url, pairing }: { url: string; pairing: ReturnType<typeof u
     const code = formatCode(state.ticket.code);
     return (
       <div className="rounded-2xl bg-card p-4 text-center" aria-live="polite">
-        <div className="text-[13px] text-ink-60">Your pairing code</div>
+        <div className="text-[14px] text-ink-60">Your pairing code</div>
         <div className="mt-1 font-mono text-[30px] leading-9 font-semibold tracking-[0.12em] select-all">
           {code}
         </div>
-        <p className="mt-3 text-[13px] leading-[18px] text-ink-60">
+        <p className="mt-3 text-[14px] leading-[20px] text-ink-60">
           Approve it in Settings → Devices on a device that's already connected, or on the gateway
           host:
         </p>
-        <code className="mt-2 block rounded-lg bg-panel px-2 py-1.5 font-mono text-[12.5px] break-all select-all">
+        <code className="mt-2 block rounded-lg bg-panel px-2 py-1.5 font-mono text-[13.5px] break-all select-all">
           open-bot-gateway pair approve {code}
         </code>
-        <div className="mt-4 flex items-center justify-center gap-2 text-[13px] text-ink-60">
+        <div className="mt-4 flex items-center justify-center gap-2 text-[14px] text-ink-60">
           <Spinner className="size-3.5" />
           Waiting for approval…
         </div>
@@ -216,7 +216,7 @@ function PairPanel({ url, pairing }: { url: string; pairing: ReturnType<typeof u
       {state.phase === "failed" ? (
         <div
           role="alert"
-          className="rounded-xl bg-red-soft px-3 py-2.5 text-[13px] leading-[18px] text-red"
+          className="rounded-xl bg-red-soft px-3 py-2.5 text-[14px] leading-[20px] text-red"
         >
           {state.message}
         </div>
@@ -224,14 +224,14 @@ function PairPanel({ url, pairing }: { url: string; pairing: ReturnType<typeof u
       <Button
         type="button"
         variant="primary"
-        className="h-10 w-full text-[14px]"
+        className="h-10 w-full text-[15px]"
         loading={state.phase === "requesting"}
         disabled={!url.trim()}
         onClick={() => void pairing.start()}
       >
         {state.phase === "failed" ? "Request again" : "Request access"}
       </Button>
-      <p className="-mt-1 text-center text-[12.5px] leading-[18px] text-ink-40">
+      <p className="-mt-1 text-center text-[13.5px] leading-[20px] text-ink-40">
         You'll get a short code to approve from a device that's already connected.
       </p>
     </>

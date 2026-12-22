@@ -217,7 +217,7 @@ export function BotSettingsView({
               hitSlop={8}
               className="rounded-md px-1.5 active:opacity-60"
             >
-              <Text className="text-[13px] text-ink-60">Change avatar</Text>
+              <Text className="text-[14px] text-ink-60">Change avatar</Text>
             </Pressable>
           )}
         </View>
@@ -242,7 +242,7 @@ export function BotSettingsView({
 
         <View className="mt-2 gap-2 rounded-xl bg-card px-4 py-3">
           <Text className="text-[15px] leading-5">Delete bot</Text>
-          <Text className="text-[13px] leading-[18px] text-ink-60">
+          <Text className="text-[14px] leading-[20px] text-ink-60">
             Removes {bot.name} and all of its chats from the gateway.
           </Text>
           <View className="mt-1 flex-row">
@@ -266,22 +266,22 @@ export function BotSettingsView({
         style={{ paddingBottom: Math.max(insets.bottom, 10) }}
       >
         {error ? (
-          <Text className="flex-1 text-[13px] text-red" numberOfLines={1}>
+          <Text className="flex-1 text-[14px] text-red" numberOfLines={1}>
             Couldn’t save: {error}
           </Text>
         ) : !valid && dirty ? (
-          <Text className="flex-1 text-[13px] text-ink-60" numberOfLines={1}>
+          <Text className="flex-1 text-[14px] text-ink-60" numberOfLines={1}>
             Fill in the name and working directory to save
           </Text>
         ) : saving || (dirty && valid) ? (
-          <Text className="text-[13px] text-ink-60">Saving…</Text>
+          <Text className="text-[14px] text-ink-60">Saving…</Text>
         ) : saved ? (
           <View className="flex-row items-center gap-1">
             <Icon icon={Check} size={14} color={colors.ink60} />
-            <Text className="text-[13px] text-ink-60">Saved</Text>
+            <Text className="text-[14px] text-ink-60">Saved</Text>
           </View>
         ) : (
-          <Text className="text-[13px] text-ink-40">Changes save automatically</Text>
+          <Text className="text-[14px] text-ink-40">Changes save automatically</Text>
         )}
       </View>
 

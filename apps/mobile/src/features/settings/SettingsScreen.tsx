@@ -305,7 +305,7 @@ function GatewayCard({
         </Text>
         <View className="mt-0.5 flex-row items-center gap-1.5">
           <Dot ok={ok} />
-          <Text className="shrink text-[13px] text-ink-60" numberOfLines={1}>
+          <Text className="shrink text-[14px] text-ink-60" numberOfLines={1}>
             {line}
           </Text>
         </View>

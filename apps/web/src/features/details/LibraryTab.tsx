@@ -56,7 +56,7 @@ export function LibraryTab({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search"
           aria-label="Search the library"
-          className="h-full w-full min-w-0 bg-transparent pr-3 pl-9 text-[14px] outline-none placeholder:text-ink-60 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="h-full w-full min-w-0 bg-transparent pr-3 pl-9 text-[15px] outline-none placeholder:text-ink-60 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
       </div>
       <div className="flex gap-1.5 px-2" role="radiogroup" aria-label="Show">
@@ -74,7 +74,7 @@ export function LibraryTab({
             aria-checked={filter === id}
             onClick={() => setFilter(id)}
             className={cx(
-              "h-7 rounded-full px-2.5 text-[13px] leading-[18px] transition-colors",
+              "h-7 rounded-full px-2.5 text-[14px] leading-[20px] transition-colors",
               filter === id
                 ? "bg-primary font-medium text-primary-fg"
                 : "bg-field text-ink hover:bg-pressed",
@@ -84,20 +84,20 @@ export function LibraryTab({
           </button>
         ))}
       </div>
-      {error ? <p className="px-3 text-[13px] text-red">{error}</p> : null}
+      {error ? <p className="px-3 text-[14px] text-red">{error}</p> : null}
       {items === null && !error ? (
         <div className="flex justify-center py-6 text-ink-40">
           <Spinner />
         </div>
       ) : null}
       {items !== null && groups.length === 0 ? (
-        <p className={cx(PANE_CARD, "px-3 py-2.5 text-[13px] leading-[18px] text-ink-60")}>
+        <p className={cx(PANE_CARD, "px-3 py-2.5 text-[14px] leading-[20px] text-ink-60")}>
           {items.length === 0 ? `Files you send ${name} show up here.` : "Nothing matches."}
         </p>
       ) : null}
       {groups.map((group) => (
         <div key={group.label}>
-          <h3 className="mb-2.5 px-3 text-[13px] leading-[18px] text-ink-60">{group.label}</h3>
+          <h3 className="mb-2.5 px-3 text-[14px] leading-[20px] text-ink-60">{group.label}</h3>
           <ul className={cx(PANE_CARD, "flex flex-col p-1")}>
             {group.items.map((item) => (
               <li key={item.id}>
@@ -154,8 +154,8 @@ function LibraryRow({
           <Icon className="size-3.5 text-ink-60 [stroke-width:1.5]" />
         </span>
       )}
-      <span className="min-w-0 flex-1 truncate text-[13px] leading-[18px]">{item.name}</span>
-      <span className="shrink-0 text-[12px] text-ink-40">{fileSize(item.size)}</span>
+      <span className="min-w-0 flex-1 truncate text-[14px] leading-[20px]">{item.name}</span>
+      <span className="shrink-0 text-[13px] text-ink-40">{fileSize(item.size)}</span>
     </>
   );
   const className =

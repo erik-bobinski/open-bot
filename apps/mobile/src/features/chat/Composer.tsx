@@ -392,7 +392,7 @@ export function Composer({
         style={[{ paddingBottom: bottomInset }, pullStyle]}
       >
         {error ? (
-          <Text accessibilityRole="alert" className="mb-2 px-3 text-[13px] text-ink-60">
+          <Text accessibilityRole="alert" className="mb-2 px-3 text-[14px] text-ink-60">
             {error}
           </Text>
         ) : null}
@@ -652,10 +652,10 @@ function PendingChip({
         <View className="flex-row items-center gap-2 pr-7 pl-2.5">
           <Icon icon={FileText} size={16} color={colors.ink60} />
           <View className="min-w-0">
-            <Text className="max-w-32 text-[12px]" numberOfLines={1}>
+            <Text className="max-w-32 text-[13px]" numberOfLines={1}>
               {file.name}
             </Text>
-            <Text className="text-[11px] text-ink-60">{fileSize(file.size)}</Text>
+            <Text className="text-[12px] text-ink-60">{fileSize(file.size)}</Text>
           </View>
         </View>
       )}

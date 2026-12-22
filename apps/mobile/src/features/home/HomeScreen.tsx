@@ -205,7 +205,7 @@ export function HomeScreen() {
             )}
             ListEmptyComponent={
               query ? (
-                <Text className="px-3 py-6 text-center text-[14px] text-ink-60">
+                <Text className="px-3 py-6 text-center text-[15px] text-ink-60">
                   Nothing matches “{search.trim()}”.
                 </Text>
               ) : undefined
@@ -236,7 +236,7 @@ export function HomeScreen() {
                 color="#fff"
                 strokeWidth={2}
               />
-              <Text className="text-[13px] font-medium text-white">More unreads</Text>
+              <Text className="text-[14px] font-medium text-white">More unreads</Text>
             </Pressable>
           </Animated.View>
         ) : null}
@@ -642,7 +642,7 @@ function Entry({
           {dot}
         </View>
         {tile ? (
-          <Text className="text-center text-[13px] leading-4 text-ink" numberOfLines={1}>
+          <Text className="text-center text-[14px] leading-[18px] text-ink" numberOfLines={1}>
             {name}
           </Text>
         ) : (
@@ -658,12 +658,12 @@ function Entry({
                 {muted ? <Icon icon={BellOff} size={13} color={colors.ink40} /> : null}
               </View>
               {at !== null ? (
-                <Text className="text-[13px] leading-4 text-ink-40">{shortTime(at)}</Text>
+                <Text className="text-[14px] leading-[18px] text-ink-40">{shortTime(at)}</Text>
               ) : null}
             </View>
             <Text
               className={cx(
-                "mt-0.5 text-[14px] leading-[19px]",
+                "mt-0.5 text-[15px] leading-[21px]",
                 line.tone === "error" ? "text-red" : "text-ink-60",
               )}
               numberOfLines={1}
@@ -800,7 +800,7 @@ function AgentReadiness() {
   if (!list) return null;
   return (
     <View className="mt-6 w-full rounded-2xl bg-card p-2">
-      <Text className="px-2.5 pt-1.5 pb-1 text-[13px] text-ink-60">Agents on your gateway</Text>
+      <Text className="px-2.5 pt-1.5 pb-1 text-[14px] text-ink-60">Agents on your gateway</Text>
       {list.map((p) => {
         const ready = p.installed && p.authenticated !== false;
         const fix = AGENT_FIX[p.kind];
@@ -823,12 +823,12 @@ function AgentReadiness() {
 
 function FixLine({ fix }: { fix: AgentFix }) {
   return (
-    <Text className="mt-0.5 text-[13px] leading-[19px] text-ink-60">
+    <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60">
       {fix.lead}
       {fix.cmd ? (
         <>
           {" "}
-          <Text selectable className="font-mono text-[12.5px] text-ink">
+          <Text selectable className="font-mono text-[13.5px] text-ink">
             {fix.cmd}
           </Text>
         </>

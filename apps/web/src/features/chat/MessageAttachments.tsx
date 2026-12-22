@@ -103,17 +103,17 @@ function FileDownload({ file, url }: { file: AttachmentRef; url: string }) {
       >
         <FileText className="size-5 shrink-0 text-ink-60" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px]" title={file.name}>
+          <span className="block truncate text-[14px]" title={file.name}>
             {file.name}
           </span>
-          <span className="block text-[12px] text-ink-60">
+          <span className="block text-[13px] text-ink-60">
             {busy ? "Downloading…" : fileSize(file.size)}
           </span>
         </span>
         <Download className="size-4 shrink-0 text-ink-60" />
       </a>
       {error ? (
-        <p role="status" className="mt-1 text-[12px] text-ink-60">
+        <p role="status" className="mt-1 text-[13px] text-ink-60">
           Couldn’t download this file.
         </p>
       ) : null}

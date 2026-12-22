@@ -35,12 +35,14 @@ export function CardView({ card }: { card: Card }) {
         <Text className="min-w-0 flex-1 text-[15px] font-medium" numberOfLines={1}>
           {card.source.name}
           {card.source.site ? (
-            <Text className="text-[13px] font-normal text-ink-60">{`  ${card.source.site}`}</Text>
+            <Text className="text-[14px] font-normal text-ink-60">{`  ${card.source.site}`}</Text>
           ) : null}
         </Text>
         {card.status ? (
           <View className={cx("rounded-full px-2 py-0.5", BADGE[card.status.tone][0])}>
-            <Text className={cx("text-[12px] leading-4 font-medium", BADGE[card.status.tone][1])}>
+            <Text
+              className={cx("text-[13px] leading-[18px] font-medium", BADGE[card.status.tone][1])}
+            >
               {card.status.text}
             </Text>
           </View>
@@ -52,7 +54,7 @@ export function CardView({ card }: { card: Card }) {
           <Text className="text-[15px] leading-5 text-ink-60">{card.subtitle}</Text>
         ) : null}
         {card.detail ? (
-          <Text className="text-[13px] leading-[18px] text-ink-40">{card.detail}</Text>
+          <Text className="text-[14px] leading-[20px] text-ink-40">{card.detail}</Text>
         ) : null}
       </View>
       {card.progress ? <Progress progress={card.progress} /> : null}
@@ -61,7 +63,7 @@ export function CardView({ card }: { card: Card }) {
         <View className="flex-row flex-wrap gap-y-2.5">
           {card.fields.map((f) => (
             <View key={f.label} className="w-1/2 pr-3">
-              <Text className="text-[12px] leading-4 text-ink-60">{f.label}</Text>
+              <Text className="text-[13px] leading-[18px] text-ink-60">{f.label}</Text>
               <Text className="text-[15px] leading-5">{f.value}</Text>
             </View>
           ))}
@@ -81,7 +83,7 @@ export function CardView({ card }: { card: Card }) {
               <View className="min-w-0 flex-1">
                 <Text className="text-[15px] leading-5">{item.title}</Text>
                 {item.detail ? (
-                  <Text className="text-[13px] leading-[18px] text-ink-60">{item.detail}</Text>
+                  <Text className="text-[14px] leading-[20px] text-ink-60">{item.detail}</Text>
                 ) : null}
               </View>
               {item.url ? <Icon icon={ArrowUpRight} size={16} color={colors.ink40} /> : null}
@@ -116,7 +118,7 @@ function SiteIcon({ name, site }: { name: string; site: string }) {
   return (
     <View className="size-7 items-center justify-center overflow-hidden rounded-lg bg-ink-10">
       {url && shown === url ? null : (
-        <Text className="text-[13px] font-semibold text-ink-60">{name[0]?.toUpperCase()}</Text>
+        <Text className="text-[14px] font-semibold text-ink-60">{name[0]?.toUpperCase()}</Text>
       )}
       {url ? (
         <Image
@@ -180,7 +182,7 @@ function Progress({ progress }: { progress: NonNullable<Card["progress"]> }) {
           <Text
             key={step}
             className={cx(
-              "min-w-0 flex-1 text-[12px] leading-4",
+              "min-w-0 flex-1 text-[13px] leading-[18px]",
               i === 0 ? "text-left" : i === steps.length - 1 ? "text-right" : "text-center",
               i === current ? "font-medium text-ink" : "text-ink-40",
             )}

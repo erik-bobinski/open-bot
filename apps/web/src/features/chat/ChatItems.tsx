@@ -86,13 +86,13 @@ export const BlockView = memo(function BlockView({
   switch (block.type) {
     case "cron":
       return (
-        <span className="flex items-center gap-1 px-1 text-[12px] text-ink-40">
+        <span className="flex items-center gap-1 px-1 text-[13px] text-ink-40">
           <Clock className="size-3" aria-hidden /> Cron · {block.name}
         </span>
       );
     case "time":
       return (
-        <div className="py-2 text-center text-[12px] leading-4 text-ink-60">
+        <div className="py-2 text-center text-[13px] leading-[18px] text-ink-60">
           {stampTime(block.at)}
         </div>
       );
@@ -145,7 +145,7 @@ export const BlockView = memo(function BlockView({
 
 /** Group news: centered, quiet. */
 function NewsLine({ children }: { children: ReactNode }) {
-  return <div className="py-1 text-center text-[12px] leading-4 text-ink-60">{children}</div>;
+  return <div className="py-1 text-center text-[13px] leading-[18px] text-ink-60">{children}</div>;
 }
 
 function UserBubble({
@@ -163,7 +163,7 @@ function UserBubble({
     <div className="flex justify-end">
       <div className="flex max-w-[85%] min-w-0 flex-col items-end gap-1.5 sm:max-w-[75%]">
         {item.cron ? (
-          <span className="flex items-center gap-1 px-1 text-[12px] text-ink-40">
+          <span className="flex items-center gap-1 px-1 text-[13px] text-ink-40">
             <Clock className="size-3" aria-hidden /> Cron · {item.cron.name}
           </span>
         ) : null}
@@ -174,7 +174,7 @@ function UserBubble({
         ) : null}
         {item.citations?.length ? <SentCitations citations={item.citations} /> : null}
         {item.text ? (
-          <div className="max-w-full rounded-[18px] bg-bubble-user px-3 py-2 text-[14px] leading-5 break-words whitespace-pre-wrap text-bubble-user-fg">
+          <div className="max-w-full rounded-[20px] bg-bubble-user px-3.5 py-2 text-[16px] leading-6 break-words whitespace-pre-wrap text-bubble-user-fg">
             {bots
               ? mentionParts(item.text, bots).map((part, i) =>
                   part.type === "mention" ? (
@@ -186,7 +186,7 @@ function UserBubble({
               : item.text}
           </div>
         ) : null}
-        {queued ? <span className="px-1 text-[12px] text-ink-60">Queued</span> : null}
+        {queued ? <span className="px-1 text-[13px] text-ink-60">Queued</span> : null}
       </div>
     </div>
   );
@@ -234,11 +234,11 @@ function FromBotBubble({
         <BotIcon className="mt-6 size-5 shrink-0 text-ink-40" aria-hidden />
       )}
       <div className="flex max-w-[85%] min-w-0 flex-col items-start gap-1 sm:max-w-[75%]">
-        <span className="px-1 text-[12px] leading-4 text-ink-40">From {name}</span>
-        <div className="max-w-full rounded-[18px] bg-card px-3 py-2 text-[14px] leading-5 break-words whitespace-pre-wrap">
+        <span className="px-1 text-[13px] leading-[18px] text-ink-40">From {name}</span>
+        <div className="max-w-full rounded-[20px] bg-card px-3.5 py-2 text-[16px] leading-6 break-words whitespace-pre-wrap">
           {item.text}
         </div>
-        {queued ? <span className="px-1 text-[12px] text-ink-60">Queued</span> : null}
+        {queued ? <span className="px-1 text-[13px] text-ink-60">Queued</span> : null}
       </div>
     </div>
   );
@@ -256,7 +256,7 @@ function AskRow({ block, bot }: { block: Extract<Block, { type: "ask" }>; bot: B
   const question = firstLine(block.question);
   return (
     <div className="flex max-w-[85%] min-w-0 flex-col items-start sm:max-w-[75%]">
-      <div className="flex max-w-full min-w-0 items-center gap-1 px-1 text-[12.5px] leading-[18px] text-ink-60">
+      <div className="flex max-w-full min-w-0 items-center gap-1 px-1 text-[13.5px] leading-[20px] text-ink-60">
         <button
           type="button"
           disabled={!target}
@@ -294,7 +294,7 @@ function AskRow({ block, bot }: { block: Extract<Block, { type: "ask" }>; bot: B
         </button>
       </div>
       {open ? (
-        <div className="mt-1 mb-1 ml-1 flex w-full animate-fade-in flex-col gap-2 pl-3 text-[13px] leading-[18px] text-ink-60 shadow-[inset_1px_0_0_var(--ink-10)]">
+        <div className="mt-1 mb-1 ml-1 flex w-full animate-fade-in flex-col gap-2 pl-3 text-[14px] leading-[20px] text-ink-60 shadow-[inset_1px_0_0_var(--ink-10)]">
           {block.question.includes("\n") ? (
             <p className="break-words whitespace-pre-wrap text-ink-40">{block.question}</p>
           ) : null}
@@ -348,8 +348,8 @@ function GroupToolRow({ block }: { block: Extract<Block, { type: "group" }> }) {
         <UsersRound className="mx-1.5 size-4 text-ink-40 [stroke-width:1.5]" aria-hidden />
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-[12px] leading-4 text-ink-60">{block.action}</span>
-        <span className="block truncate text-[14px] leading-[18px]">{title}</span>
+        <span className="block text-[13px] leading-[18px] text-ink-60">{block.action}</span>
+        <span className="block truncate text-[15px] leading-[20px]">{title}</span>
       </span>
       {group ? <ChevronRight className="size-4 shrink-0 text-ink-40" aria-hidden /> : null}
     </button>
@@ -386,7 +386,7 @@ function AssistantBubble({
       <div
         // Selecting text in here offers "Cite" (Citations.tsx); finished replies only.
         {...(item.streaming ? {} : { "data-cite-item": item.id })}
-        className="max-w-[85%] min-w-0 rounded-[18px] bg-bubble-bot px-3 py-2 text-[14px] leading-5 sm:max-w-[75%]"
+        className="max-w-[85%] min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2 text-[16px] leading-6 sm:max-w-[75%]"
       >
         <Markdown text={item.text} bots={bots} />
       </div>
@@ -427,7 +427,7 @@ function ActivityBlock({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="-ml-1 inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[13px] text-ink-40 transition-colors duration-100 hover:bg-hover hover:text-ink-60"
+        className="-ml-1 inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[14px] text-ink-40 transition-colors duration-100 hover:bg-hover hover:text-ink-60"
       >
         <ChevronRight
           className={cx("size-3.5 transition-transform duration-150", open && "rotate-90")}
@@ -476,8 +476,8 @@ function StepTool({ item, paused }: { item: Item<"tool">; paused: boolean }) {
         )}
       >
         <Icon className="size-3.5 shrink-0 text-ink-40 [stroke-width:1.5]" />
-        <span className="shrink-0 text-[13px] text-ink">{friendlyToolTitle(item.title)}</span>
-        <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-ink-40">
+        <span className="shrink-0 text-[14px] text-ink">{friendlyToolTitle(item.title)}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink-40">
           {item.input}
         </span>
         {item.denied ? (
@@ -497,12 +497,12 @@ function StepTool({ item, paused }: { item: Item<"tool">; paused: boolean }) {
       {open ? (
         <div className="mx-2 mt-1 mb-1.5 flex flex-col gap-1">
           {item.input ? (
-            <pre className="max-h-40 overflow-auto rounded-lg bg-inset px-2.5 py-1.5 font-mono text-[12px] leading-[1.5] break-words whitespace-pre-wrap text-ink-60 shadow-[inset_0_0_0_0.5px_var(--ink-10)]">
+            <pre className="max-h-40 overflow-auto rounded-lg bg-inset px-2.5 py-1.5 font-mono text-[13px] leading-[1.5] break-words whitespace-pre-wrap text-ink-60 shadow-[inset_0_0_0_0.5px_var(--ink-10)]">
               {item.input}
             </pre>
           ) : null}
           {hasOutput ? (
-            <pre className="max-h-72 overflow-auto rounded-lg bg-inset px-2.5 py-1.5 font-mono text-[12px] leading-[1.5] break-words whitespace-pre-wrap text-ink-60 shadow-[inset_0_0_0_0.5px_var(--ink-10)]">
+            <pre className="max-h-72 overflow-auto rounded-lg bg-inset px-2.5 py-1.5 font-mono text-[13px] leading-[1.5] break-words whitespace-pre-wrap text-ink-60 shadow-[inset_0_0_0_0.5px_var(--ink-10)]">
               {item.output}
             </pre>
           ) : null}
@@ -533,13 +533,13 @@ function StepThought({ item }: { item: Item<"reasoning" | "assistant"> }) {
         ) : (
           <Brain className="size-3.5 shrink-0 text-ink-40 [stroke-width:1.5]" />
         )}
-        <span className="shrink-0 text-[13px] text-ink">
+        <span className="shrink-0 text-[14px] text-ink">
           {item.type === "assistant" ? "Note" : "Thought"}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[12px] text-ink-40">{first}</span>
+        <span className="min-w-0 flex-1 truncate text-[13px] text-ink-40">{first}</span>
       </button>
       {open ? (
-        <div className="mx-2 mt-1 mb-1.5 text-[13px] leading-[18px] text-ink-60">
+        <div className="mx-2 mt-1 mb-1.5 text-[14px] leading-[20px] text-ink-60">
           <Markdown text={item.text} />
         </div>
       ) : null}
@@ -555,7 +555,7 @@ function MemoryLine({ action, text }: { action: string; text: string }) {
   const Icon = action === "Used vault item" ? KeyRound : Brain;
   return (
     <div
-      className="flex max-w-[75%] items-center gap-1.5 px-1 text-[12.5px] leading-[18px] text-ink-60"
+      className="flex max-w-[75%] items-center gap-1.5 px-1 text-[13.5px] leading-[20px] text-ink-60"
       title={text ? `${action}: ${text}` : action}
     >
       <Icon className="size-3.5 shrink-0 [stroke-width:1.5]" aria-hidden />
@@ -580,7 +580,7 @@ function ComputerLine({
         className={cx(ICON, status === "running" ? "text-purple" : "text-ink-60")}
         aria-hidden
       />
-      <span className="text-[14px]">
+      <span className="text-[15px]">
         Computer
         <span className="text-ink-60">
           {" · "}
@@ -659,7 +659,7 @@ function ApprovalCard({
         }
       : decisionInfo[item.decision];
     return (
-      <div className="flex max-w-[85%] min-w-0 items-center gap-1.5 px-1 text-[13px] leading-[18px] text-ink-40 sm:max-w-[75%]">
+      <div className="flex max-w-[85%] min-w-0 items-center gap-1.5 px-1 text-[14px] leading-[20px] text-ink-40 sm:max-w-[75%]">
         {info.denied ? (
           <Ban className="size-3.5 shrink-0 [stroke-width:1.5]" />
         ) : (
@@ -678,14 +678,14 @@ function ApprovalCard({
       aria-label="Permission required"
       className="w-full animate-rise-in rounded-2xl bg-card p-3 sm:max-w-[75%]"
     >
-      <div className="text-[14px] leading-5 font-semibold">{sentence}</div>
+      <div className="text-[15px] leading-[22px] font-semibold">{sentence}</div>
       {detail ? (
-        <pre className="mt-2 max-h-48 overflow-auto rounded-xl bg-inset px-3 py-2 font-mono text-[12.5px] leading-[1.5] break-words whitespace-pre-wrap text-ink shadow-[inset_0_0_0_0.5px_var(--ink-10)]">
+        <pre className="mt-2 max-h-48 overflow-auto rounded-xl bg-inset px-3 py-2 font-mono text-[13.5px] leading-[1.5] break-words whitespace-pre-wrap text-ink shadow-[inset_0_0_0_0.5px_var(--ink-10)]">
           {detail}
         </pre>
       ) : null}
-      {warning ? <p className="mt-2 text-[13px] leading-[18px] text-red">{warning}</p> : null}
-      {error ? <p className="mt-2 text-[13px] leading-[18px] text-red">{error}</p> : null}
+      {warning ? <p className="mt-2 text-[14px] leading-[20px] text-red">{warning}</p> : null}
+      {error ? <p className="mt-2 text-[14px] leading-[20px] text-red">{error}</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button
           variant="primary"
@@ -730,13 +730,13 @@ function ApprovalCard({
 function TurnErrorLine({ item }: { item: Item<"turnError"> }) {
   if (item.status === "interrupted") {
     return (
-      <div className="py-1 text-center text-[12px] leading-4 text-ink-40">
+      <div className="py-1 text-center text-[13px] leading-[18px] text-ink-40">
         Stopped{item.error ? `: ${item.error}` : ""}
       </div>
     );
   }
   return (
-    <div className="mx-auto max-w-[85%] py-1 text-center text-[13px] leading-[18px] break-words whitespace-pre-wrap text-red">
+    <div className="mx-auto max-w-[85%] py-1 text-center text-[14px] leading-[20px] break-words whitespace-pre-wrap text-red">
       {item.error ?? "The turn failed."}
     </div>
   );
@@ -746,7 +746,7 @@ function NoticeLine({ item }: { item: Item<"notice"> }) {
   return (
     <div
       className={cx(
-        "mx-auto max-w-[85%] py-1 text-center text-[12px] leading-4 break-words",
+        "mx-auto max-w-[85%] py-1 text-center text-[13px] leading-[18px] break-words",
         item.level === "error" ? "text-red" : "text-ink-40",
       )}
     >

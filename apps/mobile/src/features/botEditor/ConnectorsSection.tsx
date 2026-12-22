@@ -27,7 +27,7 @@ export function ConnectorsSection({ bot }: { bot: Bot }) {
             onPress={manage}
             className="rounded-full px-2 py-1 active:bg-pressed"
           >
-            <Text className="text-[13px] text-ink-60">Connect apps</Text>
+            <Text className="text-[14px] text-ink-60">Connect apps</Text>
           </Pressable>
         }
       >
@@ -71,7 +71,7 @@ export function ConnectorsSection({ bot }: { bot: Bot }) {
             <View className="size-8 items-center justify-center rounded-lg border border-line-strong">
               <Icon icon={Plug} size={17} />
             </View>
-            <Text className="flex-1 text-[14px]">
+            <Text className="flex-1 text-[15px]">
               Connect GitHub, Notion, a browser and more. Every bot can use them.
             </Text>
           </Pressable>

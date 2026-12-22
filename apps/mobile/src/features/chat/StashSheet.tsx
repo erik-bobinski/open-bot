@@ -43,9 +43,9 @@ export function StashBadge({
       className="h-7 flex-row items-center gap-1.5 rounded-t-xl bg-card px-3 active:bg-pressed"
     >
       <Icon icon={Bookmark} size={14} color={open ? colors.ink : colors.ink60} strokeWidth={1.5} />
-      <Text className={cx("text-[12.5px]", open ? "text-ink" : "text-ink-60")}>Stash</Text>
+      <Text className={cx("text-[13.5px]", open ? "text-ink" : "text-ink-60")}>Stash</Text>
       <Animated.View style={pulse}>
-        <Text className={cx("text-[12.5px] tabular-nums", open ? "text-ink" : "text-ink-60")}>
+        <Text className={cx("text-[13.5px] tabular-nums", open ? "text-ink" : "text-ink-60")}>
           {count}
         </Text>
       </Animated.View>
@@ -90,10 +90,10 @@ export function StashSheet({
                 {attached > 0 && entry.text.trim() ? (
                   <View className="shrink-0 flex-row items-center gap-0.5">
                     <Icon icon={Paperclip} size={12} color={colors.ink60} />
-                    <Text className="text-[13px] text-ink-60">{attached}</Text>
+                    <Text className="text-[14px] text-ink-60">{attached}</Text>
                   </View>
                 ) : null}
-                <Text className="shrink-0 text-[13px] text-ink-60">
+                <Text className="shrink-0 text-[14px] text-ink-60">
                   {shortTime(entry.createdAt)}
                 </Text>
               </Pressable>
@@ -109,7 +109,7 @@ export function StashSheet({
             </View>
           );
         })}
-        <Text className="px-3 pt-1.5 pb-1 text-[12.5px] text-ink-60">
+        <Text className="px-3 pt-1.5 pb-1 text-[13.5px] text-ink-60">
           Restoring adds the prompt to what’s already in the composer.
         </Text>
       </ScrollView>

@@ -25,18 +25,18 @@ export function PermissionsSection() {
   const rules = settings?.rules;
   return (
     <SettingsPage title="Permissions">
-      <Text className="mt-1 mb-5 px-1 text-[14px] leading-5 text-ink-60">
+      <Text className="mt-1 mb-5 px-1 text-[15px] leading-[22px] text-ink-60">
         When a bot asks to run a command or change a file, these rules answer for you. A rule
         matches anywhere in the request, ignoring case; * matches anything (npm run *). Always deny
         wins. Bots with Full access never ask.
       </Text>
-      {error ? <Text className="mb-3 px-1 text-[13px] text-red">{error}</Text> : null}
+      {error ? <Text className="mb-3 px-1 text-[14px] text-red">{error}</Text> : null}
       {!settings ? (
         <View className="items-center py-6">
           <Spinner />
         </View>
       ) : rules === undefined ? (
-        <Text className="px-1 text-[14px] text-ink-60">Update the gateway to use rules.</Text>
+        <Text className="px-1 text-[15px] text-ink-60">Update the gateway to use rules.</Text>
       ) : (
         <>
           <Group action="allow" title="Never ask" hint="Approved on their own" rules={rules} />
@@ -76,14 +76,14 @@ function Group({
       <View className="flex-row items-center gap-2.5 px-4 py-3">
         <Glyph size={19} color={action === "allow" ? colors.green : colors.red} strokeWidth={1.8} />
         <Text className="text-[15px] font-medium">{title}</Text>
-        <Text className="text-[13px] text-ink-40">{hint}</Text>
+        <Text className="text-[14px] text-ink-40">{hint}</Text>
       </View>
       {mine.map((rule) => (
         <View
           key={rule.id}
           className="flex-row items-center gap-2 border-t border-line py-1.5 pr-1.5 pl-11"
         >
-          <Text selectable className="flex-1 font-mono text-[14px]" numberOfLines={2}>
+          <Text selectable className="flex-1 font-mono text-[15px]" numberOfLines={2}>
             {rule.pattern}
           </Text>
           <IconButton
@@ -105,7 +105,7 @@ function Group({
           autoCapitalize="none"
           autoCorrect={false}
           placeholder={action === "allow" ? "Add rule, e.g. git status" : "e.g. git push --force*"}
-          className="min-h-10 flex-1 py-2 font-mono text-[14px]"
+          className="min-h-10 flex-1 py-2 font-mono text-[15px]"
         />
         <Button size="sm" variant="primary" disabled={!draft.trim()} loading={saving} onPress={add}>
           Add

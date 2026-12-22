@@ -74,7 +74,7 @@ export function VaultSection() {
                 >
                   {item.name}
                 </Text>
-                <Text className="text-[13px] text-ink-60" numberOfLines={1}>
+                <Text className="text-[14px] text-ink-60" numberOfLines={1}>
                   {kind === "login" ? item.username || item.url || "No username" : "••••••••"}
                   {item.autoUse ? " · no asking" : ""}
                 </Text>
@@ -100,11 +100,11 @@ export function VaultSection() {
 
   return (
     <SettingsPage title="Vault">
-      <Text className="mt-1 px-1 text-[14px] leading-5 text-ink-60">
+      <Text className="mt-1 px-1 text-[15px] leading-[22px] text-ink-60">
         Logins and secrets your bots can use. A bot gets a value as a private file for one turn, so
         it never shows in the chat; you approve each use unless you let it use one without asking.
       </Text>
-      {error ? <Text className="mt-3 px-1 text-[13px] text-red">{error}</Text> : null}
+      {error ? <Text className="mt-3 px-1 text-[14px] text-red">{error}</Text> : null}
       {items === null && !error ? (
         <View className="items-center py-8">
           <Spinner />
@@ -260,7 +260,7 @@ export function VaultEditorPage() {
         <View className={cx(CARD, "flex-row items-center gap-3 px-4 py-3")}>
           <View className="min-w-0 flex-1">
             <Text className="text-[15px]">Bots can use without asking</Text>
-            <Text className="mt-0.5 text-[13px] text-ink-60">
+            <Text className="mt-0.5 text-[14px] text-ink-60">
               Off: you approve every use in the chat.
             </Text>
           </View>
@@ -270,7 +270,7 @@ export function VaultEditorPage() {
             onChange={(autoUse) => setForm((f) => ({ ...f, autoUse }))}
           />
         </View>
-        {error ? <Text className="text-[13px] text-red">{error}</Text> : null}
+        {error ? <Text className="text-[14px] text-red">{error}</Text> : null}
         <Button variant="primary" size="lg" loading={saving} onPress={() => void save()}>
           Save
         </Button>

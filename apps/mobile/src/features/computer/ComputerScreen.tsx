@@ -154,7 +154,7 @@ export function ComputerScreen() {
         size={14}
         color={control ? "#ffffff" : "rgba(255,255,255,0.8)"}
       />
-      <Text className={cx("text-[13px] font-medium", control ? "text-white" : "text-white/80")}>
+      <Text className={cx("text-[14px] font-medium", control ? "text-white" : "text-white/80")}>
         {control ? "In control" : "Watching"}
       </Text>
     </View>
@@ -282,7 +282,7 @@ export function ComputerScreen() {
           {wide && tab === "screen" ? (
             <>
               {status}
-              <Text className="min-w-0 shrink text-[13px] text-white/50" numberOfLines={1}>
+              <Text className="min-w-0 shrink text-[14px] text-white/50" numberOfLines={1}>
                 {info?.hostname ?? ""}
               </Text>
             </>
@@ -298,7 +298,7 @@ export function ComputerScreen() {
             contentContainerClassName="h-11 items-center gap-2 px-2"
           >
             {status}
-            <Text className="max-w-[140px] text-[13px] text-white/50" numberOfLines={1}>
+            <Text className="max-w-[140px] text-[14px] text-white/50" numberOfLines={1}>
               {info?.hostname ?? ""}
             </Text>
             {pickers}
@@ -319,7 +319,7 @@ export function ComputerScreen() {
           {!info ? (
             <View className="flex-1 items-center justify-center">
               {error ? (
-                <Text className="px-6 text-center text-[13px] text-[#ff8a94]">{error}</Text>
+                <Text className="px-6 text-center text-[14px] text-[#ff8a94]">{error}</Text>
               ) : (
                 <Spinner color="rgba(255,255,255,0.6)" />
               )}
@@ -347,8 +347,8 @@ export function ComputerScreen() {
             <View pointerEvents="none" className="absolute top-2 right-3 left-3 items-center">
               <View className="flex-row items-center gap-2.5 rounded-2xl bg-computer-bar px-3.5 py-2">
                 <View className="size-2 rounded-full bg-purple" />
-                <Text className="shrink text-[13px] leading-[18px] text-white/60">
-                  <Text className="text-[13px] font-medium text-white">You're in control</Text> ·
+                <Text className="shrink text-[14px] leading-[20px] text-white/60">
+                  <Text className="text-[14px] font-medium text-white">You're in control</Text> ·
                   tap to click, drag to select, two fingers to scroll, long-press to right-click
                 </Text>
               </View>
@@ -358,7 +358,7 @@ export function ComputerScreen() {
             <View pointerEvents="none" className="absolute right-3 bottom-3 left-3 items-center">
               <Text
                 numberOfLines={1}
-                className="overflow-hidden rounded-full bg-[#c21d2e] px-3 py-1 text-[12px] text-white"
+                className="overflow-hidden rounded-full bg-[#c21d2e] px-3 py-1 text-[13px] text-white"
               >
                 {input.error}
               </Text>

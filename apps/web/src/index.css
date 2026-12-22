@@ -312,8 +312,8 @@
     background: var(--panel);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 15px;
+    line-height: 22px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -754,7 +754,7 @@ summary,
   background: none;
   box-shadow: none;
   padding: 0;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.55;
   white-space: pre;
 }
@@ -768,7 +768,7 @@ summary,
   overflow-x: auto;
   border-collapse: collapse;
   max-width: 100%;
-  font-size: 13px;
+  font-size: 15px;
 }
 .md th,
 .md td {

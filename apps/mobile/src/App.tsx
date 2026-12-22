@@ -105,7 +105,7 @@ function Splash() {
   return (
     <View className="flex-1 items-center justify-center gap-4 bg-panel">
       <BlobAvatar avatar={{ shape: "cat", color: "white" }} size={56} state="thinking" />
-      <Text className="text-[14px] text-ink-60">
+      <Text className="text-[15px] text-ink-60">
         {url ? `Connecting to ${url.replace(/^https?:\/\//, "")}…` : "Starting…"}
       </Text>
     </View>
@@ -254,13 +254,13 @@ function Toast() {
         accessibilityRole="alert"
         className="max-w-[520px] flex-row items-center gap-3 rounded-3xl bg-computer-bar py-2 pr-2 pl-4 shadow-lg"
       >
-        <Text className="min-w-0 flex-1 text-[14px] text-white">{text}</Text>
+        <Text className="min-w-0 flex-1 text-[15px] text-white">{text}</Text>
         <Pressable
           accessibilityRole="button"
           onPress={dismissToast}
           className="h-8 justify-center rounded-full px-3"
         >
-          <Text className="text-[14px] text-white/70">Dismiss</Text>
+          <Text className="text-[15px] text-white/70">Dismiss</Text>
         </Pressable>
       </View>
     </Animated.View>

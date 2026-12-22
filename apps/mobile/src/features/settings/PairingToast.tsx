@@ -41,8 +41,8 @@ export function PairingToast() {
         className="max-w-[520px] flex-row items-center gap-3 rounded-full bg-computer-bar py-1.5 pr-1.5 pl-4 shadow-lg"
       >
         <Icon icon={Laptop} size={18} color="rgba(255,255,255,0.8)" />
-        <Text className="min-w-0 shrink text-[14px] text-white" numberOfLines={1}>
-          <Text className="text-[14px] font-medium text-white">{first.name}</Text> wants to connect
+        <Text className="min-w-0 shrink text-[15px] text-white" numberOfLines={1}>
+          <Text className="text-[15px] font-medium text-white">{first.name}</Text> wants to connect
           {pending.length > 1 ? ` (+${pending.length - 1} more)` : ""}
         </Text>
         <Pressable
@@ -51,7 +51,7 @@ export function PairingToast() {
           onPress={() => navigate("Settings", { section: "devices" })}
           className="h-8 justify-center rounded-full bg-white px-3.5 active:opacity-80"
         >
-          <Text className="text-[14px] font-medium text-[#141414]">Review</Text>
+          <Text className="text-[15px] font-medium text-[#141414]">Review</Text>
         </Pressable>
       </View>
     </Animated.View>

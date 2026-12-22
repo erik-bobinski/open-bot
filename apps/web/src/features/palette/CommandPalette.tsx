@@ -191,7 +191,7 @@ function CommandPalette() {
               select(active);
             }
           }}
-          className="h-full min-w-0 flex-1 bg-transparent text-[14px] leading-5 text-ink outline-none placeholder:text-ink-40 focus-visible:outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent text-[15px] leading-[22px] text-ink outline-none placeholder:text-ink-40 focus-visible:outline-none"
         />
       </div>
       <div
@@ -205,7 +205,7 @@ function CommandPalette() {
           if (!section.length) return null;
           return (
             <div key={group} role="group" aria-label={group}>
-              <div className="flex h-8 items-end pb-1 pl-2 text-[12px] leading-4 text-ink-40">
+              <div className="flex h-8 items-end pb-1 pl-2 text-[13px] leading-[18px] text-ink-40">
                 {group}
               </div>
               {section.map((entry) => (
@@ -231,7 +231,7 @@ function CommandPalette() {
                       <entry.icon className="size-4 text-ink-60 [stroke-width:1.5]" />
                     </span>
                   )}
-                  <div className="min-w-0 flex-1 text-[13px] leading-[18px]">
+                  <div className="min-w-0 flex-1 text-[14px] leading-[20px]">
                     <div className="truncate font-medium">{entry.title}</div>
                     {entry.preview ? (
                       <div className="truncate text-ink-60">{entry.preview}</div>
@@ -243,7 +243,7 @@ function CommandPalette() {
           );
         })}
         {!filtered.length ? (
-          <p className="px-3 py-5 text-[13px] leading-[18px] text-ink-60">
+          <p className="px-3 py-5 text-[14px] leading-[20px] text-ink-60">
             Nothing matches “{query.trim()}”.
           </p>
         ) : null}

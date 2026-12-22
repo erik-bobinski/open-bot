@@ -120,8 +120,8 @@ export function TerminalPanel({
     return (
       <View className="flex-1 items-center justify-center gap-2 bg-[#0e0e0e] px-6">
         <Icon icon={SquareTerminal} size={24} color="rgba(255,255,255,0.6)" />
-        <Text className="text-[14px] font-medium text-white/90">Terminal unavailable</Text>
-        {detail ? <Text className="text-center text-[13px] text-white/60">{detail}</Text> : null}
+        <Text className="text-[15px] font-medium text-white/90">Terminal unavailable</Text>
+        {detail ? <Text className="text-center text-[14px] text-white/60">{detail}</Text> : null}
       </View>
     );
   }
@@ -174,11 +174,11 @@ export function TerminalPanel({
                   color={active === t.id ? "#ffffff" : "rgba(255,255,255,0.6)"}
                 />
                 <Text
-                  className={cx("text-[13px]", active === t.id ? "text-white" : "text-white/60")}
+                  className={cx("text-[14px]", active === t.id ? "text-white" : "text-white/60")}
                 >
                   {t.title}
                   {tabs.length > 1 ? (
-                    <Text className="text-[13px] text-white/40"> {i + 1}</Text>
+                    <Text className="text-[14px] text-white/40"> {i + 1}</Text>
                   ) : null}
                 </Text>
               </Pressable>
@@ -388,7 +388,7 @@ function CopySheet({ text, onClose }: { text: string | null; onClose: () => void
   return (
     <Sheet visible={text !== null} onClose={onClose} title="Terminal text" scroll={false}>
       <View className="gap-3 px-5 pb-2">
-        <Text className="text-[13px] text-ink-60">
+        <Text className="text-[14px] text-ink-60">
           Select text to copy it, or copy everything{lines.length > 400 ? " (last 400 lines)" : ""}.
         </Text>
         {/* Theme colours, not the terminal's black: Text's own text-ink beat a light text colour
@@ -408,7 +408,7 @@ function CopySheet({ text, onClose }: { text: string | null; onClose: () => void
             selectionColor={colors.focus}
             accessibilityLabel="Terminal text"
             textAlignVertical="top"
-            className="flex-1 p-3 font-mono text-[12px] leading-4 text-ink"
+            className="flex-1 p-3 font-mono text-[13px] leading-[18px] text-ink"
           />
         </View>
         <Button

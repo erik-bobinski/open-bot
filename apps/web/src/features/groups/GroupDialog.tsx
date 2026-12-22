@@ -87,7 +87,7 @@ function GroupDialog({
       className="max-h-[min(92dvh,720px)] sm:max-w-[440px]"
       footer={
         <>
-          {error ? <p className="w-full text-[13px] text-red">{error}</p> : null}
+          {error ? <p className="w-full text-[14px] text-red">{error}</p> : null}
           <Button className="flex-1" onClick={closeGroupDialog}>
             Cancel
           </Button>
@@ -149,7 +149,7 @@ function GroupDialog({
           />
         </Field>
         <div role="group" aria-label="Bots" className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between px-3.5 text-[12px] leading-4 text-ink-60">
+          <div className="flex items-baseline justify-between px-3.5 text-[13px] leading-[18px] text-ink-60">
             <span>Bots</span>
             <span className={cx("text-ink-40", full && "text-ink-60")}>
               {full ? `${MAX_GROUP_BOTS} is the most` : `${members.length} picked`}
@@ -172,7 +172,7 @@ function GroupDialog({
                   }}
                   placeholder="Search bots"
                   aria-label="Search bots"
-                  className="h-full w-full rounded-lg bg-transparent pl-8 text-[13px] outline-none placeholder:text-ink-40"
+                  className="h-full w-full rounded-lg bg-transparent pl-8 text-[14px] outline-none placeholder:text-ink-40"
                 />
               </div>
             ) : null}
@@ -187,7 +187,7 @@ function GroupDialog({
                 />
               ))}
               {shown.length === 0 ? (
-                <p className="px-2.5 py-3 text-[13px] text-ink-60">
+                <p className="px-2.5 py-3 text-[14px] text-ink-60">
                   {q ? "No bot by that name." : "You have no bots yet."}
                 </p>
               ) : null}
@@ -199,7 +199,7 @@ function GroupDialog({
                   closeGroupDialog();
                   setCreateBotOpen(true);
                 }}
-                className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] text-ink-60 transition-colors hover:bg-hover hover:text-ink"
+                className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[14px] text-ink-60 transition-colors hover:bg-hover hover:text-ink"
               >
                 <span className="grid size-7 place-items-center">
                   <Plus className="size-4" />
@@ -218,7 +218,7 @@ function GroupDialog({
             placeholder="Planning the trip: ideas, prices and bookings."
           />
         </Field>
-        <p className="px-3.5 text-[12px] leading-4 text-ink-40">
+        <p className="px-3.5 text-[13px] leading-[18px] text-ink-40">
           Every bot reads each message and answers when it has something to add, so group chats use
           more of your usage.
         </p>
@@ -251,9 +251,9 @@ function PickRow({
     >
       <BlobAvatar avatar={bot.avatar} size={28} state="idle" seed={bot.id} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] leading-[18px]">{bot.name}</span>
+        <span className="block truncate text-[15px] leading-[20px]">{bot.name}</span>
         {about ? (
-          <span className="block truncate text-[12px] leading-4 text-ink-60">{about}</span>
+          <span className="block truncate text-[13px] leading-[18px] text-ink-60">{about}</span>
         ) : null}
       </span>
       <span

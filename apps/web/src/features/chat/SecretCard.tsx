@@ -20,7 +20,7 @@ export function SecretCard({ item, threadId }: { item: SecretItem; threadId: str
   if (item.status) {
     const provided = item.status === "provided";
     return (
-      <div className="flex max-w-[85%] min-w-0 items-center gap-1.5 px-1 text-[13px] leading-[18px] text-ink-40 sm:max-w-[75%]">
+      <div className="flex max-w-[85%] min-w-0 items-center gap-1.5 px-1 text-[14px] leading-[20px] text-ink-40 sm:max-w-[75%]">
         {provided ? (
           <Check className="size-3.5 shrink-0" />
         ) : (
@@ -62,18 +62,18 @@ export function SecretCard({ item, threadId }: { item: SecretItem; threadId: str
         if (complete && !busy) void answer(true);
       }}
     >
-      <div className="flex items-center gap-2 text-[14px] leading-5 font-semibold">
+      <div className="flex items-center gap-2 text-[15px] leading-[22px] font-semibold">
         <KeyRound className="size-4 shrink-0 text-ink-60" aria-hidden />
         {item.label}
       </div>
       {item.reason ? (
-        <p className="mt-1 text-[13px] leading-[18px] text-ink-60">{item.reason}</p>
+        <p className="mt-1 text-[14px] leading-[20px] text-ink-60">{item.reason}</p>
       ) : null}
       <div className="mt-3 flex flex-col gap-2">
         {item.fields.map((f, i) => (
           <label key={f.name} className="flex flex-col gap-1">
             {item.fields.length > 1 ? (
-              <span className="text-[12.5px] text-ink-60">{f.label}</span>
+              <span className="text-[13.5px] text-ink-60">{f.label}</span>
             ) : null}
             <input
               type="password"
@@ -83,16 +83,16 @@ export function SecretCard({ item, threadId }: { item: SecretItem; threadId: str
               value={values[f.name] ?? ""}
               onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
               disabled={busy !== null}
-              className="h-9 rounded-lg bg-panel px-3 text-[14px] text-ink outline-none shadow-[inset_0_0_0_0.5px_var(--ink-15)] focus:shadow-[inset_0_0_0_1px_var(--ink-40)]"
+              className="h-9 rounded-lg bg-panel px-3 text-[15px] text-ink outline-none shadow-[inset_0_0_0_0.5px_var(--ink-15)] focus:shadow-[inset_0_0_0_1px_var(--ink-40)]"
             />
           </label>
         ))}
       </div>
-      <p className="mt-2 text-[12px] leading-4 text-ink-40">
+      <p className="mt-2 text-[13px] leading-[18px] text-ink-40">
         Only the bot's command reads it, from a temporary file. It's never shown in the chat or to
         the AI, and it's deleted when the bot's turn ends.
       </p>
-      {error ? <p className="mt-2 text-[13px] leading-[18px] text-red">{error}</p> : null}
+      {error ? <p className="mt-2 text-[14px] leading-[20px] text-red">{error}</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button
           type="submit"

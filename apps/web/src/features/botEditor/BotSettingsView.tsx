@@ -141,7 +141,7 @@ export function BotSettingsView({ bot, page = false }: { bot: Bot; page?: boolea
             <button
               type="button"
               onClick={() => setPickAvatar(true)}
-              className="h-[30px] rounded-full bg-field px-3 text-[13px] transition-colors hover:bg-pressed"
+              className="h-[30px] rounded-full bg-field px-3 text-[14px] transition-colors hover:bg-pressed"
             >
               Change avatar
             </button>
@@ -181,7 +181,7 @@ export function BotSettingsView({ bot, page = false }: { bot: Bot; page?: boolea
 
       <div
         className={cx(
-          "flex h-9 shrink-0 items-center text-[12px] text-ink-60",
+          "flex h-9 shrink-0 items-center text-[13px] text-ink-60",
           page ? "sticky bottom-0 bg-panel pl-3.5" : "mt-auto px-4",
         )}
         aria-live="polite"

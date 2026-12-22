@@ -23,12 +23,12 @@ function CodeBlock(props: ComponentProps<"pre"> & { language: string | undefined
   return (
     <div className="overflow-hidden rounded-lg bg-inset hairline">
       <div className="flex h-8 items-center justify-between gap-2 px-3 hairline-b">
-        <span className="truncate text-[12px] text-ink-60">{language || "Code"}</span>
+        <span className="truncate text-[13px] text-ink-60">{language || "Code"}</span>
         <button
           type="button"
           onClick={copy}
           aria-label={copied ? "Copied" : "Copy code"}
-          className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] text-ink-60 hover:bg-hover hover:text-ink"
+          className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[13px] text-ink-60 hover:bg-hover hover:text-ink"
         >
           {copied ? (
             <>

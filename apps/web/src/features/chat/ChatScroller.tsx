@@ -199,7 +199,7 @@ export function ChatScroller({
             {children}
             {status}
             {streamError ? (
-              <div className="mt-3 text-center text-[12px] text-red">
+              <div className="mt-3 text-center text-[13px] text-red">
                 Live updates interrupted: {streamError}
               </div>
             ) : null}
@@ -210,7 +210,7 @@ export function ChatScroller({
             <button
               type="button"
               onClick={jump}
-              className="absolute bottom-3 left-1/2 inline-flex h-7 -translate-x-1/2 animate-fade-in items-center gap-1 rounded-full bg-blue pr-3 pl-2 text-[13px] font-medium whitespace-nowrap text-white shadow-pop transition-[filter] hover:brightness-110"
+              className="absolute bottom-3 left-1/2 inline-flex h-7 -translate-x-1/2 animate-fade-in items-center gap-1 rounded-full bg-blue pr-3 pl-2 text-[14px] font-medium whitespace-nowrap text-white shadow-pop transition-[filter] hover:brightness-110"
             >
               <ArrowDown className="size-3.5 [stroke-width:2]" />
               {fresh === 1 ? "1 new message" : `${fresh} new messages`}

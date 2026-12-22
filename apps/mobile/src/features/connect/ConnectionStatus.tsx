@@ -56,7 +56,7 @@ export function ReconnectPill() {
         className="h-10 flex-row items-center gap-2.5 rounded-full bg-computer-bar pr-4 pl-3 shadow-lg"
       >
         <ActivityIndicator size="small" color="rgba(255,255,255,0.8)" />
-        <Text className="text-[14px] font-medium text-white">Reconnecting</Text>
+        <Text className="text-[15px] font-medium text-white">Reconnecting</Text>
       </Pressable>
     </Animated.View>
   );

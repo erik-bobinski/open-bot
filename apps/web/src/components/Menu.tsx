@@ -124,7 +124,7 @@ export function Menu({
                 item.onSelect();
               }}
               className={cx(
-                "focus-inset flex h-[34px] w-full items-center gap-[7px] rounded-[10px] px-2 text-left text-[14px] leading-[18px] transition-colors duration-100 hover:bg-hover focus-visible:bg-hover disabled:opacity-40",
+                "focus-inset flex h-[34px] w-full items-center gap-[7px] rounded-[10px] px-2 text-left text-[15px] leading-[20px] transition-colors duration-100 hover:bg-hover focus-visible:bg-hover disabled:opacity-40",
                 item.danger ? "text-red" : "text-ink",
               )}
             >

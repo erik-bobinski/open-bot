@@ -42,8 +42,8 @@ interface Ctx {
 }
 
 const tones = {
-  body: { typo: "text-[14px] leading-5", color: "text-ink", size: 14, lineHeight: 20 },
-  muted: { typo: "text-[13px] leading-[18px]", color: "text-ink-60", size: 13, lineHeight: 18 },
+  body: { typo: "text-[16px] leading-[23px]", color: "text-ink", size: 16, lineHeight: 23 },
+  muted: { typo: "text-[14px] leading-[20px]", color: "text-ink-60", size: 14, lineHeight: 20 },
 } as const;
 
 export const Markdown = memo(function Markdown({
@@ -276,7 +276,7 @@ function TableView({ table, ctx }: { table: Table; ctx: Ctx }) {
                 >
                   <SelectableText
                     className={cx(
-                      "text-[13px] leading-[18px]",
+                      "text-[14px] leading-[20px]",
                       ctx.color,
                       r === 0 && "font-semibold",
                     )}
@@ -408,7 +408,7 @@ function CodeBlock({ code, language }: { code: string; language: string | undefi
   return (
     <View className="overflow-hidden rounded-lg border-[0.5px] border-ink-10 bg-inset">
       <View className="h-8 flex-row items-center justify-between gap-2 border-b-[0.5px] border-ink-10 pr-1.5 pl-3">
-        <Text className="min-w-0 flex-1 text-[12px] text-ink-60" numberOfLines={1}>
+        <Text className="min-w-0 flex-1 text-[13px] text-ink-60" numberOfLines={1}>
           {language || "Code"}
         </Text>
         <Pressable
@@ -419,7 +419,7 @@ function CodeBlock({ code, language }: { code: string; language: string | undefi
           className="h-6 flex-row items-center gap-1 rounded-md px-1.5 active:bg-pressed"
         >
           <Icon icon={copied ? Check : Copy} size={12} color={colors.ink60} />
-          <Text className="text-[12px] text-ink-60">{copied ? "Copied" : "Copy"}</Text>
+          <Text className="text-[13px] text-ink-60">{copied ? "Copied" : "Copy"}</Text>
         </Pressable>
       </View>
       <ScrollView
@@ -427,7 +427,7 @@ function CodeBlock({ code, language }: { code: string; language: string | undefi
         showsHorizontalScrollIndicator={false}
         contentContainerClassName="px-3 py-2.5"
       >
-        <Text selectable className="font-mono text-[12.5px] leading-[19px] text-ink">
+        <Text selectable className="font-mono text-[14px] leading-[21px] text-ink">
           {code}
         </Text>
       </ScrollView>

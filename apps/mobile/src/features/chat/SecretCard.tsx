@@ -23,10 +23,10 @@ export function SecretCard({ item, threadId }: { item: SecretItem; threadId: str
     return (
       <View className="max-w-[85%] flex-row items-center gap-1.5 px-1">
         <Icon icon={provided ? Check : Ban} size={14} color={colors.ink40} />
-        <Text className="text-[13px] text-ink-60">
+        <Text className="text-[14px] text-ink-60">
           {provided ? "Provided" : item.status === "expired" ? "Not answered" : "Declined"}
         </Text>
-        <Text className="min-w-0 shrink text-[13px] text-ink-40" numberOfLines={1}>
+        <Text className="min-w-0 shrink text-[14px] text-ink-40" numberOfLines={1}>
           · {item.label}
         </Text>
       </View>
@@ -59,13 +59,13 @@ export function SecretCard({ item, threadId }: { item: SecretItem; threadId: str
         <Text className="min-w-0 shrink text-[15px] font-semibold">{item.label}</Text>
       </View>
       {item.reason ? (
-        <Text className="mt-1 text-[13px] leading-[18px] text-ink-60">{item.reason}</Text>
+        <Text className="mt-1 text-[14px] leading-[20px] text-ink-60">{item.reason}</Text>
       ) : null}
       <View className="mt-3 gap-2">
         {item.fields.map((f, i) => (
           <View key={f.name} className="gap-1">
             {item.fields.length > 1 ? (
-              <Text className="text-[12.5px] text-ink-60">{f.label}</Text>
+              <Text className="text-[13.5px] text-ink-60">{f.label}</Text>
             ) : null}
             <TextField
               secureTextEntry
@@ -86,11 +86,11 @@ export function SecretCard({ item, threadId }: { item: SecretItem; threadId: str
           </View>
         ))}
       </View>
-      <Text className="mt-2 text-[12px] leading-4 text-ink-40">
+      <Text className="mt-2 text-[13px] leading-[18px] text-ink-40">
         Only the bot's command reads it, from a temporary file. It's never shown in the chat or to
         the AI, and it's deleted when the bot's turn ends.
       </Text>
-      {error ? <Text className="mt-2 text-[13px] text-red">{error}</Text> : null}
+      {error ? <Text className="mt-2 text-[14px] text-red">{error}</Text> : null}
       <View className="mt-3 flex-row gap-2">
         <Button
           variant="primary"

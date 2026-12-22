@@ -83,7 +83,7 @@ export function VaultSection() {
                   aria-checked={filter === id}
                   onClick={() => setFilter(id)}
                   className={cx(
-                    "flex h-[26px] items-center gap-1 rounded-full px-2 text-[13px] leading-[18px] transition-colors",
+                    "flex h-[26px] items-center gap-1 rounded-full px-2 text-[14px] leading-[20px] transition-colors",
                     filter === id
                       ? "bg-field text-ink"
                       : "text-ink-60 hover:bg-hover hover:text-ink",
@@ -120,7 +120,7 @@ export function VaultSection() {
           ]}
         />
       ) : null}
-      {error ? <p className="mb-3 pl-3.5 text-[13px] text-red">{error}</p> : null}
+      {error ? <p className="mb-3 pl-3.5 text-[14px] text-red">{error}</p> : null}
       {!items ? (
         error ? null : (
           <div className="flex justify-center py-6 text-ink-40">
@@ -130,8 +130,8 @@ export function VaultSection() {
       ) : items.length === 0 ? (
         <div className={cx(CARD, "items-center px-6 py-8 text-center")}>
           <KeyRound className="mb-2 size-6 text-ink-40 [stroke-width:1.5]" />
-          <div className="text-[14px] font-medium">Nothing in the vault yet</div>
-          <p className="mt-1 max-w-[340px] text-[13px] leading-[18px] text-ink-60">
+          <div className="text-[15px] font-medium">Nothing in the vault yet</div>
+          <p className="mt-1 max-w-[340px] text-[14px] leading-[20px] text-ink-60">
             Add a website login, or a secret such as an API token, and your bots will use it instead
             of asking you for it.
           </p>
@@ -146,14 +146,14 @@ export function VaultSection() {
           ) : null}
           {(filter === "login" && !logins.length) || (filter === "secret" && !secrets.length) ? (
             <div
-              className={cx(CARD, "min-h-14 items-center justify-center text-[14px] text-ink-60")}
+              className={cx(CARD, "min-h-14 items-center justify-center text-[15px] text-ink-60")}
             >
               {filter === "login" ? "No logins yet" : "No secrets yet"}
             </div>
           ) : null}
         </>
       )}
-      <p className="mt-3 pr-1 pl-3.5 text-[13px] leading-[18px] text-ink-60">
+      <p className="mt-3 pr-1 pl-3.5 text-[14px] leading-[20px] text-ink-60">
         Logins and secrets your bots can use without seeing them. A bot gets a value as a private
         file for the command that needs it, never in the chat. Every use shows in the chat, and asks
         you first unless you turn on <i>Bots can use without asking</i>.
@@ -207,13 +207,13 @@ function ItemGroup({
               <span className="min-w-0 flex-1">
                 <span
                   className={cx(
-                    "block truncate text-[14px] leading-5 font-medium",
-                    item.kind === "secret" && "font-mono text-[13px]",
+                    "block truncate text-[15px] leading-[22px] font-medium",
+                    item.kind === "secret" && "font-mono text-[14px]",
                   )}
                 >
                   {item.name}
                 </span>
-                <span className="block truncate text-[13px] leading-[18px] text-ink-60">
+                <span className="block truncate text-[14px] leading-[20px] text-ink-60">
                   {detail}
                 </span>
               </span>
@@ -352,7 +352,7 @@ function VaultEditor({
             onChange={(e) => setName(e.target.value)}
             placeholder={isLogin ? "GitHub" : "GITHUB_TOKEN"}
             spellCheck={false}
-            className={cx(inputClass, !isLogin && "font-mono text-[13px]")}
+            className={cx(inputClass, !isLogin && "font-mono text-[14px]")}
           />
         </Field>
         {isLogin ? (
@@ -393,7 +393,7 @@ function VaultEditor({
               placeholder={existing?.hasSecret ? "••••••••" : ""}
               autoComplete="new-password"
               spellCheck={false}
-              className={cx(inputClass, "pr-10 font-mono text-[13px]")}
+              className={cx(inputClass, "pr-10 font-mono text-[14px]")}
             />
             <IconButton
               label={
@@ -430,14 +430,16 @@ function VaultEditor({
         </Field>
         <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3 shadow-[inset_0_0_0_1px_var(--ink-10)]">
           <div className="min-w-0 flex-1">
-            <div className="text-[14px] leading-5 font-medium">Bots can use without asking</div>
-            <div className="mt-0.5 text-[13px] leading-[18px] text-ink-60">
+            <div className="text-[15px] leading-[22px] font-medium">
+              Bots can use without asking
+            </div>
+            <div className="mt-0.5 text-[14px] leading-[20px] text-ink-60">
               Off: you approve each use in the chat.
             </div>
           </div>
           <Toggle checked={autoUse} onChange={setAutoUse} label="Bots can use without asking" />
         </div>
-        {error ? <p className="text-[13px] text-red">{error}</p> : null}
+        {error ? <p className="text-[14px] text-red">{error}</p> : null}
         <button type="submit" hidden />
       </form>
       {confirming && existing ? (

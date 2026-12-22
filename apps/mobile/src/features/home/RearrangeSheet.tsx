@@ -58,7 +58,7 @@ export function RearrangeSheet({
       title={isPinned ? `Rearrange pinned ${many}` : `Rearrange ${many}`}
       scroll={false}
     >
-      <Text className="px-5 pb-2 text-[13px] leading-[18px] text-ink-60">
+      <Text className="px-5 pb-2 text-[14px] leading-[20px] text-ink-60">
         Drag a {one} by its handle.
         {isPinned ? "" : ` Pinned ${many} stay on top.`}
       </Text>
