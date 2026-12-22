@@ -320,7 +320,11 @@ export const make = Effect.gen(function* () {
   const db = yield* Effect.acquireRelease(
     Effect.sync(() => {
       const db = new DatabaseSync(config.dbPath);
-      db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+      // NORMAL: with a write-ahead log, a commit needn't wait for the disk (each event is one, and a
+      // group chat writes hundreds). A power cut can lose the last few, never damage the file.
+      db.exec(
+        "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;",
+      );
       for (const sql of MIGRATIONS) db.exec(sql);
       Memory.migrate(db);
       // Additive column migrations (idempotent).
