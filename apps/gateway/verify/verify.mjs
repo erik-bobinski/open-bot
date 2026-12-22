@@ -178,11 +178,19 @@ async function typingChecks(app) {
     await click("Take control");
     await click("More");
     await click("Browser");
-    // The address bar has the keyboard in a new window; the address needs ":", "." and "/".
-    await sleep(3000);
-    await type(there.address);
-    await page.key("Enter", "Enter", 13);
-    const opened = await there.until(() => true, 10_000);
+    // The address bar has the keyboard in a new window; the address needs ":", "." and "/". How long
+    // the window takes to open depends on the machine: until it's there, this goes nowhere.
+    let opened;
+    for (let i = 0; i < 10 && !opened; i++) {
+      await sleep(2000);
+      const ctrl = { code: "ControlLeft", key: "Control", windowsVirtualKeyCode: 17 };
+      await page.send("Input.dispatchKeyEvent", { type: "keyDown", ...ctrl, modifiers: 2 });
+      await page.key("KeyL", "l", 76, { ctrl: true });
+      await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...ctrl });
+      await type(there.address);
+      await page.key("Enter", "Enter", 13);
+      opened = await there.until(() => true, 2000);
+    }
     await page.screenshot(path.join(out, "computer.png"));
     expect(opened, "the address typed into the bot's browser didn't open (see computer.png)");
     const text = `user.name+tag@example.com ${PRINTING_KEYS.map(([, , a, b]) => a + b).join("")}`;

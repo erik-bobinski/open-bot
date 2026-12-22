@@ -146,11 +146,11 @@ async function shortcuts(send: Send, page: Page) {
     ...tap(OTHER_KEYS.ArrowLeft),
     up(ShiftLeft),
   );
-  const selected = await page.until((s) => s.selected === "c.", 2000);
+  const selected = await page.until((s) => s.selected === "c.");
   await send(down(ControlLeft));
   await send({ _tag: "Click", display: OUTPUT, x: 900, y: 600, button: "left", double: false });
   await send(up(ControlLeft));
-  const clicked = await page.until((s) => s.clicks.at(-1) === "ctrl", 2000);
+  const clicked = await page.until((s) => s.clicks.at(-1) === "ctrl");
   await send(down(EVDEV.KeyA!));
   const repeated = await page.until(
     (s) => s.keys.filter((k: { repeat: boolean }) => k.repeat).length > 2,
@@ -201,16 +201,19 @@ const problem = await Effect.runPromise(
       const page = pages.page(name);
       return on(name, `${browser} http://${page.address}`, async (send) => {
         if (!(await page.until(() => true, 20_000))) return report(name, ["the page never opened"]);
-        await sleep(500); // its window is still opening
-        await send({
-          _tag: "Click",
-          display: OUTPUT,
-          x: 900,
-          y: 600,
-          button: "left",
-          double: false,
-        });
-        if (!(await page.until((s) => s.clicks.length > 0))?.clicks.length)
+        // Its script runs before its window is up, so the first click can land beside it.
+        for (let i = 0; i < 30 && !page.seen()?.clicks.length; i++) {
+          await send({
+            _tag: "Click",
+            display: OUTPUT,
+            x: 900,
+            y: 600,
+            button: "left",
+            double: false,
+          });
+          await page.until((s) => s.clicks.length > 0, 500);
+        }
+        if (!page.seen()?.clicks.length)
           return report(name, ["a click on the page never reached it"]);
         await run(send, page);
       });
@@ -221,8 +224,8 @@ const problem = await Effect.runPromise(
       "terminal",
       `${terminal} ${terminal === "foot" ? "" : "-e "}sh -c 'touch ${typed}.open; exec cat > ${typed}'`,
       async (send) => {
-        for (let i = 0; i < 100 && !NodeFS.existsSync(`${typed}.open`); i++) await sleep(100);
-        await sleep(500);
+        for (let i = 0; i < 200 && !NodeFS.existsSync(`${typed}.open`); i++) await sleep(100);
+        await sleep(1000);
         await send(type(`${ASCII} Café €\n`), press("ctrl+d"));
         await sleep(500);
         const got = NodeFS.readFileSync(typed, "utf8");
