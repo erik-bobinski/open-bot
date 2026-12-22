@@ -262,6 +262,21 @@ const problem = await Effect.runPromise(
   ),
 );
 pages.close();
+if (!problem) {
+  // The desktops are gone by now. A browser that lost its screen before it could close says so, and
+  // may have lost what was signed in to.
+  const homes = NodePath.join(dataDir, "desktops");
+  const ends = NodeFS.globSync("*/home/.config/*/Default/Preferences", { cwd: homes })
+    .filter((file) => !file.startsWith("terminal")) // no browser there
+    .map((file) => {
+      const { profile } = JSON.parse(NodeFS.readFileSync(NodePath.join(homes, file), "utf8"));
+      return `${file.split("-")[0]}: ${profile?.exit_type ?? "it never got to say"}`;
+    });
+  report(
+    "browsers close properly when their desktop does",
+    ends.filter((end) => !/: (Normal|SessionEnded)$/.test(end)),
+  );
+}
 await sleep(500); // the desktops' browsers are closing their files
 NodeFS.rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 if (problem) console.log(problem);
