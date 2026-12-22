@@ -1,0 +1,41 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  electron: true
+  esbuild: true
+  electron-winstaller: false
+  node-pty: true
+
+catalog:
+  "@effect/platform-node": 4.1.5
+  "@effect/vitest": 4.1.5
+  "@types/node": 24.12.4
+  "@types/react": ~19.3.0
+  "@types/react-dom": ~19.3.0
+  "@tailwindcss/vite": 4.3.3
+  effect: 4.1.5
+  react: 19.3.0
+  react-dom: 19.3.0
+  tailwindcss: 4.3.3
+  vite: npm:@voidzero-dev/vite-plus-core@1.4.0
+  vite-plus: 1.4.0
+
+minimumReleaseAgeExclude:
+  - "@agentclientprotocol/sdk@2.9.1"
+
+overrides:
+  effect: "catalog:"
+  vite: "catalog:"
+  vite-plus: "catalog:"
+  # The gateway always hands the SDK the host's own `claude` binary (and its subscription login),
+  # so the SDK's bundled per-platform binaries are never used. Same trick as T3 Code.
+  "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-darwin-arm64": "-"
+  "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-darwin-x64": "-"
+  "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-linux-arm64": "-"
+  "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-linux-arm64-musl": "-"
+  "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-linux-x64": "-"
+  "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-linux-x64-musl": "-"
+  "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-win32-arm64": "-"
+  "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-win32-x64": "-"

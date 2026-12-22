@@ -1,0 +1,23 @@
+{
+  "name": "@open-bot/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./avatarArt": "./src/avatarArt.tsx",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --passWithNoTests"
+  },
+  "dependencies": {
+    "@open-bot/contracts": "workspace:*",
+    "effect": "catalog:",
+    "react": "catalog:",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:"
+  }
+}

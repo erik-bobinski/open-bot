@@ -1,0 +1,220 @@
+import { useGatewayStream } from "@open-bot/client/rpc/hooks";
+import { markSeen, userIsLooking } from "@open-bot/client/state/attention";
+import type { ThreadView } from "@open-bot/client/state/threadReducer";
+import {
+  applyThreadItem,
+  getThreadView,
+  HISTORY_TAIL,
+  loadOlder,
+  markUnsynchronized,
+} from "@open-bot/client/state/threads";
+import { useFocusEffect } from "@react-navigation/native";
+import { ArrowDown } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AppState, FlatList, Keyboard, Platform, Pressable, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Icon, Spinner } from "../../components/ui.tsx";
+import { useColors } from "../../theme.ts";
+import { Text } from "./Text.tsx";
+
+/**
+ * What a bot's chat and a group's share (web's ChatScroller): the live stream, the read state, and
+ * a transcript that sticks to the bottom with the composer under it.
+ */
+
+/** Keeps a chat's transcript coming, resuming from the last seq seen. Null: nothing to stream. */
+export function useChatStream(chatId: string | null): string | null {
+  return useGatewayStream({
+    open: (client) => {
+      if (chatId === null) return null;
+      markUnsynchronized(chatId);
+      // A fresh open replays only the recent part; scrolling up loads the rest (loadOlder).
+      const afterSeq = getThreadView(chatId).lastSeq;
+      return client["threads.subscribe"]({
+        threadId: chatId,
+        afterSeq,
+        ...(afterSeq === 0 ? { tail: HISTORY_TAIL } : {}),
+      });
+    },
+    onItem: (item) => {
+      if (chatId !== null) applyThreadItem(chatId, item);
+    },
+    deps: [chatId],
+    retryMs: 3000,
+  });
+}
+
+/** Reading the open conversation clears its unread dot (only while the app is in front). */
+export function useMarkSeen(chatId: string, lastSeq: number | undefined): void {
+  useFocusEffect(
+    useCallback(() => {
+      if (lastSeq === undefined) return;
+      const mark = () => {
+        if (userIsLooking()) markSeen(chatId, lastSeq);
+      };
+      mark();
+      const sub = AppState.addEventListener("change", mark);
+      return () => sub.remove();
+    }, [chatId, lastSeq]),
+  );
+}
+
+function useKeyboardShown(): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", () =>
+      setShown(true),
+    );
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () =>
+      setShown(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return shown;
+}
+
+/** A transcript row, or (null) the live status line at the very bottom. */
+interface ListRow<T> {
+  readonly key: string;
+  readonly row: T | null;
+  readonly index: number;
+}
+
+export function ChatScroller<T>({
+  chatId,
+  view,
+  rows,
+  rowKey,
+  renderRow,
+  status,
+  streamError,
+  empty,
+  composer,
+}: {
+  chatId: string;
+  view: ThreadView | undefined;
+  /** The transcript, oldest first. */
+  rows: ReadonlyArray<T>;
+  rowKey: (row: T) => string;
+  renderRow: (row: T, index: number) => ReactNode;
+  /** What's happening right now ("Thinking…"), if anything. */
+  status: ReactNode;
+  streamError: string | null;
+  /** Shown instead of a transcript that has nothing in it. */
+  empty: ReactNode;
+  /** `bottomInset`: the space below it, for the home indicator or the keyboard. */
+  composer: (bottomInset: number) => ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const colors = useColors();
+  const keyboard = useKeyboardShown();
+  // The live status line ("Thinking…") is the newest row, not a list header: it appears just as
+  // a sent message lands, and the list only auto-scrolls to show newly added rows. As a header it
+  // was pushed half under the composer while the list held the sent message in place.
+  const live = Boolean(status) || streamError !== null;
+  // Inverted list: newest first, so the chat opens (and stays) at the bottom.
+  const data = useMemo<ListRow<T>[]>(() => {
+    const all = rows.map((row, index): ListRow<T> => ({ key: rowKey(row), row, index }));
+    if (live) all.push({ key: "live", row: null, index: rows.length });
+    return all.reverse();
+    // rowKey is how to read a row, not data: callers pass it inline.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, rows]);
+
+  // ── stick to the bottom unless the user scrolled up ──
+  const list = useRef<FlatList<ListRow<T>>>(null);
+  const [showJump, setShowJump] = useState(false);
+  const jump = () => list.current?.scrollToOffset({ offset: 0, animated: true });
+
+  const loading = !view?.synchronized && rows.length === 0;
+
+  return (
+    <View className="min-h-0 flex-1">
+      <View className="relative min-h-0 flex-1">
+        {loading ? (
+          <View className="flex-1 items-center justify-center gap-3 px-4">
+            <Spinner />
+            {streamError ? <StreamError message={streamError} /> : null}
+          </View>
+        ) : empty ? (
+          empty
+        ) : (
+          <FlatList
+            ref={list}
+            inverted
+            data={data}
+            keyExtractor={(item) => item.key}
+            extraData={view}
+            renderItem={({ item }) =>
+              item.row === null ? (
+                <View className={rows.length ? "mt-3" : ""}>
+                  {status}
+                  {streamError ? <StreamError message={streamError} /> : null}
+                </View>
+              ) : (
+                <>{renderRow(item.row, item.index)}</>
+              )
+            }
+            ListHeaderComponent={<View className="pb-6" />}
+            // Inverted: the "end" is the top, the oldest message. Near it, fetch the page before.
+            onEndReached={() => void loadOlder(chatId)}
+            onEndReachedThreshold={1.5}
+            ListFooterComponent={
+              view?.loadingOlder ? (
+                <View className="items-center py-4">
+                  <Spinner />
+                </View>
+              ) : (
+                <View className="h-2" />
+              )
+            }
+            contentContainerClassName="px-4"
+            maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 48 }}
+            keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
+            initialNumToRender={20}
+            windowSize={15}
+            scrollEventThrottle={32}
+            onScroll={(e) => {
+              const scrolledUp = e.nativeEvent.contentOffset.y > 48;
+              if (scrolledUp !== showJump) setShowJump(scrolledUp);
+            }}
+          />
+        )}
+        {showJump && !loading && !empty ? (
+          <Animated.View
+            entering={FadeIn.duration(140)}
+            exiting={FadeOut.duration(120)}
+            pointerEvents="box-none"
+            className="absolute inset-x-0 bottom-3 items-center"
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Jump to latest"
+              hitSlop={8}
+              onPress={jump}
+              className="size-9 items-center justify-center rounded-full border border-line bg-elevated shadow-md active:bg-elevated-hover"
+            >
+              <Icon icon={ArrowDown} size={18} color={colors.ink60} />
+            </Pressable>
+          </Animated.View>
+        ) : null}
+      </View>
+      {composer(keyboard ? 8 : Math.max(insets.bottom, 12))}
+    </View>
+  );
+}
+
+function StreamError({ message }: { message: string }) {
+  return (
+    <Text className="mt-3 text-center text-[12px] text-red">
+      Live updates interrupted: {message}
+    </Text>
+  );
+}

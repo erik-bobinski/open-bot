@@ -1,0 +1,845 @@
+@import "tailwindcss";
+/* Geist and Geist Mono (SIL Open Font License): bundled, so nothing is fetched from elsewhere. */
+@import "@fontsource-variable/geist/wght.css";
+@import "@fontsource-variable/geist-mono/wght.css";
+
+/* ── tokens (light and dark) ─────────────────────────────────────────────────
+   Ink on fills: translucent ink over the pane, color only from the bots. */
+:root {
+  --panel: #ffffff;
+  --sidebar: #f3f4f6;
+  --board: #fbfbfd;
+  --card: #f2f3f6;
+  --elevated: #ffffff;
+  --elevated-hover: #f2f3f6;
+  --bubble-bot: #eef0f3;
+  --bubble-user: #1b1e24;
+  --bubble-user-fg: #fbfbfd;
+  --field: rgb(27 30 36 / 0.06);
+  --inset: #fbfbfd;
+  --ink-rgb: 27 30 36;
+  --ink: rgb(var(--ink-rgb));
+  --ink-60: rgb(var(--ink-rgb) / 0.68);
+  --ink-40: rgb(var(--ink-rgb) / 0.56);
+  --ink-30: rgb(var(--ink-rgb) / 0.3);
+  --ink-15: rgb(var(--ink-rgb) / 0.14);
+  --ink-10: rgb(var(--ink-rgb) / 0.1);
+  --hover: rgb(var(--ink-rgb) / 0.05);
+  --pressed: rgb(var(--ink-rgb) / 0.08);
+  --selected: rgb(var(--ink-rgb) / 0.08);
+  --track: rgb(var(--ink-rgb) / 0.12);
+  /* Hairlines: --line between rows, --line-strong around cards and fields. */
+  --line: rgb(var(--ink-rgb) / 0.08);
+  --line-strong: rgb(var(--ink-rgb) / 0.12);
+  /* Filled round buttons' glyphs. */
+  --icon: rgb(var(--ink-rgb) / 0.92);
+  --accent: #3d6fe8;
+  --accent-hover: #2f5fd6;
+  --primary: #1b1e24;
+  --primary-fg: #fbfbfd;
+  --primary-hover: #343944;
+  --blue: #4c82f7;
+  --link: #2b5fcc;
+  --purple: #6d4fd0;
+  --green: #1d7a4f;
+  --red: #c43240;
+  --orange: #98600b;
+  --green-soft: rgb(52 168 110 / 0.14);
+  --red-soft: rgb(229 72 85 / 0.1);
+  --running-bg: rgb(76 130 247 / 0.12);
+  --running-fg: #2b5fcc;
+  --code-fg: #c43240;
+  --overlay: rgb(0 0 0 / 0.5);
+  --computer-bar: #141414;
+  --shadow-pop:
+    0 10px 20px -3px rgb(0 0 0 / 0.12), 0 4px 6px -4px rgb(0 0 0 / 0.08),
+    0 0 0 1px rgb(27 30 36 / 0.08);
+  --shadow-modal:
+    0 20px 32px -5px rgb(0 0 0 / 0.16), 0 8px 12px -6px rgb(0 0 0 / 0.1),
+    0 0 0 1px rgb(27 30 36 / 0.08);
+  /* Things that float over the pane (the header pill, the composer). */
+  --shadow-inline:
+    inset 0 0 0 0.5px rgb(27 30 36 / 0.12), 0 4px 12px -1px rgb(27 30 36 / 0.08),
+    0 2px 4px -2px rgb(27 30 36 / 0.06);
+  --shadow-field:
+    0 2px 8px -1px rgb(27 30 36 / 0.08), 0 1px 2px rgb(27 30 36 / 0.06),
+    inset 0 0 0 1px rgb(27 30 36 / 0.1);
+  --focus: #4c82f7;
+  --switch-on: var(--accent);
+
+  /* Bot inks. */
+  --av-edge: rgb(27 30 36 / 0.08);
+  --av-ink: #141414;
+  --av-white: #ececec;
+  --av-orange: #f28c3a;
+  --av-purple: #9d72ff;
+  --av-blue: #4f8eff;
+  --av-green: #3db57f;
+  --av-red: #ef5b5b;
+  --av-pink: #f47db8;
+  --av-yellow: #f4c53e;
+  --av-teal: #2db9b0;
+  --av-sand: #d9c2a0;
+  --av-gray: #8b919c;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --panel: #15171b;
+    --sidebar: #101215;
+    --board: #15171b;
+    --card: #1e2126;
+    --elevated: #1e2126;
+    --elevated-hover: #2f333a;
+    --bubble-bot: #1e2126;
+    --bubble-user: #3b4049;
+    --bubble-user-fg: #eef0f4;
+    --field: rgb(238 240 244 / 0.08);
+    --inset: #15171b;
+    --ink-rgb: 238 240 244;
+    --ink: rgb(var(--ink-rgb));
+    --ink-60: rgb(var(--ink-rgb) / 0.68);
+    --ink-40: rgb(var(--ink-rgb) / 0.54);
+    --ink-30: rgb(var(--ink-rgb) / 0.3);
+    --ink-15: rgb(var(--ink-rgb) / 0.14);
+    --ink-10: rgb(var(--ink-rgb) / 0.1);
+    --hover: rgb(var(--ink-rgb) / 0.08);
+    --pressed: rgb(var(--ink-rgb) / 0.12);
+    --selected: rgb(var(--ink-rgb) / 0.08);
+    --track: rgb(var(--ink-rgb) / 0.16);
+    --line: rgb(var(--ink-rgb) / 0.06);
+    --line-strong: rgb(var(--ink-rgb) / 0.12);
+    --icon: rgb(var(--ink-rgb) / 0.92);
+    --accent: #3f6fe0;
+    --accent-hover: #5685f2;
+    --primary: #eef0f4;
+    --primary-fg: #15171b;
+    --primary-hover: #d5d8de;
+    --blue: #4c82f7;
+    --link: #8ab0ff;
+    --purple: #b7a1ff;
+    --green: #55c58f;
+    --red: #f7757c;
+    --orange: #e9ab4f;
+    --green-soft: rgb(52 168 110 / 0.14);
+    --red-soft: rgb(229 72 85 / 0.14);
+    --running-bg: rgb(76 130 247 / 0.16);
+    --running-fg: #8ab0ff;
+    --code-fg: #f0987a;
+    --overlay: rgb(0 0 0 / 0.7);
+    --computer-bar: #101215;
+    --shadow-pop:
+      0 10px 20px -3px rgb(0 0 0 / 0.48), 0 4px 6px -4px rgb(0 0 0 / 0.32),
+      0 0 0 1px rgb(238 240 244 / 0.12);
+    --shadow-modal:
+      0 20px 32px -5px rgb(0 0 0 / 0.56), 0 8px 12px -6px rgb(0 0 0 / 0.36),
+      0 0 0 1px rgb(238 240 244 / 0.12);
+    --shadow-inline:
+      inset 0 0 0 0.5px rgb(238 240 244 / 0.12), 0 4px 12px -1px rgb(0 0 0 / 0.36),
+      0 2px 4px -2px rgb(0 0 0 / 0.24);
+    --shadow-field: 0 2px 8px -1px rgb(0 0 0 / 0.24), 0 1px 2px rgb(0 0 0 / 0.24);
+    --focus: #4c82f7;
+    --switch-on: var(--accent);
+
+    --av-edge: transparent;
+    --av-ink: #141414;
+    --av-white: #ececec;
+    --av-orange: #f28c3a;
+    --av-purple: #9d72ff;
+    --av-blue: #4f8eff;
+    --av-green: #3db57f;
+    --av-red: #ef5b5b;
+    --av-pink: #f47db8;
+    --av-yellow: #f4c53e;
+    --av-teal: #2db9b0;
+    --av-sand: #d9c2a0;
+    --av-gray: #8b919c;
+
+    color-scheme: dark;
+  }
+}
+
+/* .theme-dark: a popover that stays dark over an always-dark surface (the computer view). */
+:root[data-theme="dark"],
+.theme-dark {
+  --panel: #15171b;
+  --sidebar: #101215;
+  --board: #15171b;
+  --card: #1e2126;
+  --elevated: #1e2126;
+  --elevated-hover: #2f333a;
+  --bubble-bot: #1e2126;
+  --bubble-user: #3b4049;
+  --bubble-user-fg: #eef0f4;
+  --field: rgb(238 240 244 / 0.08);
+  --inset: #15171b;
+  --ink-rgb: 238 240 244;
+  --ink: rgb(var(--ink-rgb));
+  --ink-60: rgb(var(--ink-rgb) / 0.68);
+  --ink-40: rgb(var(--ink-rgb) / 0.54);
+  --ink-30: rgb(var(--ink-rgb) / 0.3);
+  --ink-15: rgb(var(--ink-rgb) / 0.14);
+  --ink-10: rgb(var(--ink-rgb) / 0.1);
+  --hover: rgb(var(--ink-rgb) / 0.08);
+  --pressed: rgb(var(--ink-rgb) / 0.12);
+  --selected: rgb(var(--ink-rgb) / 0.08);
+  --track: rgb(var(--ink-rgb) / 0.16);
+  --line: rgb(var(--ink-rgb) / 0.06);
+  --line-strong: rgb(var(--ink-rgb) / 0.12);
+  --icon: rgb(var(--ink-rgb) / 0.92);
+  --accent: #3f6fe0;
+  --accent-hover: #5685f2;
+  --primary: #eef0f4;
+  --primary-fg: #15171b;
+  --primary-hover: #d5d8de;
+  --blue: #4c82f7;
+  --link: #8ab0ff;
+  --purple: #b7a1ff;
+  --green: #55c58f;
+  --red: #f7757c;
+  --orange: #e9ab4f;
+  --green-soft: rgb(52 168 110 / 0.14);
+  --red-soft: rgb(229 72 85 / 0.14);
+  --running-bg: rgb(76 130 247 / 0.16);
+  --running-fg: #8ab0ff;
+  --code-fg: #f0987a;
+  --overlay: rgb(0 0 0 / 0.7);
+  --computer-bar: #101215;
+  --shadow-pop:
+    0 10px 20px -3px rgb(0 0 0 / 0.48), 0 4px 6px -4px rgb(0 0 0 / 0.32),
+    0 0 0 1px rgb(238 240 244 / 0.12);
+  --shadow-modal:
+    0 20px 32px -5px rgb(0 0 0 / 0.56), 0 8px 12px -6px rgb(0 0 0 / 0.36),
+    0 0 0 1px rgb(238 240 244 / 0.12);
+  --shadow-inline:
+    inset 0 0 0 0.5px rgb(238 240 244 / 0.12), 0 4px 12px -1px rgb(0 0 0 / 0.36),
+    0 2px 4px -2px rgb(0 0 0 / 0.24);
+  --shadow-field: 0 2px 8px -1px rgb(0 0 0 / 0.24), 0 1px 2px rgb(0 0 0 / 0.24);
+  --focus: #4c82f7;
+  --switch-on: var(--accent);
+
+  --av-edge: transparent;
+  --av-ink: #141414;
+  --av-white: #ececec;
+  --av-orange: #f28c3a;
+  --av-purple: #9d72ff;
+  --av-blue: #4f8eff;
+  --av-green: #3db57f;
+  --av-red: #ef5b5b;
+  --av-pink: #f47db8;
+  --av-yellow: #f4c53e;
+  --av-teal: #2db9b0;
+  --av-sand: #d9c2a0;
+  --av-gray: #8b919c;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-panel: var(--panel);
+  --color-sidebar: var(--sidebar);
+  --color-board: var(--board);
+  --color-card: var(--card);
+  --color-elevated: var(--elevated);
+  --color-elevated-hover: var(--elevated-hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-icon: var(--icon);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-bubble-bot: var(--bubble-bot);
+  --color-bubble-user: var(--bubble-user);
+  --color-bubble-user-fg: var(--bubble-user-fg);
+  --color-field: var(--field);
+  --color-inset: var(--inset);
+  --color-ink: var(--ink);
+  --color-ink-60: var(--ink-60);
+  --color-ink-40: var(--ink-40);
+  --color-ink-30: var(--ink-30);
+  --color-ink-15: var(--ink-15);
+  --color-ink-10: var(--ink-10);
+  --color-hover: var(--hover);
+  --color-pressed: var(--pressed);
+  --color-selected: var(--selected);
+  --color-track: var(--track);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-hover: var(--primary-hover);
+  --color-blue: var(--blue);
+  --color-link: var(--link);
+  --color-purple: var(--purple);
+  --color-green: var(--green);
+  --color-red: var(--red);
+  --color-orange: var(--orange);
+  --color-green-soft: var(--green-soft);
+  --color-red-soft: var(--red-soft);
+  --color-running-bg: var(--running-bg);
+  --color-running-fg: var(--running-fg);
+  --color-overlay: var(--overlay);
+  --color-computer-bar: var(--computer-bar);
+  --font-sans:
+    "Geist Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI",
+    Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    "Geist Mono Variable", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
+  --shadow-pop: var(--shadow-pop);
+  --shadow-modal: var(--shadow-modal);
+  --shadow-inline: var(--shadow-inline);
+  --shadow-field: var(--shadow-field);
+  --ease-spring: cubic-bezier(0.1, 1.25, 0, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-entrance: cubic-bezier(0.2, 0.8, 0, 1);
+  --ease-sharp: cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+/* Base rules live in the base layer so Tailwind utilities can override them. */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--panel);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-15) transparent;
+  }
+
+  ::selection {
+    background: rgb(21 125 250 / 0.22);
+  }
+
+  /* Everything clickable shows the pointer (disabled controls don't). */
+  button,
+  a[href],
+  select,
+  summary,
+  label:has(> input[type="checkbox"], > input[type="radio"]),
+  [role="button"],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="option"],
+  [role="tab"],
+  [role="radio"],
+  [role="switch"],
+  [role="separator"][aria-orientation] {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :is(button, select, [role="button"], [role="menuitem"], [role="option"], [role="radio"]):is(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+    cursor: not-allowed;
+  }
+  /* Resize handles keep their resize cursor. */
+  [role="separator"][aria-orientation="vertical"] {
+    cursor: col-resize;
+  }
+
+  /* Keyboard focus only: a visible 2px ring; pointer focus stays quiet. */
+  :focus {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .focus-inset:focus-visible {
+    outline-offset: -2px;
+  }
+  .focus-ring-within:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Desktop quick chat bar: a transparent window, only the bar is painted. */
+:root[data-quick="1"],
+:root[data-quick="1"] body {
+  background: transparent;
+}
+
+/* Electron (macOS hiddenInset): header rows and a full-width top strip drag the window. */
+.app-drag {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+/* Drag regions are subtracted by no-drag elements wherever they sit, so every interactive
+   element opts out globally — otherwise a click on it moves the window instead. */
+button,
+a,
+input,
+select,
+textarea,
+label,
+summary,
+[role="button"],
+[role="tab"],
+[role="menuitem"],
+[role="option"],
+[role="combobox"],
+[role="radio"],
+[role="switch"],
+[role="separator"],
+[contenteditable="true"],
+.app-no-drag {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.hairline-b {
+  box-shadow: inset 0 -0.5px 0 var(--ink-10);
+}
+.hairline-t {
+  box-shadow: inset 0 0.5px 0 var(--ink-10);
+}
+.hairline-r {
+  box-shadow: inset -0.5px 0 0 var(--ink-10);
+}
+.hairline-l {
+  box-shadow: inset 0.5px 0 0 var(--ink-10);
+}
+.hairline {
+  box-shadow: inset 0 0 0 0.5px var(--ink-10);
+}
+
+/* ── bot avatars: carved silhouettes on a still tile ─────────────────────── */
+.blob {
+  overflow: visible;
+}
+.blob .blob-body {
+  transform-box: view-box;
+  transform-origin: 50% 100%;
+  transition: transform 320ms var(--ease-spring);
+}
+.blob .blob-eyes {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition: transform 320ms var(--ease-spring);
+}
+.blob .blob-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.blob[data-state="idle"] .blob-eye {
+  animation: blob-blink 6.5s infinite;
+  animation-delay: var(--blink-delay, 0s);
+}
+/* Working (and thinking): the figure bobs and its eyes scan — visible at a glance in the roster. */
+.blob:is([data-state="working"], [data-state="thinking"]) .blob-body {
+  animation: blob-bob 0.95s ease-in-out infinite;
+}
+.blob:is([data-state="working"], [data-state="thinking"]) .blob-eyes {
+  animation: blob-scan 2.4s ease-in-out infinite;
+}
+.blob[data-state="waiting"] .blob-body {
+  animation: blob-sway 2.8s ease-in-out infinite;
+}
+.blob[data-state="waiting"] .blob-eyes {
+  transform: translate(-1px, -2.5px);
+}
+.blob[data-state="waiting"] .blob-eye {
+  animation: blob-blink 3.2s infinite;
+}
+.blob[data-state="error"] .blob-body {
+  transform: translateY(2px) rotate(-4deg);
+}
+.blob[data-state="error"] .blob-eye {
+  transform: scaleY(0.35);
+}
+/* Hover the avatar (or anything that hosts one, like a roster row): it perks up and hops. */
+:is(.blob, .avatar-host):hover
+  .blob:not([data-state="working"]):not([data-state="thinking"]):not([data-state="still"])
+  .blob-body {
+  animation: blob-hop 0.7s var(--ease-spring) infinite;
+}
+:is(.blob, .avatar-host):hover .blob:not([data-state="still"]) .blob-eyes {
+  animation: blob-glance 1.4s ease-in-out infinite;
+}
+.blob:hover .blob-body {
+  animation: blob-hop 0.7s var(--ease-spring) infinite;
+}
+
+@keyframes blob-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  96.5% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes blob-bob {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  45% {
+    transform: translateY(-4px) scale(0.97, 1.03);
+  }
+  85% {
+    transform: translateY(0) scale(1.04, 0.96);
+  }
+}
+@keyframes blob-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  30% {
+    transform: translateY(-5px) scale(0.96, 1.05);
+  }
+  60% {
+    transform: translateY(0) scale(1.05, 0.95);
+  }
+}
+@keyframes blob-glance {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  30% {
+    transform: translate(-2px, -1px);
+  }
+  65% {
+    transform: translate(2px, -1px);
+  }
+}
+@keyframes blob-scan {
+  0%,
+  100% {
+    transform: translateX(-2.5px);
+  }
+  50% {
+    transform: translateX(2.5px);
+  }
+}
+@keyframes blob-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04, 0.97);
+  }
+}
+@keyframes blob-sway {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-2px);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes slide-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes slide-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes stash-pulse {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+    color: var(--ink);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-stash-pulse {
+  display: inline-block;
+  animation: stash-pulse 420ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+@keyframes status-in {
+  from {
+    opacity: 0;
+  }
+}
+.animate-fade-in {
+  animation: fade-in 140ms ease-out;
+}
+.animate-pop-in {
+  animation: pop-in 140ms ease-out;
+}
+.animate-rise-in {
+  animation: rise-in 180ms ease-out;
+}
+.animate-sheet-up {
+  animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.animate-slide-left {
+  animation: slide-left 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.animate-slide-right {
+  animation: slide-right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Generic working phrases wait ~1s before showing. */
+.animate-status-delayed {
+  animation: status-in 200ms ease-out 1s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* Poses stay; only the motion goes. */
+  .blob .blob-body,
+  .blob .blob-eyes,
+  .blob .blob-eye {
+    animation: none !important;
+  }
+}
+
+/* ── markdown (inside bubbles) ────────────────────────────────────────────── */
+.md {
+  overflow-wrap: anywhere;
+}
+.md > :first-child {
+  margin-top: 0;
+}
+.md > :last-child {
+  margin-bottom: 0;
+}
+.md p,
+.md ul,
+.md ol,
+.md pre,
+.md blockquote,
+.md table {
+  margin: 8px 0;
+}
+.md ul {
+  list-style: disc;
+  padding-left: 1.25em;
+}
+.md ol {
+  list-style: decimal;
+  padding-left: 1.35em;
+}
+.md li + li {
+  margin-top: 2px;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  font-weight: 600;
+  margin: 12px 0 4px;
+  line-height: 1.35;
+}
+.md h1 {
+  font-size: 1.2em;
+}
+.md h2 {
+  font-size: 1.1em;
+}
+.md h3,
+.md h4 {
+  font-size: 1em;
+}
+.md strong {
+  font-weight: 600;
+}
+.md a {
+  color: var(--link);
+  text-decoration: none;
+}
+.md a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.md code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  color: var(--code-fg);
+  background: var(--inset);
+  box-shadow: inset 0 0 0 0.5px var(--ink-10);
+  border-radius: 5px;
+  padding: 0.1em 0.35em;
+}
+.md pre {
+  background: var(--inset);
+  box-shadow: inset 0 0 0 0.5px var(--ink-10);
+  border-radius: 10px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.md pre code {
+  color: var(--ink);
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre;
+}
+.md blockquote {
+  box-shadow: inset 2px 0 0 var(--ink-15);
+  padding-left: 0.8em;
+  color: var(--ink-60);
+}
+.md table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  max-width: 100%;
+  font-size: 13px;
+}
+.md th,
+.md td {
+  border: 0.5px solid var(--ink-15);
+  padding: 4px 8px;
+  text-align: left;
+}
+.md th {
+  font-weight: 600;
+}
+.md hr {
+  border: 0;
+  border-top: 0.5px solid var(--ink-15);
+  margin: 12px 0;
+}
+.md input[type="checkbox"] {
+  margin-right: 0.4em;
+}
+
+/* ── xterm ────────────────────────────────────────────────────────────────── */
+.term-host .xterm {
+  height: 100%;
+  padding: 8px 0 0 10px;
+}
+.term-host .xterm-viewport {
+  background-color: transparent !important;
+}
+
+/* Typing in the composer is the default state, so a mouse/caret focus just firms up the border.
+   Keyboard focus on the pill's buttons still gets the standard blue ring. */
+.composer-shell:focus-within {
+  box-shadow:
+    var(--shadow-field),
+    inset 0 0 0 1px var(--ink-15);
+}
+.composer-shell:has(button:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.composer-shell textarea:focus-visible {
+  outline: none;
+}
+
+.md p {
+  white-space: pre-line;
+}
+
+.md :not(pre) > code {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.md div > pre:last-child {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.composer-shell textarea:placeholder-shown {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A cited reply, jumped to from a citation: a brief highlight. */
+@keyframes cite-flash {
+  0%,
+  60% {
+    box-shadow: 0 0 0 2px var(--blue);
+  }
+  100% {
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+.cite-flash {
+  animation: cite-flash 1.6s ease-out;
+}
+
+/* @mentions in group chats (features/chat/Mention.tsx): the bot's avatar and name, in its color. */
+.mention {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 3px;
+  border-radius: 6px;
+  font-weight: 500;
+  color: var(--mention);
+  vertical-align: bottom;
+  cursor: pointer;
+}
+.mention:hover {
+  background: var(--hover);
+}
+.bg-bubble-user .mention {
+  color: var(--mention-dark);
+}
+
+/* The icon rail's list fades out over the buttons below it. */
+.rail-fade {
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  padding-bottom: 28px;
+}

@@ -1,0 +1,11 @@
+{
+  "extends": ["expo/tsconfig.base.json", "../../tsconfig.base.json"],
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "lib": ["ESNext", "DOM"],
+    "types": ["react-native"]
+  },
+  "include": ["index.ts", "src", "uniwind-types.d.ts"]
+}

@@ -1,0 +1,131 @@
+# Builds the desktop app for macOS (Apple Silicon) when asked to, and attaches it to a GitHub
+# release: a Mac app has to be packaged on a Mac. The gateway host mirrors the newest release into
+# <dataDir>/downloads/desktop/mac (apps/gateway/scripts/sync-desktop.mjs). The builds are ad hoc
+# signed, so the Mac app offers a download link instead of updating itself (apps/desktop/src/main.ts,
+# "updates"). Windows builds need no CI: the gateway host makes them (desktop-builds.mjs). Tick
+# "windows" to put one in the release too, for people without a gateway.
+#
+#   gh workflow run desktop.yml
+name: Desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: Build the Windows installer too
+        type: boolean
+        default: false
+
+concurrency:
+  group: desktop
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.draft.outputs.version }}
+      tag: ${{ steps.draft.outputs.tag }}
+      draft_tag: ${{ steps.draft.outputs.draft_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version's patch is the commit count
+      - name: Prepare the draft release
+        id: draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Same version calculation as apps/gateway/src/version.ts.
+          base=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
+          version="$base.$(git rev-list --count HEAD)"
+          tag="desktop-v$version"
+          # The gateway selects desktop-v* releases for updates.
+          draft_tag="draft-$tag"
+          releases=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100")
+
+          if jq -e --arg tag "$tag" 'any(.[][]; .tag_name == $tag and (.draft | not))' <<< "$releases" > /dev/null; then
+            echo "$tag is already published."
+            exit 0
+          fi
+          draft=$(jq -c --arg tag "$draft_tag" 'first(.[][] | select(.tag_name == $tag)) // {}' <<< "$releases")
+          if [[ "$draft" == '{}' ]]; then
+            gh release create "$draft_tag" --draft --target "$GITHUB_SHA" --latest=false \
+              --title "Desktop $version" --notes "Desktop builds of ${GITHUB_SHA::7}."
+          elif ! jq -e --arg sha "$GITHUB_SHA" '.draft and .target_commitish == $sha' <<< "$draft" > /dev/null; then
+            echo "$draft_tag is not a draft for this commit." >&2
+            exit 1
+          fi
+
+          printf 'version=%s\ntag=%s\ndraft_tag=%s\n' "$version" "$tag" "$draft_tag" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.tag != ''
+    strategy:
+      matrix:
+        include: >-
+          ${{ fromJSON(inputs.windows
+            && '[{"os":"macos-latest","args":"--mac dmg zip --arm64"},{"os":"windows-latest","args":"--win nsis --x64"}]'
+            || '[{"os":"macos-latest","args":"--mac dmg zip --arm64"}]') }}
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the UI and the Electron shell
+        run: |
+          pnpm --filter @open-bot/web build
+          pnpm --filter @open-bot/desktop exec vp pack
+      - name: Package
+        working-directory: apps/desktop
+        shell: bash
+        run: pnpm exec electron-builder ${{ matrix.args }} --publish never "-c.extraMetadata.version=$VERSION"
+      - name: Verify the app in the macOS disk image
+        if: runner.os == 'macOS'
+        working-directory: apps/desktop
+        shell: bash
+        run: |
+          dmg="release/Open-Bot-$VERSION-arm64.dmg"
+          hdiutil verify "$dmg"
+          mount_dir=$(mktemp -d)
+          trap 'rmdir "$mount_dir"' EXIT
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$dmg"
+          trap 'hdiutil detach "$mount_dir" && rmdir "$mount_dir"' EXIT
+          codesign --verify --deep --strict --verbose=2 "$mount_dir/Open Bot.app"
+      - name: Upload installers to the draft release
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_TAG: ${{ needs.prepare.outputs.draft_tag }}
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            installer="release/Open-Bot-Setup-$VERSION.exe"
+            assets=("$installer" "$installer.blockmap" release/latest.yml)
+          else
+            installer="release/Open-Bot-$VERSION-arm64"
+            assets=("$installer.dmg" "$installer.zip" release/latest-mac.yml)
+          fi
+          gh release upload "$DRAFT_TAG" --clobber "${assets[@]}"
+
+  release:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_TAG: ${{ needs.prepare.outputs.draft_tag }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release edit "$DRAFT_TAG" --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --draft=false --latest=false

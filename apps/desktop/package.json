@@ -1,0 +1,77 @@
+{
+  "name": "@open-bot/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open Bot desktop client",
+  "type": "module",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack && electron . --dev",
+    "start": "electron .",
+    "dist": "vp pack && electron-builder",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0",
+    "electron-updater": "^6.8.11",
+    "vite-plus": "catalog:"
+  },
+  "build": {
+    "appId": "dev.openbot.desktop",
+    "productName": "Open Bot",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist-electron/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../web/dist",
+        "to": "web"
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Development",
+      "icon": "build/icon.png"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "identity": "-",
+      "hardenedRuntime": false,
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.png",
+      "artifactName": "Open-Bot-${version}-${arch}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://gateway.invalid/downloads/desktop/win"
+      }
+    ],
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Open-Bot-Setup-${version}.${ext}"
+    }
+  },
+  "productName": "Open Bot"
+}
