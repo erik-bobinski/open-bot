@@ -3,7 +3,7 @@ import * as NodePath from "node:path";
 
 import type { LaunchApp } from "@open-bot/contracts";
 
-import { dockApp } from "../launchApps.ts";
+import { dockApp, START_MAXIMIZED } from "../launchApps.ts";
 
 /**
  * What a bot's desktop looks like: a soft grey wallpaper, a dark dock along the
@@ -74,7 +74,7 @@ export function writeCompositorFiles(
     <default />
   </mouse>
   <windowRules>
-    <!-- Browsers open full size: easier to read in a screenshot. -->
+    <!-- Browsers open full size: easier to read in a screenshot. Chromium does so itself (START_MAXIMIZED). -->
     <windowRule identifier="chromium*" type="normal"><action name="Maximize" /></windowRule>
     <windowRule identifier="google-chrome*" type="normal"><action name="Maximize" /></windowRule>
     <windowRule identifier="brave*" type="normal"><action name="Maximize" /></windowRule>
@@ -164,6 +164,7 @@ export function writeHomeFiles(home: string) {
     }
   })();
   if (!NodeFS.existsSync(wallpaper)) write(wallpaper, WALLPAPER);
+  chromiumFlags(NodePath.join(config, "chromium-flags.conf"));
   if (version >= LOOK_VERSION && pointsHere) return;
 
   {
@@ -297,12 +298,6 @@ gtk-application-prefer-dark-theme=1
 `;
   write(NodePath.join(config, "gtk-3.0/settings.ini"), gtk);
   write(NodePath.join(config, "gtk-4.0/settings.ini"), gtk);
-  // Every Chromium start, from the dock, a terminal or a link, skips the first-run screens. The
-  // session has no keyring, so passwords are stored by Chromium itself.
-  write(
-    NodePath.join(config, "chromium-flags.conf"),
-    "--ozone-platform=wayland\n--no-first-run\n--no-default-browser-check\n--password-store=basic\n--hide-crash-restore-bubble\n",
-  );
   // GNOME-style settings (the session reads them from this file, GSETTINGS_BACKEND=keyfile):
   // the dark preference that Chromium and websites follow, through the portal.
   write(
@@ -367,6 +362,30 @@ button-layout='icon:minimize,maximize,close'
 const writeIfMissing = (path: string, content: string) => {
   if (!NodeFS.existsSync(path)) write(path, content);
 };
+
+/**
+ * For every Chromium start, from the dock, a terminal, a link or a bot: fill the screen and skip the
+ * first-run screens. The session has no keyring, so passwords are stored by Chromium itself. Desktops
+ * from before a flag was here get it too; other lines in the file stay.
+ */
+function chromiumFlags(path: string) {
+  let lines: string[] = [];
+  try {
+    lines = NodeFS.readFileSync(path, "utf8").split("\n").filter(Boolean);
+  } catch {
+    // a new desktop
+  }
+  const missing = CHROMIUM_FLAGS.filter((flag) => !lines.includes(flag));
+  if (missing.length) write(path, `${[...lines, ...missing].join("\n")}\n`);
+}
+const CHROMIUM_FLAGS = [
+  "--ozone-platform=wayland",
+  "--no-first-run",
+  "--no-default-browser-check",
+  "--password-store=basic",
+  "--hide-crash-restore-bubble",
+  START_MAXIMIZED,
+];
 
 /**
  * Chromium draws its own title bar unless told otherwise, and on this desktop it came out pale

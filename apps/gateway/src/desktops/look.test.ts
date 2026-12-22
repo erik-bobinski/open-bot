@@ -4,6 +4,7 @@ import * as NodePath from "node:path";
 
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
+import { launchCommand } from "../launchApps.ts";
 import { writeCompositorFiles, writeHomeFiles } from "./look.ts";
 
 const dirs: string[] = [];
@@ -51,6 +52,20 @@ describe("bot desktop look", () => {
     NodeFS.writeFileSync(panelPath, "<channel name='xfce4-panel'>changed</channel>");
     writeHomeFiles(home);
     expect(read(panelPath)).toContain("changed");
+  });
+
+  it("has the browser open maximized, on desktops from before that too", () => {
+    const home = tmp();
+    writeHomeFiles(home);
+    const flags = NodePath.join(home, ".config/chromium-flags.conf");
+    expect(read(flags).split("\n")).toContain("--start-maximized");
+    NodeFS.writeFileSync(flags, "--no-first-run\n--my-own-flag\n");
+    writeHomeFiles(home);
+    const lines = read(flags).trim().split("\n");
+    expect(lines).toContain("--my-own-flag");
+    expect(lines).toContain("--start-maximized");
+    expect(new Set(lines).size).toBe(lines.length);
+    expect(launchCommand("browser") ?? "").not.toContain("--start-maximized");
   });
 
   it("points a copied desktop at its own wallpaper", () => {

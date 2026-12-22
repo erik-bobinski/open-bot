@@ -213,6 +213,19 @@ async function typingChecks(app) {
     }
     await page.screenshot(path.join(out, "computer.png"));
     expect(opened, "the address typed into the bot's browser didn't open (see computer.png)");
+    // A maximized browser's title bar is dark right to the end; the wallpaper behind it is light.
+    const screen = await page.run(() =>
+      document.querySelector("[data-screen]").getBoundingClientRect().toJSON(),
+    );
+    const bar = [0.82, 0.86, 0.9, 0.94].map((part) => [
+      screen.left + screen.width * part,
+      screen.top + 5,
+    ]);
+    const seen = await page.pixels(bar);
+    expect(
+      seen.every(([r]) => r < 90),
+      `the browser's title bar stops short: toward its right end it's ${seen.map((c) => `rgb(${c})`).join(", ")} (see computer.png)`,
+    );
     const text = `user.name+tag@example.com ${PRINTING_KEYS.map(([, , a, b]) => a + b).join("")}`;
     await type(text);
     await page.key("KeyE", "é", 0); // what a keyboard with accents gives
