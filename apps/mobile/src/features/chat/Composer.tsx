@@ -475,7 +475,9 @@ export function Composer({
               multiline
               // react-native-web only: one row tall until there's more (native grows by itself).
               {...(Platform.OS === "web" ? { rows: 1 } : {})}
-              editable={!busy}
+              // iOS closes the keyboard when its field stops being editable, so sending would close it
+              // every time: there the field stays editable, and what's typed meanwhile is ignored.
+              editable={Platform.OS !== "web" || !busy}
               onChangeText={(value) => {
                 if (!stashing && !useSending.getState().has(threadId)) setDraft(threadId, value);
               }}
