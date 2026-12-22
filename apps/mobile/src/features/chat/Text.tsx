@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   Platform,
+  Pressable,
   Text as RNText,
   TextInput,
   type StyleProp,
@@ -42,6 +43,9 @@ export function Text({ className = "", ...props }: TextProps & { className?: str
  *
  * `rich`: the text has things to tap or pictures in it, which that text view can't. It's a plain
  * selectable Text then; copying a part goes through the message's Quote a part.
+ *
+ * `onHold`: what holding `rich` text does on iOS instead of its Copy, which takes the lot and
+ * leaves a stray character for every picture.
  */
 export function SelectableText({
   className = "",
@@ -49,12 +53,14 @@ export function SelectableText({
   children,
   accessibilityRole,
   rich = false,
+  onHold,
 }: {
   className?: string;
   style?: StyleProp<TextStyle>;
   children: ReactNode;
   accessibilityRole?: "header";
   rich?: boolean;
+  onHold?: (() => void) | undefined;
 }) {
   const classes = cx(
     !SIZE.test(className) && "text-[15px]",
@@ -62,10 +68,22 @@ export function SelectableText({
     className,
   );
   if (rich || Platform.OS !== "ios") {
-    return (
-      <RNText selectable className={classes} style={style} accessibilityRole={accessibilityRole}>
+    const text = (
+      <RNText
+        selectable={!onHold}
+        className={classes}
+        style={style}
+        accessibilityRole={accessibilityRole}
+      >
         {children}
       </RNText>
+    );
+    if (!onHold) return text;
+    // Around the text: on it, VoiceOver calls every word of it a link.
+    return (
+      <Pressable accessible={false} onLongPress={onHold}>
+        {text}
+      </Pressable>
     );
   }
   return (

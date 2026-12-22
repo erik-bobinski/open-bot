@@ -25,7 +25,7 @@ import { cx, Icon, MenuSheet, Sheet } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
 import { Text } from "./Text.tsx";
 
-const tick = () => void Haptics.selectionAsync().catch(() => {});
+export const tick = () => void Haptics.selectionAsync().catch(() => {});
 
 /** The emojis on a message, on its lower edge (web's Reactions.tsx). Yours goes with a tap. */
 export function ReactionChips({
@@ -77,13 +77,16 @@ export function MessageActions({
   threadId,
   itemId,
   text,
+  open,
+  setOpen,
 }: {
   threadId: string;
   itemId: string;
   text: string;
+  open: boolean;
+  setOpen: (open: boolean) => void;
 }) {
   const colors = useColors();
-  const [open, setOpen] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const mine = useThreadViews((s) => s[threadId]?.reactions[itemId]?.user);
   const parts = open || quoting ? messageParts(text) : [];

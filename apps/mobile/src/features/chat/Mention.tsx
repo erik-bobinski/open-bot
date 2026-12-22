@@ -22,12 +22,15 @@ export function Mention({
   text,
   onBubble = false,
   avatar = false,
+  onHold,
 }: {
   id: string | null;
   text: string;
   /** In your own bubble, which is dark in both themes. */
   onBubble?: boolean;
   avatar?: boolean;
+  /** Holding it does what holding the text around it does. */
+  onHold?: (() => void) | undefined;
 }) {
   const bot = useActivity((s) => (id ? s.bots[id] : undefined));
   const nameColor = useNameColor();
@@ -41,6 +44,7 @@ export function Mention({
       accessibilityRole="link"
       accessibilityLabel={bot.name}
       suppressHighlighting
+      onLongPress={onHold}
       onPress={() => void openBot(bot.id).catch((e: unknown) => toast(errorText(e)))}
     >
       {avatar ? (

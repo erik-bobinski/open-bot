@@ -50,6 +50,7 @@ interface Ctx {
   readonly bots: ReadonlyArray<Mentionable> | undefined;
   /** It names one: its text has pictures and things to tap (SelectableText's `rich`). */
   readonly rich: boolean;
+  readonly onHold: (() => void) | undefined;
   readonly key: string;
 }
 
@@ -62,11 +63,14 @@ export const Markdown = memo(function Markdown({
   text,
   tone = "body",
   bots,
+  onHold,
 }: {
   text: string;
   tone?: keyof typeof tones;
   /** The bots it can name, each a link to that bot's chat (useOtherBots). */
   bots?: ReadonlyArray<Mentionable> | undefined;
+  /** Holding text that names a bot, on iOS (SelectableText's `onHold`). */
+  onHold?: () => void;
 }) {
   const tree = useMemo(() => processor.parse(text) as Root, [text]);
   const defs = useMemo(() => {
@@ -76,7 +80,14 @@ export const Markdown = memo(function Markdown({
     return map;
   }, [tree]);
   const rich = useMemo(() => bots !== undefined && namesBot(tree, bots), [tree, bots]);
-  const ctx: Ctx = { ...tones[tone], defs, bots, rich, key: "md" };
+  const ctx: Ctx = {
+    ...tones[tone],
+    defs,
+    bots,
+    rich,
+    onHold: rich && Platform.OS === "ios" ? onHold : undefined,
+    key: "md",
+  };
   return <View className="min-w-0">{segments(tree.children, ctx)}</View>;
 });
 
@@ -118,7 +129,7 @@ function segments(nodes: ReadonlyArray<RootContent>, ctx: Ctx): ReactNode[] {
   const flush = () => {
     if (!runs.length) return;
     push(
-      <SelectableText className={base(ctx)} rich={ctx.rich}>
+      <SelectableText className={base(ctx)} rich={ctx.rich} onHold={ctx.onHold}>
         {runs}
       </SelectableText>,
     );
@@ -310,6 +321,7 @@ function TableView({ table, ctx }: { table: Table; ctx: Ctx }) {
                     )}
                     style={{ textAlign: align(c) }}
                     rich={ctx.rich}
+                    onHold={ctx.onHold}
                   >
                     {cell ? inlines(cell.children, ctx) : null}
                   </SelectableText>
@@ -334,12 +346,18 @@ const open = (url: string) => {
  * so a named link shows its address after it ("docs (https://…)"), which the text view detects
  * and opens; a bare address is detected as it is.
  */
-function link(url: string, label: ReactNode, text: string, key: number, rich: boolean): ReactNode {
+function link(url: string, label: ReactNode, text: string, key: number, ctx: Ctx): ReactNode {
   const named = text.replace(/^mailto:/, "") !== url.replace(/^mailto:/, "");
   return (
-    <Span key={key} className="text-link" accessibilityRole="link" onPress={() => open(url)}>
+    <Span
+      key={key}
+      className="text-link"
+      accessibilityRole="link"
+      onPress={() => open(url)}
+      onLongPress={ctx.onHold}
+    >
       {label}
-      {Platform.OS === "ios" && !rich && named && openable(url) ? ` (${url})` : null}
+      {Platform.OS === "ios" && !ctx.rich && named && openable(url) ? ` (${url})` : null}
     </Span>
   );
 }
@@ -377,7 +395,7 @@ function inline(node: PhrasingContent, ctx: Ctx, key: number, whole: boolean): R
         <Span key={key}>
           {namedParts(node.value, ctx.bots, whole).map((part, i) =>
             part.type === "mention" ? (
-              <Mention key={i} id={part.id} text={part.text} avatar />
+              <Mention key={i} id={part.id} text={part.text} avatar onHold={ctx.onHold} />
             ) : (
               part.text
             ),
@@ -422,18 +440,12 @@ function inline(node: PhrasingContent, ctx: Ctx, key: number, whole: boolean): R
         inlines(node.children, { ...ctx, bots: undefined }),
         plain(node),
         key,
-        ctx.rich,
+        ctx,
       );
     case "linkReference": {
       const def = ctx.defs.get(node.identifier.toLowerCase());
       return def ? (
-        link(
-          def.url,
-          inlines(node.children, { ...ctx, bots: undefined }),
-          plain(node),
-          key,
-          ctx.rich,
-        )
+        link(def.url, inlines(node.children, { ...ctx, bots: undefined }), plain(node), key, ctx)
       ) : (
         <Span key={key}>{inlines(node.children, ctx)}</Span>
       );
@@ -443,7 +455,7 @@ function inline(node: PhrasingContent, ctx: Ctx, key: number, whole: boolean): R
       const url =
         node.type === "image" ? node.url : ctx.defs.get(node.identifier.toLowerCase())?.url;
       const label = node.alt || url || "image";
-      return url ? link(url, label, label, key, ctx.rich) : label;
+      return url ? link(url, label, label, key, ctx) : label;
     }
     case "footnoteReference":
       return (
