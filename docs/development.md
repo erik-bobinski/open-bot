@@ -64,8 +64,8 @@ ExecStart=/usr/bin/env node apps/gateway/scripts/desktop-builds.mjs nightly
 Nice=10
 ```
 
-**macOS** (Apple Silicon) builds need a Mac, so they come from GitHub Actions when asked for
-(`gh workflow run desktop.yml`), on one track. The `open-bot-desktop-sync` timer mirrors the newest
+**macOS** (Apple Silicon) builds need a Mac, so GitHub Actions makes them for every push to `main` that
+changes the app (`.github/workflows/desktop.yml`), on one track. The `open-bot-desktop-sync` timer mirrors the newest
 `desktop-v*` release into `~/.open-bot/downloads/desktop/mac` with that machine's `gh` login. The
 builds are ad hoc signed: the update button opens the new `.dmg` in your browser. Drag Open Bot to
 Applications to replace the old one. If macOS blocks the verified release on first launch, use

@@ -1,14 +1,22 @@
-# Builds the desktop app for macOS (Apple Silicon) when asked to, and attaches it to a GitHub
-# release: a Mac app has to be packaged on a Mac. The gateway host mirrors the newest release into
+# Builds the desktop app for macOS (Apple Silicon) on every push to main that can change it, and
+# attaches it to a GitHub release: a Mac app has to be packaged on a Mac. The gateway host mirrors the newest release into
 # <dataDir>/downloads/desktop/mac (apps/gateway/scripts/sync-desktop.mjs). The builds are ad hoc
 # signed, so the Mac app offers a download link instead of updating itself (apps/desktop/src/main.ts,
 # "updates"). Windows builds need no CI: the gateway host makes them (desktop-builds.mjs). Tick
-# "windows" to put one in the release too, for people without a gateway.
+# "windows" when running this by hand to put one in the release too.
 #
-#   gh workflow run desktop.yml
+#   gh workflow run desktop.yml -f windows=true
 name: Desktop
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - apps/desktop/**
+      - apps/web/**
+      - packages/**
+      - pnpm-lock.yaml
+      - .github/workflows/desktop.yml
   workflow_dispatch:
     inputs:
       windows:
