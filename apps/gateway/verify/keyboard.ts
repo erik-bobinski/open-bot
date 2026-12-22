@@ -17,6 +17,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
+import type { WindowInfo } from "../src/computer.ts";
 import { GatewayConfig } from "../src/config.ts";
 import { Desktops, layer as desktopsLayer, OUTPUT } from "../src/desktops/desktops.ts";
 import { launchCommand } from "../src/launchApps.ts";
@@ -174,7 +175,11 @@ const problem = await Effect.runPromise(
     if (!browser) return "Needs a browser.";
 
     /** One part of the check, on a desktop of its own, so all of them can run at once. */
-    const on = (name: string, open: string, run: (send: Send) => Promise<void>) =>
+    const on = (
+      name: string,
+      open: string,
+      run: (send: Send, windows: () => Promise<ReadonlyArray<WindowInfo>>) => Promise<void>,
+    ) =>
       Effect.gen(function* () {
         // The process in its name: two of these at once would share a session bus.
         const computer = yield* desktops.computerFor(`${name}-${process.pid}`);
@@ -182,9 +187,12 @@ const problem = await Effect.runPromise(
         const before = failures.length;
         yield* Effect.tryPromise({
           try: () =>
-            run(async (...actions) => {
-              for (const action of actions) await Effect.runPromise(computer.input(action));
-            }),
+            run(
+              async (...actions) => {
+                for (const action of actions) await Effect.runPromise(computer.input(action));
+              },
+              () => Effect.runPromise(computer.windows),
+            ),
           catch: (error) => error as Error,
         });
         if (failures.length === before) return;
@@ -199,9 +207,12 @@ const problem = await Effect.runPromise(
       }).pipe(Effect.catch((error) => Effect.sync(() => report(name, [error.message]))));
     const inBrowser = (name: string, run: (send: Send, page: Page) => Promise<void>) => {
       const page = pages.page(name);
-      return on(name, `${browser} http://${page.address}`, async (send) => {
+      return on(name, `${browser} http://${page.address}`, async (send, windows) => {
         if (!(await page.until(() => true, 20_000))) return report(name, ["the page never opened"]);
-        // Its script runs before its window is up, so the first click can land beside it.
+        // Its script runs before its window is up, and a click beside it can open the desktop's menu,
+        // which then has the pointer.
+        for (let i = 0; i < 100 && !(await windows()).some((w) => w.title.startsWith("Keys")); i++)
+          await sleep(100);
         for (let i = 0; i < 30 && !page.seen()?.clicks.length; i++) {
           await send({
             _tag: "Click",
