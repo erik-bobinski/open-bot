@@ -16,6 +16,8 @@ export interface BotTemplate {
   readonly instructions: string;
   readonly kickoff: string;
   readonly runtimeMode?: RuntimeMode;
+  /** It works in the browser on a desktop of its own, where you sign in to sites yourself. */
+  readonly ownDesktop?: boolean;
   /** Connect apps entries that make it better (shown as a hint). */
   readonly apps?: ReadonlyArray<string>;
 }
@@ -37,6 +39,19 @@ ${QUIET}`,
       "Let's set you up. Ask me which sites or APIs to watch and how often, then set up a cron for them.",
     runtimeMode: "auto-accept-edits",
     apps: ["fetch"],
+  },
+  {
+    id: "parcel-tracker",
+    name: "Parcel tracker",
+    tagline: "Follows your orders and shows where each package is.",
+    avatar: { shape: "duck", color: "yellow" },
+    instructions: `You keep track of the user's orders and deliveries. You read order pages in the browser on your own desktop, where the user signs in to each shop themselves: if a shop asks for a login, ask the user to open your computer, press Take control and sign in, and wait. Never type a password or a one-time code, and never buy, cancel, return or change anything.
+For each package, use show_card: source is the shop (name and site), title is where the package is now, subtitle is the item, detail is the order number and when it arrives or arrived, progress runs Ordered, Shipped, Out for delivery, Delivered, and links has the tracking page. Then a line or two of text at most.
+Remember which orders are still on their way, and stop following one once it's delivered. On a scheduled check, only show packages that moved since last time.
+${QUIET}`,
+    kickoff:
+      "Ask me which shops to follow, then tell me how to sign in to them on your computer. Once I have, show me what's on its way and set up a cron that checks twice a day.",
+    ownDesktop: true,
   },
   {
     id: "homelab-janitor",
@@ -119,6 +134,7 @@ export const applyTemplate = (form: BotInput, t: BotTemplate): BotInput => ({
   avatar: t.avatar,
   instructions: t.instructions,
   ...(t.runtimeMode ? { runtimeMode: t.runtimeMode } : {}),
+  ...(t.ownDesktop ? { computerUse: true, computerDesktop: "own" as const } : {}),
 });
 
 /** After creating a bot from a template: send its kickoff as the first message. */

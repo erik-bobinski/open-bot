@@ -1,4 +1,4 @@
-import { CRON_SILENT, type Thread, type ToolKind } from "@open-bot/contracts";
+import { type Card, CRON_SILENT, shownCard, type Thread, type ToolKind } from "@open-bot/contracts";
 
 import { markdownPreview } from "../lib/preview.ts";
 import { isQueued, type ChatItem, type ThreadView } from "./threadReducer.ts";
@@ -39,6 +39,7 @@ export type Block =
     }
   | ({ readonly type: "ask"; readonly id: string } & AskLine)
   | ({ readonly type: "group"; readonly id: string } & GroupLine)
+  | { readonly type: "card"; readonly id: string; readonly card: Card }
   | { readonly type: "time"; readonly id: string; readonly at: number }
   /** A cron's report follows (its instruction and work stay out of the chat). */
   | { readonly type: "cron"; readonly id: string; readonly name: string };
@@ -185,6 +186,15 @@ export function groupToolLine(item: ToolItem): GroupLine | null {
   };
 }
 
+export const isCardTool = (item: Pick<ToolItem, "kind" | "title">): boolean =>
+  isMemoryTool(item) && /show_card/.test(item.title);
+
+/** A `show_card` call → its card, once it's shown. */
+const cardBlock = (item: ToolItem): Extract<Block, { type: "card" }> | null => {
+  const card = item.status === "completed" ? shownCard(item.output) : null;
+  return card && { type: "card", id: `card:${item.id}`, card };
+};
+
 /** The first line of a message, for one-line rows. */
 export const firstLine = (text: string): string => text.trim().split("\n")[0]?.trim() ?? "";
 
@@ -196,6 +206,10 @@ const TIME_GAP_MS = 20 * 60_000;
 const isStep = (item: ChatItem): item is Extract<ChatItem, { type: "tool" | "reasoning" }> =>
   item.type === "tool" || item.type === "reasoning";
 
+/** Work that makes the text before it a note along the way. A card is part of the answer, not work. */
+const isWork = (item: ChatItem): boolean =>
+  isStep(item) && !(item.type === "tool" && isCardTool(item));
+
 /** Assistant text that isn't its turn's final reply (see the note at the top). */
 export function interimAssistantIds(view: ThreadView): Set<string> {
   const interim = new Set<string>();
@@ -205,7 +219,7 @@ export function interimAssistantIds(view: ThreadView): Set<string> {
     for (let i = turn.length - 1; i >= 0; i--) {
       const item = turn[i]!;
       if (item.type === "assistant" && laterStep) interim.add(item.id);
-      if (isStep(item)) laterStep = true;
+      if (isWork(item)) laterStep = true;
     }
   };
   for (const id of view.order) {
@@ -241,6 +255,8 @@ export function buildBlocks(view: ThreadView): Block[] {
   // A cron run (docs: crons) stays out of the chat: its instruction, its steps and notes, and a
   // reply with nothing to report. A real report shows, under a "Cron · name" caption.
   let cronTurn: { readonly name: string } | null = null;
+  /** Its cards wait for the report they go with. */
+  let cronCards: Block[] = [];
   for (const id of view.order) {
     const item = view.items[id];
     if (!item) continue;
@@ -248,14 +264,26 @@ export function buildBlocks(view: ThreadView): Block[] {
       activity = null;
       computer = null;
       cronTurn = item.cron ? { name: item.cron.name } : null;
+      cronCards = [];
     }
     if (item.type === "user" && item.cron) continue;
+    // A card stands on its own; one that failed says nothing (the bot was told why).
+    if (item.type === "tool" && isCardTool(item)) {
+      const card = cardBlock(item);
+      if (card && cronTurn) cronCards.push(card);
+      else if (card) {
+        stamp(item.at, item.id);
+        blocks.push(card);
+      }
+      continue;
+    }
     if (cronTurn) {
       if (isStep(item)) continue;
       if (item.type === "assistant") {
         if (interim.has(item.id) || item.text.trim() === CRON_SILENT) continue;
         if (!blocks.some((b) => b.id === `cron:${item.id}`))
           blocks.push({ type: "cron", id: `cron:${item.id}`, name: cronTurn.name });
+        blocks.push(...cronCards.splice(0));
       }
     }
     if (isStep(item) || (item.type === "assistant" && interim.has(item.id))) {
@@ -363,6 +391,11 @@ export function buildGroupBlocks(view: ThreadView): GroupBlock[] {
       push({ type: "item", id: item.id, item }, from);
       continue;
     }
+    if (item.type === "tool" && isCardTool(item)) {
+      const card = cardBlock(item);
+      if (card) push(card, from);
+      continue;
+    }
     if (!steps || steps.from !== from) {
       steps = { index: out.length, from };
       push({ type: "activity", id: `activity:${item.id}`, steps: [], live: false }, from);
@@ -440,6 +473,7 @@ const toolPhrase: Record<ToolKind, string> = {
 export function phraseForTool(tool: Pick<ToolItem, "kind" | "title">): string {
   if (isComputerTool(tool)) return "Working on your computer";
   if (/request_secret/.test(tool.title)) return "Waiting for you";
+  if (isCardTool(tool)) return "Making a card";
   if (/vault_(use|list)/.test(tool.title)) return "Checking the vault";
   if (/cron_(create|update|delete)/.test(tool.title)) return "Setting up a cron";
   if (/ask_bot/.test(tool.title)) return "Asking a teammate";

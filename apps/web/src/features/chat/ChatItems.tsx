@@ -47,6 +47,7 @@ import {
 } from "@open-bot/client/state/transcript";
 import { groupTitle, useGroups } from "@open-bot/client/state/groups";
 import { openComputerFor, openNewGroup, openThread } from "../../state/ui.ts";
+import { CardView } from "./CardView.tsx";
 import { SentCitations } from "./Citations.tsx";
 import { SecretCard } from "./SecretCard.tsx";
 import { MessageAttachments } from "./MessageAttachments.tsx";
@@ -105,6 +106,8 @@ export const BlockView = memo(function BlockView({
       return <AskRow block={block} bot={bot} />;
     case "group":
       return <GroupToolRow block={block} />;
+    case "card":
+      return <CardView card={block.card} />;
     case "item":
       switch (block.item.type) {
         case "user":

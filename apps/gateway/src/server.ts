@@ -28,6 +28,7 @@ import * as ProviderRegistry from "./providers/registry.ts";
 import * as Push from "./push.ts";
 import * as RpcHandlers from "./rpcHandlers.ts";
 import { ScreenStreamRoute } from "./screenStream.ts";
+import { SiteIconRoute } from "./siteIcons.ts";
 import * as Store from "./store.ts";
 import * as Terminals from "./terminal.ts";
 import * as Vault from "./vault.ts";
@@ -586,6 +587,7 @@ export const layer = (flags: GatewayFlags) =>
         GroupToolRoute,
         ScreenStreamRoute,
         AttachmentRoute,
+        SiteIconRoute,
         DownloadRoutes,
         AppUpdateRoutes,
         StaticRoutes,

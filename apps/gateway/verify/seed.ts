@@ -6,7 +6,7 @@
  */
 import * as NodePath from "node:path";
 
-import type { BotInput, ThreadEvent } from "@open-bot/contracts";
+import { type BotInput, cardReply, parseCard, type ThreadEvent } from "@open-bot/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
@@ -30,6 +30,54 @@ const bot = (name: string, avatar: BotInput["avatar"]): BotInput => ({
 
 const LONG =
   "The **quick** brown fox jumps over the lazy dog, then stops to think about what a reply looks like when it runs to a few lines in the chat.";
+
+const STEPS = ["Ordered", "Shipped", "Out for delivery", "Delivered"];
+const CARDS = [
+  {
+    source: { name: "Example Shop", site: "example.com" },
+    title: "Delivered, left at the front door",
+    subtitle: "2 × AA batteries, 24 pack",
+    detail: "Order 123-456 · arrived 3:38 PM",
+    status: { text: "Delivered", tone: "good" },
+    progress: { steps: STEPS, current: "Delivered" },
+    links: [{ label: "Track package", url: "https://example.com/track" }],
+  },
+  {
+    source: { name: "Example Shop", site: "example.com" },
+    title: "Arriving today by 8 PM",
+    subtitle: "Desk lamp",
+    status: { text: "Today", tone: "neutral" },
+    progress: { steps: STEPS, current: "Out for delivery" },
+  },
+  {
+    source: { name: "Builds" },
+    title: "The release build failed",
+    status: { text: "Failed", tone: "bad" },
+    progress: { steps: ["Build", "Test", "Ship"], current: "Test", failed: true },
+    items: [
+      { title: "Types", detail: "12 s", tone: "good" },
+      {
+        title: "Unit tests",
+        detail: "2 of 181 failed",
+        tone: "bad",
+        url: "https://example.com/run",
+      },
+    ],
+  },
+  {
+    source: { name: "Price watch" },
+    title: "$249, the lowest in a month",
+    trend: [310, 305, 312, 299, 299, 280, 284, 249],
+    fields: [
+      { label: "Target", value: "$250" },
+      { label: "Usual price", value: "$305" },
+    ],
+    links: [
+      { label: "Open", url: "https://example.com/item" },
+      { label: "Compare", url: "https://example.com/compare" },
+    ],
+  },
+];
 
 const program = Effect.gen(function* () {
   const store = yield* Store;
@@ -56,7 +104,24 @@ const program = Effect.gen(function* () {
     { _tag: "AssistantMessage", itemId: "a1", text: "Hello!" },
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);
-  console.log(JSON.stringify({ long: chat.id, short: second.id }));
+  // Cards, as show_card leaves them: one that arrived, one on its way, one stuck, and the other parts.
+  const cards = yield* store.createThread(bob.id, "Cards");
+  yield* add(cards.id, [
+    { _tag: "UserMessage", itemId: "u1", text: "Where are my packages?" },
+    { _tag: "TurnStarted", turnId: "t1" },
+    ...CARDS.map((card, i): ThreadEvent => ({
+      _tag: "ToolCall",
+      itemId: `card${i}`,
+      kind: "mcp",
+      title: "mcp__open-memory__show_card",
+      input: JSON.stringify(card),
+      status: "completed",
+      output: cardReply(parseCard(card)),
+    })),
+    { _tag: "AssistantMessage", itemId: "a1", text: "One is here, the lamp comes today." },
+    { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
+  ]);
+  console.log(JSON.stringify({ long: chat.id, short: second.id, cards: cards.id }));
 });
 
 const config = Layer.succeed(GatewayConfig, {

@@ -52,6 +52,7 @@ import { GroupAvatar } from "../../components/GroupAvatar.tsx";
 import { Button, cx, Icon } from "../../components/ui.tsx";
 import { navigate, openComputerFor, openThread } from "../../navigation.ts";
 import { useColors } from "../../theme.ts";
+import { CardView } from "./CardView.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { Mention } from "./Mention.tsx";
 import { MessageAttachments } from "./MessageAttachments.tsx";
@@ -120,6 +121,8 @@ export const BlockView = memo(function BlockView({
       return <AskRow block={block} bot={bot} />;
     case "group":
       return <GroupToolRow block={block} />;
+    case "card":
+      return <CardView card={block.card} />;
     case "item":
       switch (block.item.type) {
         case "user":

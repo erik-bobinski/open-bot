@@ -125,6 +125,11 @@ Tooling follows T3 Code. **Vite+ (`vp`)** runs dev, build, pack (tsdown), test (
   the bots you pick, gets on all three providers (`apps/gateway/src/apps.ts`). `apps.check`
   test-starts one and lists its tools. A chat restarts onto a changed set of apps at its next
   message.
+- **Cards:** a bot shows things with a state (a delivery, a price, a build) with its `show_card`
+  tool: a source with its logo, a title, a badge, steps, facts, rows, a trend line and links
+  (`packages/contracts/src/cards.ts` checks them). The chat draws the card from the tool call's
+  reply, so there's no event for it and older apps just list it as a step. Logos are the sites' own
+  icons, fetched and kept by the gateway (`GET /site-icon/:site`, public sites only).
 - **Usage** (Settings → Usage): Codex's 5-hour and weekly limits and daily tokens
   (`account/rateLimits/read`, `account/usage/read`), and each bot's turns per day.
 - **Quick chat** (desktop): Alt+Space (or Ctrl+Alt+Space) opens a small always-on-top bar to

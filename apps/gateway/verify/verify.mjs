@@ -100,7 +100,12 @@ async function verifyBuild() {
   await up(gateway);
   const token = fs.readFileSync(path.join(dataDir, "token"), "utf8").trim();
   const app = { gateway, init: connected(gateway, token), seeded };
-  await Promise.all([themeChecks(app, "dark"), themeChecks(app, "light"), layoutChecks(app)]);
+  await Promise.all([
+    themeChecks(app, "dark"),
+    themeChecks(app, "light"),
+    layoutChecks(app),
+    cardChecks(app),
+  ]);
 }
 
 async function openChat(browser, app, id, options) {
@@ -253,6 +258,51 @@ async function layoutChecks(app) {
     expect(!page.errors.length, page.errors.join("\n"));
     page.close();
   });
+}
+
+async function cardChecks(app) {
+  const browser = await newBrowser();
+  for (const [name, options] of [
+    ["wide", { theme: "dark", height: 1500 }],
+    ["on a narrow screen", { theme: "light", width: 390, height: 1700 }],
+  ])
+    await check(`cards show, ${name}`, async () => {
+      const page = await openChat(browser, app, app.seeded.cards, options);
+      const cards = await page.until("four cards", () => {
+        const found = [...document.querySelectorAll("article")];
+        return found.length === 4
+          ? found.map((card) => {
+              const { left, right } = card.getBoundingClientRect();
+              const spill = [...card.querySelectorAll("*")].some((el) => {
+                const r = el.getBoundingClientRect();
+                return r.right > right + 0.5 || r.left < left - 0.5;
+              });
+              const step = card.querySelector("[role=progressbar]")?.getAttribute("aria-valuetext");
+              const links = [...card.querySelectorAll("a")].map((a) => a.rel);
+              return { title: card.querySelector("h3").textContent, right, spill, step, links };
+            })
+          : null;
+      });
+      expect(cards[0].title.startsWith("Delivered"), `the first is "${cards[0].title}"`);
+      expect(cards[0].step === "Delivered", `it's at "${cards[0].step}"`);
+      expect(cards[2].step === "Test (stuck)", `the third is at "${cards[2].step}"`);
+      for (const card of cards) {
+        expect(!card.spill, `something sticks out of "${card.title}"`);
+        expect(card.right <= (options.width ?? 1200), `"${card.title}" runs off the screen`);
+        expect(
+          card.links.every((rel) => rel.includes("noopener")),
+          "a link can reach back",
+        );
+      }
+      const text = await page.run(() => document.body.innerText);
+      expect(!text.includes("Show activity"), "a card is also listed as a step");
+      expect(text.includes("One is here"), "the reply after the cards is missing");
+      await page.screenshot(path.join(out, `cards-${options.theme}.png`));
+      // A site without an icon answers 404, which Chromium reports; anything else is a fault.
+      const errors = page.errors.filter((e) => !/404/.test(e));
+      expect(!errors.length, errors.join("\n"));
+      page.close();
+    });
 }
 
 async function verifyLive() {

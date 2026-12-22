@@ -12,6 +12,8 @@ chat with them from your phone, desktop or browser.
 - **Approvals**: bots ask before running commands or editing files, unless you let them.
 - **Memory**: bots remember what you tell them, across chats.
 - **Computer**: watch the server's screen, take control of it, or let a bot use it.
+- **Cards**: a package on its way, a price drop or a failed build shows as a card with its progress and
+  links, not as a paragraph.
 - **Apps**: connect MCP servers (GitHub, Notion, a browser, Home Assistant…) that your bots can use.
 - **Permission rules**: let bots run what you trust without asking, and never run what you don't.
 - **No API keys**: the agents use their normal logins on your server.

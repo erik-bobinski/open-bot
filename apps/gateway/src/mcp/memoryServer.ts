@@ -3,6 +3,8 @@ import * as NodeHttp from "node:http";
 import * as NodePath from "node:path";
 import * as NodeReadline from "node:readline";
 
+import { CARD_TONES, cardReply, parseCard } from "@open-bot/contracts/cards";
+
 import {
   forgetMemory,
   listMemories,
@@ -107,6 +109,98 @@ const SECRET_TOOL: Tool = {
     required: ["label", "reason"],
   },
   readOnly: false,
+};
+
+/** A card in the chat instead of a paragraph (packages/contracts/src/cards.ts). */
+const CARD_TOOL: Tool = {
+  name: "show_card",
+  description:
+    "Show the user something with a state as a card in the chat instead of describing it: a delivery, an order, a price, a booking, an event, a build or pull request, a service's health, search results. One card per thing; call it again for the next. The card shows above your reply, so keep the reply to a line or two that adds something, and don't repeat the card in it. Only put in what you actually found.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      source: {
+        type: "object",
+        description: "Where it's from. The site's logo is shown.",
+        properties: {
+          name: { type: "string", description: 'e.g. "Amazon".' },
+          site: { type: "string", description: 'Its domain, e.g. "amazon.com".' },
+        },
+        required: ["name"],
+      },
+      title: {
+        type: "string",
+        description: 'The one thing to know, e.g. "Delivered, left at the front door".',
+      },
+      subtitle: { type: "string", description: 'What it\'s about, e.g. "2 × AA batteries".' },
+      detail: {
+        type: "string",
+        description: 'Fine print, e.g. "Order 123-456 · arrived 3:38 PM".',
+      },
+      status: {
+        type: "object",
+        description: "A short badge.",
+        properties: {
+          text: { type: "string", description: 'e.g. "Delivered", "Late", "Down 12%".' },
+          tone: { type: "string", enum: [...CARD_TONES] },
+        },
+        required: ["text"],
+      },
+      progress: {
+        type: "object",
+        description: "For things that move through steps (2 to 6), like a delivery or a build.",
+        properties: {
+          steps: {
+            type: "array",
+            items: { type: "string" },
+            description: 'e.g. ["Ordered", "Shipped", "Out for delivery", "Delivered"].',
+          },
+          current: { type: "string", description: "The step it's at now." },
+          failed: { type: "boolean", description: "It's stuck or went wrong at that step." },
+        },
+        required: ["steps", "current"],
+      },
+      fields: {
+        type: "array",
+        description: "Up to 6 facts.",
+        items: {
+          type: "object",
+          properties: { label: { type: "string" }, value: { type: "string" } },
+          required: ["label", "value"],
+        },
+      },
+      items: {
+        type: "array",
+        description: "Up to 8 rows, for a list of things.",
+        items: {
+          type: "object",
+          properties: {
+            title: { type: "string" },
+            detail: { type: "string" },
+            tone: { type: "string", enum: [...CARD_TONES] },
+            url: { type: "string" },
+          },
+          required: ["title"],
+        },
+      },
+      trend: {
+        type: "array",
+        items: { type: "number" },
+        description: "Values over time, oldest first, drawn as a line (a price, say).",
+      },
+      links: {
+        type: "array",
+        description: "Up to 3 buttons, the main one first.",
+        items: {
+          type: "object",
+          properties: { label: { type: "string" }, url: { type: "string" } },
+          required: ["label", "url"],
+        },
+      },
+    },
+    required: ["source", "title"],
+  },
+  readOnly: true,
 };
 
 /** Crons: scheduled jobs the bot sets up when asked. */
@@ -340,6 +434,7 @@ const GROUP_TOOLS: ReadonlyArray<Tool> = [
 
 const ALL_TOOLS = [
   ...MEMORY_TOOLS,
+  CARD_TOOL,
   SECRET_TOOL,
   ...VAULT_TOOLS,
   ...CRON_TOOLS,
@@ -430,6 +525,8 @@ export const runMemoryMcpServer = async (
 
   const call = async (name: string, args: any): Promise<string> => {
     switch (name) {
+      case "show_card":
+        return cardReply(parseCard(args));
       case "request_secret":
         return requestSecret(botId, threadId, dataDir, gateway, args);
       case "vault_list": {

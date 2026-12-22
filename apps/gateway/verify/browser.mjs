@@ -103,11 +103,13 @@ export async function attach(target) {
           const context = canvas.getContext("2d");
           context.drawImage(image, 0, 0);
           const scale = image.width / innerWidth;
-          return at.map(([x, y]) => [
-            ...context
-              .getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1)
-              .data.slice(0, 3),
-          ]);
+          return at.map(([x, y]) =>
+            Array.from(
+              context
+                .getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1)
+                .data.slice(0, 3),
+            ),
+          );
         },
         data,
         points,
