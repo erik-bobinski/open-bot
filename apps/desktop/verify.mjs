@@ -52,6 +52,14 @@ let app = await start();
 try {
   for (const theme of ["dark", "light", "dark"]) {
     await app.page.run((t) => window.openBot.setTheme(t), theme);
+    // The page hears of it from the window a moment after; how long depends on the machine.
+    await app.page
+      .until(
+        "the window follows",
+        (query) => matchMedia(query).matches,
+        `(prefers-color-scheme: ${theme})`,
+      )
+      .catch(() => {});
     is(`set to ${theme}, the window is`, await app.page.run(native), theme);
   }
   await app.stop();
