@@ -16,7 +16,11 @@ export const screenshot = async (
       grim,
       [
         ...(as === "jpeg" ? ["-t", "jpeg", "-q", String(quality)] : ["-t", "png", "-l", "1"]),
-        ...["-s", String(scale), "-o", shot.output, "-"],
+        "-s",
+        String(scale),
+        "-o",
+        shot.output,
+        "-",
       ],
       env,
     );
