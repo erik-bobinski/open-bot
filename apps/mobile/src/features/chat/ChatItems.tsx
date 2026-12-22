@@ -1,4 +1,5 @@
 import {
+  type AvatarColor,
   mentionParts,
   suggestRule,
   VAULT_APPROVAL_TITLE,
@@ -9,6 +10,7 @@ import {
 import { addPermissionRule } from "@open-bot/client/state/gatewaySettings";
 import { toast } from "@open-bot/client/state/toast";
 import { stampTime } from "@open-bot/client/lib/time";
+import { BUBBLE_COLORS } from "@open-bot/client/avatar";
 import { call } from "@open-bot/client/rpc/gateway";
 import { errorText, openBot } from "@open-bot/client/state/actions";
 import { useActivity } from "@open-bot/client/state/activity";
@@ -129,7 +131,13 @@ export const BlockView = memo(function BlockView({
           return block.item.fromBot ? (
             <FromBotBubble item={block.item} from={block.item.fromBot} queued={queued} />
           ) : (
-            <UserBubble item={block.item} threadId={threadId} queued={queued} bots={bots} />
+            <UserBubble
+              item={block.item}
+              threadId={threadId}
+              queued={queued}
+              bots={bots}
+              color={bots ? undefined : bot?.avatar.color}
+            />
           );
         case "assistant":
           return <AssistantBubble item={block.item} bots={bots} />;
@@ -172,13 +180,17 @@ function UserBubble({
   threadId,
   queued,
   bots,
+  color,
 }: {
   item: Item<"user">;
   threadId: string;
   queued: boolean;
   bots?: ReadonlyArray<Bot> | undefined;
+  /** The bot's: your messages to it are in it. */
+  color?: AvatarColor | undefined;
 }) {
   const colors = useColors();
+  const bubble = color ? BUBBLE_COLORS[color] : null;
   return (
     <View className="flex-row justify-end">
       <View className="max-w-[85%] min-w-0 items-end gap-1.5">
@@ -209,8 +221,14 @@ function UserBubble({
             ))
           : null}
         {item.text ? (
-          <View className="max-w-full rounded-[20px] bg-bubble-user px-3.5 py-2">
-            <SelectableText className="text-[16px] leading-[23px] text-bubble-user-fg">
+          <View
+            className="max-w-full rounded-[20px] bg-bubble-user px-3.5 py-2"
+            style={bubble ? { backgroundColor: bubble.background } : undefined}
+          >
+            <SelectableText
+              className="text-[16px] leading-[23px] text-bubble-user-fg"
+              style={bubble ? { color: bubble.text } : undefined}
+            >
               {bots
                 ? mentionParts(item.text, bots).map((part, i) =>
                     part.type === "mention" ? (

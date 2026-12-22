@@ -84,3 +84,24 @@ export const NAME_COLORS: Readonly<
   teal: { light: "#1d7772", dark: "#2db9b0" },
   sand: { light: "#836334", dark: "#d9c2a0" },
 };
+
+/**
+ * Your messages to a bot are in its color, on either theme: a darker shade that white text reads well
+ * on, or, for the colors that are light by nature, the color itself with dark text. Null: the
+ * theme's own neutral bubble (white and gray bots, and group chats, which have no one color).
+ */
+export const BUBBLE_COLORS: Readonly<
+  Record<AvatarColor, { readonly background: string; readonly text: string } | null>
+> = {
+  white: null,
+  gray: null,
+  sand: { background: "#d9c2a0", text: "#141414" },
+  red: { background: "#cc4748", text: "#ffffff" },
+  orange: { background: "#b15f16", text: "#ffffff" },
+  yellow: { background: "#f4c53e", text: "#141414" },
+  green: { background: "#1b8559", text: "#ffffff" },
+  teal: { background: "#00837c", text: "#ffffff" },
+  blue: { background: "#3b72d5", text: "#ffffff" },
+  purple: { background: "#845cda", text: "#ffffff" },
+  pink: { background: "#b45484", text: "#ffffff" },
+};

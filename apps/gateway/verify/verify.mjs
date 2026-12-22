@@ -228,6 +228,16 @@ async function themeChecks(app, theme) {
     expect(sizes.length > 2, "there are no messages");
     expect(new Set(sizes).size === 1 && sizes[0] === "16px/24px", `they are ${sizes.join(", ")}`);
   });
+  await check(`${theme}: your messages are in the bot's color`, async () => {
+    const [yours, text] = await page.run(() => {
+      const { backgroundColor, color } = getComputedStyle(
+        document.querySelector(".bg-bubble-user"),
+      );
+      return [backgroundColor, color];
+    });
+    expect(yours === "rgb(27, 133, 89)", `a green bot's are ${yours}`);
+    expect(text === "rgb(255, 255, 255)", `with ${text} text`);
+  });
   await check(`${theme}: the neutrals have no tint`, async () => {
     const tinted = await page.run(() => {
       const style = getComputedStyle(document.documentElement);

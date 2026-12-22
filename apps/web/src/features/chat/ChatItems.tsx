@@ -1,4 +1,5 @@
 import {
+  type AvatarColor,
   mentionParts,
   suggestRule,
   VAULT_APPROVAL_TITLE,
@@ -31,6 +32,7 @@ import { memo, useState, type ComponentType, type ReactNode } from "react";
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
 import { GroupAvatar } from "../../components/GroupAvatar.tsx";
 import { Button, cx, ICON, Spinner, stampTime } from "../../components/ui.tsx";
+import { BUBBLE_COLORS } from "@open-bot/client/avatar";
 import { call } from "@open-bot/client/rpc/gateway";
 import { errorText, openBot } from "@open-bot/client/state/actions";
 import { useActivity } from "@open-bot/client/state/activity";
@@ -114,7 +116,13 @@ export const BlockView = memo(function BlockView({
           return block.item.fromBot ? (
             <FromBotBubble item={block.item} from={block.item.fromBot} queued={queued} />
           ) : (
-            <UserBubble item={block.item} threadId={threadId} queued={queued} bots={bots} />
+            <UserBubble
+              item={block.item}
+              threadId={threadId}
+              queued={queued}
+              bots={bots}
+              color={bots ? undefined : bot?.avatar.color}
+            />
           );
         case "assistant":
           return <AssistantBubble item={block.item} bots={bots} />;
@@ -153,12 +161,16 @@ function UserBubble({
   threadId,
   queued,
   bots,
+  color,
 }: {
   item: Item<"user">;
   threadId: string;
   queued: boolean;
   bots?: ReadonlyArray<Bot> | undefined;
+  /** The bot's: your messages to it are in it. */
+  color?: AvatarColor | undefined;
 }) {
+  const bubble = color ? BUBBLE_COLORS[color] : null;
   return (
     <div className="flex justify-end">
       <div className="flex max-w-[85%] min-w-0 flex-col items-end gap-1.5 sm:max-w-[75%]">
@@ -174,7 +186,10 @@ function UserBubble({
         ) : null}
         {item.citations?.length ? <SentCitations citations={item.citations} /> : null}
         {item.text ? (
-          <div className="max-w-full rounded-[20px] bg-bubble-user px-3.5 py-2 text-[16px] leading-6 break-words whitespace-pre-wrap text-bubble-user-fg">
+          <div
+            className="max-w-full rounded-[20px] bg-bubble-user px-3.5 py-2 text-[16px] leading-6 break-words whitespace-pre-wrap text-bubble-user-fg"
+            style={bubble ? { background: bubble.background, color: bubble.text } : undefined}
+          >
             {bots
               ? mentionParts(item.text, bots).map((part, i) =>
                   part.type === "mention" ? (
