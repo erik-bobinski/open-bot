@@ -125,6 +125,25 @@ const registerAppProtocol = () => {
   });
 };
 
+/**
+ * The app's own Light / Dark / System setting. The window bar is drawn by the OS, which goes by its
+ * own theme unless told otherwise, so the UI passes the setting on. It's kept in a file for the next
+ * launch: the window is there before the UI has loaded.
+ */
+type Theme = "system" | "light" | "dark";
+const THEMES: ReadonlyArray<Theme> = ["system", "light", "dark"];
+const themeFile = () => NodePath.join(app.getPath("userData"), "theme");
+const readTheme = (): Theme => {
+  try {
+    const saved = NodeFS.readFileSync(themeFile(), "utf8").trim();
+    return THEMES.find((t) => t === saved) ?? "system";
+  } catch {
+    return "system"; // never set
+  }
+};
+/** The page's own background, for the moments before it's painted. */
+const windowColor = () => (nativeTheme.shouldUseDarkColors ? "#141414" : "#ffffff");
+
 const createWindow = () => {
   const win = new BrowserWindow({
     width: 1360,
@@ -137,7 +156,7 @@ const createWindow = () => {
     ...(process.platform === "darwin"
       ? { titleBarStyle: "hiddenInset" as const, trafficLightPosition: { x: 16, y: 15 } }
       : {}),
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#202020" : "#fcfcfc",
+    backgroundColor: windowColor(),
     autoHideMenuBar: true,
     webPreferences: {
       preload: NodePath.join(__dirname, "preload.cjs"),
@@ -428,6 +447,15 @@ const setUpWindowsUpdater = () => {
 
 app.whenReady().then(() => {
   registerAppProtocol();
+
+  nativeTheme.themeSource = readTheme();
+  nativeTheme.on("updated", () => mainWindow?.setBackgroundColor(windowColor()));
+  ipcMain.handle("openbot:setTheme", (event, value: unknown) => {
+    const theme = THEMES.find((t) => t === value);
+    if (!isFromApp(event.senderFrame?.url) || !theme || theme === readTheme()) return;
+    NodeFS.writeFileSync(themeFile(), theme);
+    nativeTheme.themeSource = theme;
+  });
 
   ipcMain.handle("openbot:getAppInfo", (event) =>
     isFromApp(event.senderFrame?.url)

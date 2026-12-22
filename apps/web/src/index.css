@@ -7,17 +7,19 @@
    Ink on fills: translucent ink over the pane, color only from the bots. */
 :root {
   --panel: #ffffff;
-  --sidebar: #f3f4f6;
-  --board: #fbfbfd;
-  --card: #f2f3f6;
+  --sidebar: #f5f5f5;
+  --board: #fbfbfb;
+  --card: #f3f3f3;
   --elevated: #ffffff;
-  --elevated-hover: #f2f3f6;
-  --bubble-bot: #eef0f3;
-  --bubble-user: #1b1e24;
-  --bubble-user-fg: #fbfbfd;
-  --field: rgb(27 30 36 / 0.06);
-  --inset: #fbfbfd;
-  --ink-rgb: 27 30 36;
+  --elevated-hover: #f3f3f3;
+  --bubble-bot: #efefef;
+  --bubble-user: #1e1e1e;
+  --bubble-user-fg: #fbfbfb;
+  --field: rgb(30 30 30 / 0.06);
+  /* What the chat fades into under its header. */
+  --shade: 255 255 255;
+  --inset: #fbfbfb;
+  --ink-rgb: 30 30 30;
   --ink: rgb(var(--ink-rgb));
   --ink-60: rgb(var(--ink-rgb) / 0.68);
   --ink-40: rgb(var(--ink-rgb) / 0.56);
@@ -35,9 +37,9 @@
   --icon: rgb(var(--ink-rgb) / 0.92);
   --accent: #3d6fe8;
   --accent-hover: #2f5fd6;
-  --primary: #1b1e24;
-  --primary-fg: #fbfbfd;
-  --primary-hover: #343944;
+  --primary: #1e1e1e;
+  --primary-fg: #fbfbfb;
+  --primary-hover: #383838;
   --blue: #4c82f7;
   --link: #2b5fcc;
   --purple: #6d4fd0;
@@ -53,22 +55,22 @@
   --computer-bar: #141414;
   --shadow-pop:
     0 10px 20px -3px rgb(0 0 0 / 0.12), 0 4px 6px -4px rgb(0 0 0 / 0.08),
-    0 0 0 1px rgb(27 30 36 / 0.08);
+    0 0 0 1px rgb(30 30 30 / 0.08);
   --shadow-modal:
     0 20px 32px -5px rgb(0 0 0 / 0.16), 0 8px 12px -6px rgb(0 0 0 / 0.1),
-    0 0 0 1px rgb(27 30 36 / 0.08);
+    0 0 0 1px rgb(30 30 30 / 0.08);
   /* Things that float over the pane (the header pill, the composer). */
   --shadow-inline:
-    inset 0 0 0 0.5px rgb(27 30 36 / 0.12), 0 4px 12px -1px rgb(27 30 36 / 0.08),
-    0 2px 4px -2px rgb(27 30 36 / 0.06);
+    inset 0 0 0 0.5px rgb(30 30 30 / 0.12), 0 4px 12px -1px rgb(30 30 30 / 0.08),
+    0 2px 4px -2px rgb(30 30 30 / 0.06);
   --shadow-field:
-    0 2px 8px -1px rgb(27 30 36 / 0.08), 0 1px 2px rgb(27 30 36 / 0.06),
-    inset 0 0 0 1px rgb(27 30 36 / 0.1);
+    0 2px 8px -1px rgb(30 30 30 / 0.08), 0 1px 2px rgb(30 30 30 / 0.06),
+    inset 0 0 0 1px rgb(30 30 30 / 0.1);
   --focus: #4c82f7;
   --switch-on: var(--accent);
 
   /* Bot inks. */
-  --av-edge: rgb(27 30 36 / 0.08);
+  --av-edge: rgb(30 30 30 / 0.08);
   --av-ink: #141414;
   --av-white: #ececec;
   --av-orange: #f28c3a;
@@ -80,25 +82,26 @@
   --av-yellow: #f4c53e;
   --av-teal: #2db9b0;
   --av-sand: #d9c2a0;
-  --av-gray: #8b919c;
+  --av-gray: #8f8f8f;
 
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --panel: #15171b;
-    --sidebar: #101215;
-    --board: #15171b;
-    --card: #1e2126;
-    --elevated: #1e2126;
-    --elevated-hover: #2f333a;
-    --bubble-bot: #1e2126;
-    --bubble-user: #3b4049;
-    --bubble-user-fg: #eef0f4;
-    --field: rgb(238 240 244 / 0.08);
-    --inset: #15171b;
-    --ink-rgb: 238 240 244;
+    --panel: #141414;
+    --sidebar: #101010;
+    --board: #141414;
+    --card: #1e1e1e;
+    --elevated: #1e1e1e;
+    --elevated-hover: #2e2e2e;
+    --bubble-bot: #1e1e1e;
+    --bubble-user: #383838;
+    --bubble-user-fg: #f0f0f0;
+    --field: rgb(240 240 240 / 0.08);
+    --shade: 0 0 0;
+    --inset: #141414;
+    --ink-rgb: 240 240 240;
     --ink: rgb(var(--ink-rgb));
     --ink-60: rgb(var(--ink-rgb) / 0.68);
     --ink-40: rgb(var(--ink-rgb) / 0.54);
@@ -114,9 +117,9 @@
     --icon: rgb(var(--ink-rgb) / 0.92);
     --accent: #3f6fe0;
     --accent-hover: #5685f2;
-    --primary: #eef0f4;
-    --primary-fg: #15171b;
-    --primary-hover: #d5d8de;
+    --primary: #f0f0f0;
+    --primary-fg: #141414;
+    --primary-hover: #d6d6d6;
     --blue: #4c82f7;
     --link: #8ab0ff;
     --purple: #b7a1ff;
@@ -129,15 +132,15 @@
     --running-fg: #8ab0ff;
     --code-fg: #f0987a;
     --overlay: rgb(0 0 0 / 0.7);
-    --computer-bar: #101215;
+    --computer-bar: #101010;
     --shadow-pop:
       0 10px 20px -3px rgb(0 0 0 / 0.48), 0 4px 6px -4px rgb(0 0 0 / 0.32),
-      0 0 0 1px rgb(238 240 244 / 0.12);
+      0 0 0 1px rgb(240 240 240 / 0.12);
     --shadow-modal:
       0 20px 32px -5px rgb(0 0 0 / 0.56), 0 8px 12px -6px rgb(0 0 0 / 0.36),
-      0 0 0 1px rgb(238 240 244 / 0.12);
+      0 0 0 1px rgb(240 240 240 / 0.12);
     --shadow-inline:
-      inset 0 0 0 0.5px rgb(238 240 244 / 0.12), 0 4px 12px -1px rgb(0 0 0 / 0.36),
+      inset 0 0 0 0.5px rgb(240 240 240 / 0.12), 0 4px 12px -1px rgb(0 0 0 / 0.36),
       0 2px 4px -2px rgb(0 0 0 / 0.24);
     --shadow-field: 0 2px 8px -1px rgb(0 0 0 / 0.24), 0 1px 2px rgb(0 0 0 / 0.24);
     --focus: #4c82f7;
@@ -155,7 +158,7 @@
     --av-yellow: #f4c53e;
     --av-teal: #2db9b0;
     --av-sand: #d9c2a0;
-    --av-gray: #8b919c;
+    --av-gray: #8f8f8f;
 
     color-scheme: dark;
   }
@@ -164,18 +167,19 @@
 /* .theme-dark: a popover that stays dark over an always-dark surface (the computer view). */
 :root[data-theme="dark"],
 .theme-dark {
-  --panel: #15171b;
-  --sidebar: #101215;
-  --board: #15171b;
-  --card: #1e2126;
-  --elevated: #1e2126;
-  --elevated-hover: #2f333a;
-  --bubble-bot: #1e2126;
-  --bubble-user: #3b4049;
-  --bubble-user-fg: #eef0f4;
-  --field: rgb(238 240 244 / 0.08);
-  --inset: #15171b;
-  --ink-rgb: 238 240 244;
+  --panel: #141414;
+  --sidebar: #101010;
+  --board: #141414;
+  --card: #1e1e1e;
+  --elevated: #1e1e1e;
+  --elevated-hover: #2e2e2e;
+  --bubble-bot: #1e1e1e;
+  --bubble-user: #383838;
+  --bubble-user-fg: #f0f0f0;
+  --field: rgb(240 240 240 / 0.08);
+  --shade: 0 0 0;
+  --inset: #141414;
+  --ink-rgb: 240 240 240;
   --ink: rgb(var(--ink-rgb));
   --ink-60: rgb(var(--ink-rgb) / 0.68);
   --ink-40: rgb(var(--ink-rgb) / 0.54);
@@ -191,9 +195,9 @@
   --icon: rgb(var(--ink-rgb) / 0.92);
   --accent: #3f6fe0;
   --accent-hover: #5685f2;
-  --primary: #eef0f4;
-  --primary-fg: #15171b;
-  --primary-hover: #d5d8de;
+  --primary: #f0f0f0;
+  --primary-fg: #141414;
+  --primary-hover: #d6d6d6;
   --blue: #4c82f7;
   --link: #8ab0ff;
   --purple: #b7a1ff;
@@ -206,15 +210,15 @@
   --running-fg: #8ab0ff;
   --code-fg: #f0987a;
   --overlay: rgb(0 0 0 / 0.7);
-  --computer-bar: #101215;
+  --computer-bar: #101010;
   --shadow-pop:
     0 10px 20px -3px rgb(0 0 0 / 0.48), 0 4px 6px -4px rgb(0 0 0 / 0.32),
-    0 0 0 1px rgb(238 240 244 / 0.12);
+    0 0 0 1px rgb(240 240 240 / 0.12);
   --shadow-modal:
     0 20px 32px -5px rgb(0 0 0 / 0.56), 0 8px 12px -6px rgb(0 0 0 / 0.36),
-    0 0 0 1px rgb(238 240 244 / 0.12);
+    0 0 0 1px rgb(240 240 240 / 0.12);
   --shadow-inline:
-    inset 0 0 0 0.5px rgb(238 240 244 / 0.12), 0 4px 12px -1px rgb(0 0 0 / 0.36),
+    inset 0 0 0 0.5px rgb(240 240 240 / 0.12), 0 4px 12px -1px rgb(0 0 0 / 0.36),
     0 2px 4px -2px rgb(0 0 0 / 0.24);
   --shadow-field: 0 2px 8px -1px rgb(0 0 0 / 0.24), 0 1px 2px rgb(0 0 0 / 0.24);
   --focus: #4c82f7;
@@ -232,7 +236,7 @@
   --av-yellow: #f4c53e;
   --av-teal: #2db9b0;
   --av-sand: #d9c2a0;
-  --av-gray: #8b919c;
+  --av-gray: #8f8f8f;
 
   color-scheme: dark;
 }
@@ -374,6 +378,30 @@
 :root[data-quick="1"],
 :root[data-quick="1"] body {
   background: transparent;
+}
+
+/* A chat's header floats over it: messages scroll underneath and fade out toward the top. Only its
+   buttons take the pointer, so the wheel works over it too. */
+.chat-header {
+  pointer-events: none;
+}
+.chat-header > button {
+  pointer-events: auto;
+}
+.chat-header::before {
+  content: "";
+  position: absolute;
+  z-index: -1; /* under the buttons */
+  inset: 0 0 auto;
+  height: 108px;
+  background: linear-gradient(
+    rgb(var(--shade)),
+    rgb(var(--shade) / 0.92) 22%,
+    rgb(var(--shade) / 0.68) 46%,
+    rgb(var(--shade) / 0.32) 70%,
+    rgb(var(--shade) / 0.1) 87%,
+    transparent
+  );
 }
 
 /* Electron (macOS hiddenInset): header rows and a full-width top strip drag the window. */

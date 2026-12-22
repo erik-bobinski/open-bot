@@ -42,7 +42,7 @@ export const AVATAR_HEX: Record<AvatarColor, string> = {
   blue: "#4f8eff",
   purple: "#9d72ff",
   pink: "#f47db8",
-  gray: "#8b919c",
+  gray: "#8f8f8f",
 };
 export const AVATAR_INK = "#141414";
 

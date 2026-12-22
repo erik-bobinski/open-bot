@@ -62,7 +62,7 @@ function BotChat({ threadId }: { threadId: string }) {
   }
 
   return (
-    <div className="flex h-full min-w-0 flex-col bg-panel">
+    <div className="relative flex h-full min-w-0 flex-col bg-panel">
       <ChatHeader bot={bot} thread={thread} view={view} />
       <Transcript bot={bot} thread={thread} view={view} streamError={streamError} />
     </div>
@@ -85,7 +85,7 @@ function ChatHeader({
   // Header: no rule, the bot as a centered pill (it opens the details), round
   // buttons on the right.
   return (
-    <header className="app-drag relative flex h-[60px] shrink-0 items-center gap-1.5 px-3">
+    <header className="chat-header app-drag absolute inset-x-0 top-0 z-10 flex h-[60px] items-center gap-1.5 px-3">
       <IconButton
         label="Open sidebar"
         round

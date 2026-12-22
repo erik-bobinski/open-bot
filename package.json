@@ -17,6 +17,8 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "test": "vp run -r test",
+    "verify": "node apps/gateway/verify/verify.mjs",
+    "verify:desktop": "node apps/desktop/verify.mjs",
     "release:stable": "node apps/gateway/scripts/desktop-builds.mjs stable"
   },
   "devDependencies": {

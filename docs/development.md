@@ -18,6 +18,18 @@ node apps/gateway/src/bin.ts serve --port 4774 --data-dir /tmp/open-bot-dev   # 
 pnpm --filter @open-bot/web dev                                                # UI with HMR
 ```
 
+Then the real apps, a few seconds each (GitHub runs all of this on every push, `checks.yml`):
+
+```sh
+pnpm --filter @open-bot/web build && pnpm run verify                 # the web app, in a browser
+pnpm --filter @open-bot/desktop exec vp pack && pnpm run verify:desktop
+pnpm run verify -- --live                                            # the gateway running here, after a deploy
+```
+
+`verify` starts a gateway with sample chats and checks what's on screen in dark and light: add a
+check there (`apps/gateway/verify/verify.mjs`) with every visible change. Its screenshots are in
+`verify-output/`.
+
 Smoke tests against a running gateway:
 
 ```sh

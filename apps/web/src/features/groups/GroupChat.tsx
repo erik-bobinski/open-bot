@@ -25,7 +25,7 @@ export function GroupChat({ group }: { group: Group }) {
   const streamError = useChatStream(group.id);
   useMarkSeen(group.id, group.lastSeq);
   return (
-    <div className="flex h-full min-w-0 flex-col bg-panel">
+    <div className="relative flex h-full min-w-0 flex-col bg-panel">
       <Header group={group} />
       <Transcript group={group} view={view} streamError={streamError} />
     </div>
@@ -36,7 +36,7 @@ function Header({ group }: { group: Group }) {
   const detailsOpen = useUi((s) => s.detailsOpen);
   const title = useActivity((s) => groupTitle(group, s.bots));
   return (
-    <header className="app-drag relative flex h-[60px] shrink-0 items-center gap-1.5 px-3">
+    <header className="chat-header app-drag absolute inset-x-0 top-0 z-10 flex h-[60px] items-center gap-1.5 px-3">
       <IconButton
         label="Open sidebar"
         round

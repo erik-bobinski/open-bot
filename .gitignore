@@ -12,3 +12,4 @@ release
 apps/mobile/ios/
 apps/mobile/android/
 apps/mobile/dist/
+verify-output/

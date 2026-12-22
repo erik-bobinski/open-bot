@@ -68,10 +68,10 @@ export function TerminalPane({
       allowProposedApi: false,
       // The terminal lives in the computer view's dark chrome in both themes.
       theme: {
-        background: "#101215",
+        background: "#101010",
         foreground: "#e8e8e8",
         cursor: "#f2f2f2",
-        cursorAccent: "#101215",
+        cursorAccent: "#101010",
         selectionBackground: "rgba(255,255,255,0.22)",
       },
     });
@@ -182,7 +182,7 @@ export function TerminalPane({
   }, [visible]);
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col bg-[#101215]">
+    <div className="relative flex h-full min-h-0 flex-col bg-[#101010]">
       <div ref={host} className="term-host min-h-0 flex-1 overflow-hidden" />
       {exited !== null ? (
         <div className="absolute right-3 bottom-3">

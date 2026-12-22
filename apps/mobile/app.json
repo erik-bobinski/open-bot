@@ -23,7 +23,7 @@
         "backgroundColor": "#ffffff",
         "dark": {
           "image": "./assets/splash-icon.png",
-          "backgroundColor": "#15171b"
+          "backgroundColor": "#141414"
         }
       }
     },
@@ -40,7 +40,7 @@
         "backgroundColor": "#ffffff",
         "dark": {
           "image": "./assets/splash-icon.png",
-          "backgroundColor": "#15171b"
+          "backgroundColor": "#141414"
         }
       }
     },
@@ -75,7 +75,7 @@
           "backgroundColor": "#ffffff",
           "dark": {
             "image": "./assets/splash-icon.png",
-            "backgroundColor": "#15171b"
+            "backgroundColor": "#141414"
           }
         }
       ]

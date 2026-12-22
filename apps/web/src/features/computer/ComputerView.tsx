@@ -172,7 +172,7 @@ function ComputerOverlay({ open }: { open: boolean }) {
         releaseControl();
       }}
       className={cx(
-        "fixed inset-0 z-40 animate-fade-in flex-col bg-[#15171b] text-white outline-none [color-scheme:dark]",
+        "fixed inset-0 z-40 animate-fade-in flex-col bg-[#141414] text-white outline-none [color-scheme:dark]",
         open ? "flex" : "hidden",
       )}
     >
@@ -265,7 +265,7 @@ function ComputerOverlay({ open }: { open: boolean }) {
         {terms.length > 0 ? (
           <div
             className={cx(
-              "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg bg-[#101215] shadow-[0_0_0_0.5px_rgb(255_255_255/0.12)]",
+              "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg bg-[#101010] shadow-[0_0_0_0.5px_rgb(255_255_255/0.12)]",
               "lg:w-[42%] lg:max-w-[720px] max-lg:h-[45%]",
               !showTerminal && "hidden",
             )}
@@ -341,7 +341,7 @@ function ComputerOverlay({ open }: { open: boolean }) {
 
       {/* Control pill: what you're doing, how to get out, and the one action. */}
       <div className="flex shrink-0 items-center justify-center gap-2 px-3 pt-1 pb-4">
-        <div className="flex h-11 items-center gap-1 rounded-full bg-[#1e2126]/95 py-1 pr-1 pl-3.5 shadow-[0_10px_30px_rgb(0_0_0/0.5),0_0_0_1px_rgb(255_255_255/0.1)] backdrop-blur">
+        <div className="flex h-11 items-center gap-1 rounded-full bg-[#1e1e1e]/95 py-1 pr-1 pl-3.5 shadow-[0_10px_30px_rgb(0_0_0/0.5),0_0_0_1px_rgb(255_255_255/0.1)] backdrop-blur">
           {control ? (
             <>
               <span className="size-2 rounded-full bg-purple" />
@@ -486,7 +486,7 @@ function RecordButton({
   if (!recordingSupported()) return null;
   const secs = rec ? Math.max(0, Math.floor((now - rec.startedAt) / 1000)) : 0;
   const base =
-    "inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#1e2126]/95 shadow-[0_10px_30px_rgb(0_0_0/0.5),0_0_0_1px_rgb(255_255_255/0.1)]";
+    "inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#1e1e1e]/95 shadow-[0_10px_30px_rgb(0_0_0/0.5),0_0_0_1px_rgb(255_255_255/0.1)]";
   if (done)
     return (
       <div className={cx(base, "px-1.5")}>
@@ -585,12 +585,12 @@ function SettingsMenu({
         aria-expanded={open}
         title="Open an app, display and quality"
         onClick={() => setOpen(!open)}
-        className="inline-flex size-11 items-center justify-center rounded-full bg-[#1e2126]/95 text-white/80 shadow-[0_10px_30px_rgb(0_0_0/0.5),0_0_0_1px_rgb(255_255_255/0.1)] hover:text-white"
+        className="inline-flex size-11 items-center justify-center rounded-full bg-[#1e1e1e]/95 text-white/80 shadow-[0_10px_30px_rgb(0_0_0/0.5),0_0_0_1px_rgb(255_255_255/0.1)] hover:text-white"
       >
         <MoreHorizontal className={ICON} />
       </button>
       {open ? (
-        <div className="absolute right-0 bottom-[52px] z-10 flex w-[240px] animate-pop-in flex-col gap-2 rounded-2xl bg-[#1e2126] p-3 shadow-[0_10px_30px_rgb(0_0_0/0.6),0_0_0_1px_rgb(255_255_255/0.1)]">
+        <div className="absolute right-0 bottom-[52px] z-10 flex w-[240px] animate-pop-in flex-col gap-2 rounded-2xl bg-[#1e1e1e] p-3 shadow-[0_10px_30px_rgb(0_0_0/0.6),0_0_0_1px_rgb(255_255_255/0.1)]">
           {apps.length ? (
             <div className="flex flex-col gap-1">
               <span className="px-1 text-[12px] text-white/50">Open on this computer</span>

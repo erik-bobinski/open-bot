@@ -181,9 +181,9 @@ export function ChatScroller({
             if (showJump === bottom) setShowJump(!bottom);
             maybeLoadOlder(el);
           }}
-          className="h-full overflow-x-hidden overflow-y-auto"
+          className="h-full scroll-pt-[72px] overflow-x-hidden overflow-y-auto"
         >
-          <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col px-4 pt-2 pb-6">
+          <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col px-4 pt-[72px] pb-6">
             {loading ? (
               <div className="flex flex-1 items-center justify-center text-ink-40">
                 <Spinner />

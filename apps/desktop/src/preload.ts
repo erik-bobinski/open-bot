@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld("openBot", {
   /** Gateway URL baked into this build + a device name for pairing requests. */
   getDefaults: (): Promise<{ url: string; deviceName: string } | null> =>
     ipcRenderer.invoke("openbot:getDefaults"),
+  /** The app's theme setting, so the window bar matches: "system", "light" or "dark". */
+  setTheme: (theme: string): Promise<void> => ipcRenderer.invoke("openbot:setTheme", theme),
   /** Unread count on the Dock / taskbar icon (0 clears it). */
   setBadge: (count: number): Promise<void> => ipcRenderer.invoke("openbot:setBadge", count),
   notify: (notification: { title: string; body: string }): Promise<void> =>

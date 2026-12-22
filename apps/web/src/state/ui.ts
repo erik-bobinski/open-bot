@@ -235,6 +235,7 @@ export function applyTheme(theme: Theme): void {
     const root = document.documentElement;
     if (theme === "system") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", theme);
+    void window.openBot?.setTheme?.(theme);
   } catch {
     // no DOM (tests)
   }

@@ -1,0 +1,74 @@
+/**
+ * Fills a data dir with bots and chats for `pnpm run verify` (see verify.mjs): written straight to
+ * the store, so no agent runs and nothing is spent.
+ *
+ *   node apps/gateway/verify/seed.ts <dataDir>
+ */
+import * as NodePath from "node:path";
+
+import type { BotInput, ThreadEvent } from "@open-bot/contracts";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+
+import { GatewayConfig } from "../src/config.ts";
+import { layer as storeLayer, Store } from "../src/store.ts";
+
+const dataDir = NodePath.resolve(process.argv[2] ?? "");
+
+const bot = (name: string, avatar: BotInput["avatar"]): BotInput => ({
+  name,
+  avatar,
+  provider: "claude",
+  model: null,
+  cwd: dataDir,
+  instructions: `You're ${name}, a sample bot.`,
+  runtimeMode: "approval-required",
+  computerUse: false,
+  reasoningEffort: null,
+});
+
+const LONG =
+  "The **quick** brown fox jumps over the lazy dog, then stops to think about what a reply looks like when it runs to a few lines in the chat.";
+
+const program = Effect.gen(function* () {
+  const store = yield* Store;
+  const add = (threadId: string, events: ReadonlyArray<ThreadEvent>) =>
+    Effect.forEach(events, (event) => store.appendEvent(threadId, event), { discard: true });
+
+  const alice = yield* store.createBot(bot("Alice", { shape: "frog", color: "green" }));
+  const bob = yield* store.createBot(bot("Bob", { shape: "fox", color: "red" }));
+
+  // A chat long enough to scroll under its header.
+  const chat = yield* store.createThread(alice.id, "Long chat");
+  for (let i = 1; i <= 14; i++)
+    yield* add(chat.id, [
+      { _tag: "UserMessage", itemId: `u${i}`, text: `Question ${i}` },
+      { _tag: "TurnStarted", turnId: `t${i}` },
+      { _tag: "AssistantMessage", itemId: `a${i}`, text: `Answer ${i}. ${LONG}` },
+      { _tag: "TurnFinished", turnId: `t${i}`, status: "completed", error: null },
+    ]);
+
+  const second = yield* store.createThread(bob.id, "Short chat");
+  yield* add(second.id, [
+    { _tag: "UserMessage", itemId: "u1", text: "Hi" },
+    { _tag: "TurnStarted", turnId: "t1" },
+    { _tag: "AssistantMessage", itemId: "a1", text: "Hello!" },
+    { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
+  ]);
+  console.log(JSON.stringify({ long: chat.id, short: second.id }));
+});
+
+const config = Layer.succeed(GatewayConfig, {
+  host: "127.0.0.1",
+  port: 0,
+  dataDir,
+  dbPath: NodePath.join(dataDir, "gateway.sqlite"),
+  token: Redacted.make("seed"),
+  webDistDir: null,
+  defaultCwd: dataDir,
+  allowedOrigins: [],
+});
+await Effect.runPromise(
+  program.pipe(Effect.provide(storeLayer.pipe(Layer.provide(config))), Effect.scoped),
+);

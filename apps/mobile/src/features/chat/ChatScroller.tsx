@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, Spinner } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
+import { useChatHeaderHeight } from "./ChatHeader.tsx";
 import { Text } from "./Text.tsx";
 
 /**
@@ -112,6 +113,7 @@ export function ChatScroller<T>({
   composer: (bottomInset: number) => ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const header = useChatHeaderHeight();
   const colors = useColors();
   const keyboard = useKeyboardShown();
   // The live status line ("Thinking…") is the newest row, not a list header: it appears just as
@@ -166,15 +168,18 @@ export function ChatScroller<T>({
             onEndReached={() => void loadOlder(chatId)}
             onEndReachedThreshold={1.5}
             ListFooterComponent={
-              view?.loadingOlder ? (
-                <View className="items-center py-4">
-                  <Spinner />
-                </View>
-              ) : (
-                <View className="h-2" />
-              )
+              // The top of the chat, clear of the header floating over it.
+              <View style={{ paddingTop: header + 8 }}>
+                {view?.loadingOlder ? (
+                  <View className="items-center py-4">
+                    <Spinner />
+                  </View>
+                ) : null}
+              </View>
             }
             contentContainerClassName="px-4"
+            // Upside down, like the list: its bottom is the top of the screen.
+            scrollIndicatorInsets={{ bottom: header }}
             maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 48 }}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"

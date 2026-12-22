@@ -1,0 +1,321 @@
+// Checks the real app, not its parts: starts a gateway from this checkout with sample chats, opens
+// the web app it serves in a headless browser, and looks at what's on screen, in dark and light.
+//
+//   pnpm run verify                 build the web app first: pnpm --filter @open-bot/web build
+//   pnpm run verify -- --live       the running gateway on this machine instead, looking only:
+//                                   it's up, on this commit, serving this build, and the app loads
+//
+// Screenshots go to verify-output/. Exits 1 when a check fails.
+import { execFileSync, spawn } from "node:child_process";
+import fs from "node:fs";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { launch } from "./browser.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const out = path.join(root, "verify-output");
+const live = process.argv.includes("--live");
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+
+const results = [];
+const check = async (name, run) => {
+  const started = Date.now();
+  try {
+    await run();
+    results.push(true);
+    console.log(`  ok    ${name} (${Date.now() - started} ms)`);
+  } catch (error) {
+    results.push(false);
+    console.log(`  FAIL  ${name}\n        ${error.message}`);
+  }
+};
+const expect = (ok, message) => {
+  if (!ok) throw new Error(message);
+};
+
+/** A page signed in to `gateway`. */
+const connected = (gateway, token) =>
+  `if (location.origin === ${JSON.stringify(gateway)}) localStorage.setItem("open-bot.connection", ${JSON.stringify(
+    JSON.stringify({ url: gateway, token }),
+  )});`;
+
+/** The chat's scroller, in the page. */
+const SCROLLER = `[...document.querySelectorAll("div")].find((d) => d.className.includes?.("scroll-pt-"))`;
+
+const cleanups = [];
+const cleanUp = async () => {
+  for (const undo of cleanups.splice(0).reverse()) await undo();
+};
+for (const signal of ["SIGINT", "SIGTERM"])
+  process.once(signal, () => void cleanUp().then(() => process.exit(1)));
+/** A browser of its own: Chromium only draws the tab in front, so parallel checks can't share. */
+const newBrowser = async () => {
+  const browser = await launch();
+  cleanups.push(browser.close);
+  return browser;
+};
+try {
+  await (live ? verifyLive() : verifyBuild());
+} catch (error) {
+  results.push(false);
+  console.log(`  FAIL  ${error.message}`);
+} finally {
+  await cleanUp();
+}
+const failed = results.filter((ok) => !ok).length;
+console.log(failed ? `${failed} of ${results.length} failed` : `all ${results.length} passed`);
+process.exit(failed ? 1 : 0);
+
+async function verifyBuild() {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "open-bot-verify-"));
+  const seeded = JSON.parse(
+    execFileSync("node", ["apps/gateway/verify/seed.ts", dataDir], { cwd: root, encoding: "utf8" }),
+  );
+  const port = await freePort();
+  const gateway = `http://127.0.0.1:${port}`;
+  const server = spawn(
+    "node",
+    [
+      "apps/gateway/src/bin.ts",
+      "serve",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      String(port),
+      "--data-dir",
+      dataDir,
+    ],
+    { cwd: root, stdio: ["ignore", "ignore", fs.openSync(path.join(out, "gateway.log"), "w")] },
+  );
+  cleanups.push(async () => {
+    const gone = new Promise((done) => server.once("exit", done));
+    server.kill();
+    await gone;
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
+  await up(gateway);
+  const token = fs.readFileSync(path.join(dataDir, "token"), "utf8").trim();
+  const app = { gateway, init: connected(gateway, token), seeded };
+  await Promise.all([themeChecks(app, "dark"), themeChecks(app, "light"), layoutChecks(app)]);
+}
+
+async function openChat(browser, app, id, options) {
+  const page = await browser.open({
+    url: `${app.gateway}/#thread=${id}`,
+    init: app.init,
+    ...options,
+  });
+  await page.until("the chat shows", () => document.querySelector(".chat-header") !== null);
+  return page;
+}
+
+async function themeChecks(app, theme) {
+  const page = await openChat(await newBrowser(), app, app.seeded.long, { theme });
+  await page.until("the messages are there", () => document.body.innerText.includes("Answer 14"));
+
+  await check(`${theme}: the neutrals have no tint`, async () => {
+    const tinted = await page.run(() => {
+      const style = getComputedStyle(document.documentElement);
+      const probe = document.body.appendChild(document.createElement("i"));
+      const names = [
+        "panel",
+        "sidebar",
+        "board",
+        "card",
+        "elevated",
+        "elevated-hover",
+        "bubble-bot",
+        "bubble-user",
+        "bubble-user-fg",
+        "inset",
+        "ink",
+        "primary",
+        "primary-fg",
+        "computer-bar",
+      ];
+      const off = names.filter((name) => {
+        probe.style.color = style.getPropertyValue(`--${name}`);
+        const [r, g, b] = getComputedStyle(probe).color.match(/\d+/g).map(Number);
+        return r !== g || g !== b;
+      });
+      probe.remove();
+      return off;
+    });
+    expect(!tinted.length, `tinted: ${tinted.join(", ")}`);
+  });
+
+  await check(`${theme}: the chat fades out under its header`, async () => {
+    const { left, width } = await page.run(() => {
+      const r = document.querySelector(".chat-header").getBoundingClientRect();
+      return { left: r.left, width: r.width };
+    });
+    await page.run(`() => { const s = ${SCROLLER}; s.scrollTop = s.scrollHeight / 2; }`);
+    const x = left + width * 0.04; // beside the messages: just the pane
+    const [top, middle, below] = await page.pixels([
+      [x, 0],
+      [x, 50],
+      [x, 200],
+    ]);
+    const end = theme === "dark" ? 0 : 255;
+    expect(
+      top.every((c) => Math.abs(c - end) <= 2),
+      `the top is rgb(${top}), not ${end ? "white" : "black"}`,
+    );
+    if (theme === "dark")
+      expect(
+        middle[0] > top[0] && middle[0] < below[0],
+        `no fade: ${top[0]}, ${middle[0]}, ${below[0]}`,
+      );
+    const under = await page.run(() =>
+      [...document.querySelectorAll("p")].some((p) => {
+        const r = p.getBoundingClientRect();
+        return r.top < 50 && r.bottom > 0;
+      }),
+    );
+    expect(under, "no message runs under the header");
+  });
+
+  await check(`${theme}: the header's buttons aren't dimmed by the fade`, async () => {
+    const { points, elevated } = await page.run(() => {
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.color = "var(--elevated)";
+      const elevated = getComputedStyle(probe).color.match(/\d+/g).map(Number);
+      probe.remove();
+      const buttons = [...document.querySelectorAll(".chat-header button")];
+      const boxes = buttons.map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
+      return { elevated, points: boxes.map((r) => [r.left + 5, r.top + r.height / 2]) };
+    });
+    for (const [i, color] of (await page.pixels(points)).entries())
+      expect(
+        color.every((c, n) => Math.abs(c - elevated[n]) <= 3),
+        `button ${i + 1} is rgb(${color}), not rgb(${elevated})`,
+      );
+  });
+
+  await check(`${theme}: the wheel scrolls over the header too`, async () => {
+    const at = `() => ${SCROLLER}.scrollTop`;
+    const before = await page.run(at);
+    const x = await page.run(
+      () => document.querySelector(".chat-header").getBoundingClientRect().left + 40,
+    );
+    await page.wheel(x + 80, 30, -200);
+    await page.until("it scrolled", `(was) => ${SCROLLER}.scrollTop < was`, before);
+  });
+
+  await check(`${theme}: no errors in the console`, () =>
+    expect(!page.errors.length, page.errors.join("\n")),
+  );
+  await page.screenshot(path.join(out, `chat-${theme}.png`));
+  page.close();
+}
+
+async function layoutChecks(app) {
+  const browser = await newBrowser();
+  await check("an update doesn't squeeze the sidebar's footer", async () => {
+    const init = `${app.init} window.openBot = { getAppInfo: async () => ({ version: "0.0.1", update: { status: "available", version: "9.9.9" } }), onUpdateState: () => () => {} };`;
+    const page = await openChat(browser, app, app.seeded.short, { init });
+    const boxes = await page.until("the update button shows", () => {
+      const box = (label) =>
+        document.querySelector(`[aria-label^="${label}"]`)?.getBoundingClientRect().toJSON();
+      const found = { update: box("Update to"), settings: box("Settings") };
+      return found.update && found.settings ? found : null;
+    });
+    expect(boxes.update.bottom <= boxes.settings.top, "it's on the footer's row");
+    await page.screenshot(path.join(out, "update.png"));
+    page.close();
+  });
+
+  await check("a new bot can be made", async () => {
+    const page = await openChat(browser, app, app.seeded.short, {});
+    const press = (text) =>
+      page.until(
+        `"${text}" is there`,
+        (t) => {
+          const button = [...document.querySelectorAll("button, [role=menuitem]")].find((b) =>
+            (b.getAttribute("aria-label") ?? b.textContent).trim().startsWith(t),
+          );
+          button?.click();
+          return Boolean(button);
+        },
+        text,
+      );
+    await press("New");
+    await press("New bot");
+    await page.until(
+      "the avatars show",
+      () => document.querySelectorAll("[aria-label=Creatures] [role=radio]").length >= 16,
+    );
+    await page.screenshot(path.join(out, "new-bot.png"));
+    expect(!page.errors.length, page.errors.join("\n"));
+    page.close();
+  });
+}
+
+async function verifyLive() {
+  const gateway = process.env.OPEN_BOT_URL ?? "http://127.0.0.1:4773";
+  const home = process.env.OPEN_BOT_HOME ?? path.join(os.homedir(), ".open-bot");
+  const token = fs.readFileSync(path.join(home, "token"), "utf8").trim();
+  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+  await check("the gateway is up", () => up(gateway));
+  await check("it serves this checkout's web build", async () => {
+    const asset = (html) => /assets\/index-[\w-]+\.js/.exec(html)?.[0];
+    const served = asset(await (await fetch(gateway)).text());
+    const built = asset(fs.readFileSync(path.join(root, "apps/web/dist/index.html"), "utf8"));
+    expect(served && served === built, `it serves ${served}, the build is ${built}`);
+  });
+  const browser = await newBrowser();
+  const page = await browser.open({ url: gateway, init: connected(gateway, token) });
+  await check("the app loads with your bots", () =>
+    page.until("the bots show", () => document.querySelectorAll("nav .blob").length > 0),
+  );
+  await check("the gateway runs this commit", async () => {
+    await page.run(() => document.querySelector("[aria-label=Settings]").click());
+    const commit = await page.until("Settings → About shows the gateway", () => {
+      [...document.querySelectorAll("button")]
+        .find((b) => b.textContent.trim() === "About")
+        ?.click();
+      return /Gateway [\d.]+\s*Build (\w+)/.exec(document.body.innerText)?.[1];
+    });
+    // Only what the gateway runs matters: a later commit elsewhere doesn't need a restart.
+    const changed = git(
+      "diff",
+      "--name-only",
+      commit,
+      "HEAD",
+      "--",
+      "apps/gateway/src",
+      "packages/contracts/src",
+    );
+    expect(!changed, `it runs ${commit}; since then: ${changed.split("\n").join(", ")}`);
+  });
+  await check("no errors in the console", () =>
+    expect(!page.errors.length, page.errors.join("\n")),
+  );
+  page.close();
+}
+
+async function up(gateway) {
+  for (let i = 0; i < 150; i++) {
+    try {
+      if ((await (await fetch(`${gateway}/health`)).json()).ok) return;
+    } catch {
+      // starting
+    }
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  throw new Error(`No answer from ${gateway}/health`);
+}
+
+function freePort() {
+  return new Promise((done) => {
+    const server = net.createServer();
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => done(port));
+    });
+  });
+}

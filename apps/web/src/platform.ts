@@ -9,6 +9,8 @@ export interface OpenBotBridge {
   readonly platform?: string;
   readonly getConnection?: () => Promise<ConnectionSettings | null>;
   readonly setConnection?: (settings: ConnectionSettings) => Promise<unknown> | void;
+  /** The theme setting, for the window bar the OS draws. */
+  readonly setTheme?: (theme: string) => Promise<void>;
   readonly setBadge?: (count: number) => Promise<unknown> | void;
   readonly notify?: (notification: { title: string; body: string }) => Promise<unknown> | void;
   /** Gateway URL baked into the desktop build + a device name for pairing requests. */
