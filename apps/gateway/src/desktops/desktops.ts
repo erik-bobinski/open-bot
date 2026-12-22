@@ -22,6 +22,7 @@ import { GatewayConfig } from "../config.ts";
 import { Store } from "../store.ts";
 import { runBuffer, which } from "../providers/process.ts";
 import { availableApps, dockApp } from "../launchApps.ts";
+import { screenshot } from "../screenshot.ts";
 import { setOutputMode, type Toplevels, trackToplevels } from "./desktopClient.ts";
 import { writeCompositorFiles, writeHomeFiles } from "./look.ts";
 import { addVirtualKeyboard, type VirtualKeyboard } from "./virtualKeyboard.ts";
@@ -500,14 +501,8 @@ function desktopComputer(opts: {
   const capture = (req: ScreenRequest) =>
     Effect.gen(function* () {
       if (!tools.grim) return yield* fail("grim is not installed on the gateway");
-      const scale = Math.min(1, Math.max(0.1, req.scale));
-      const quality = Math.round(Math.min(95, Math.max(10, req.quality)));
       const r = yield* Effect.promise(() =>
-        runBuffer(
-          tools.grim!,
-          ["-t", "jpeg", "-q", String(quality), "-s", String(scale), "-o", OUTPUT, "-"],
-          env,
-        ),
+        screenshot(tools.grim!, { output: OUTPUT, scale: req.scale, quality: req.quality }, env),
       );
       if (r.code !== 0 || r.stdout.length === 0)
         return yield* fail(`screen capture failed: ${r.stderr.trim()}`);
@@ -516,7 +511,7 @@ function desktopComputer(opts: {
         display: OUTPUT,
         width: WIDTH,
         height: HEIGHT,
-        mime: "image/jpeg",
+        mime: r.mime,
         data: r.stdout.toString("base64"),
         at: Date.now(),
       } satisfies ScreenFrame;

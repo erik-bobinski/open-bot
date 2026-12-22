@@ -190,10 +190,10 @@ const problem = await Effect.runPromise(
         if (failures.length === before) return;
         // What was on that desktop when it went wrong.
         const shot = { display: OUTPUT, intervalMs: 1000, scale: 0.6, quality: 80 };
-        const { data } = yield* computer.capture(shot);
+        const { data, mime } = yield* computer.capture(shot);
         NodeFS.mkdirSync(OUT, { recursive: true });
         NodeFS.writeFileSync(
-          NodePath.join(OUT, `keyboard-${name}.jpg`),
+          NodePath.join(OUT, `keyboard-${name}.${mime.split("/")[1]}`),
           Buffer.from(data, "base64"),
         );
       }).pipe(Effect.catch((error) => Effect.sync(() => report(name, [error.message]))));

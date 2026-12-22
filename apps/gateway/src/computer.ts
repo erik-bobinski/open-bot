@@ -22,7 +22,8 @@ import * as Stream from "effect/Stream";
 import { addVirtualKeyboard, type VirtualKeyboard } from "./desktops/virtualKeyboard.ts";
 import { connectWayland, type WaylandConnection } from "./desktops/wayland.ts";
 import { availableApps } from "./launchApps.ts";
-import { run, runBuffer, which } from "./providers/process.ts";
+import { run, which } from "./providers/process.ts";
+import { screenshot } from "./screenshot.ts";
 
 /**
  * Remote control of the gateway host's live Wayland session (Hyprland):
@@ -300,14 +301,8 @@ export const make = Effect.gen(function* () {
     Effect.gen(function* () {
       if (!tools.grim) return yield* fail("grim is not installed on the gateway host");
       const d = yield* resolveDisplay(req.display);
-      const scale = Math.min(1, Math.max(0.1, req.scale));
-      const quality = Math.round(Math.min(95, Math.max(10, req.quality)));
       const r = yield* Effect.promise(() =>
-        runBuffer(
-          tools.grim!,
-          ["-t", "jpeg", "-q", String(quality), "-s", String(scale), "-o", d.name, "-"],
-          env,
-        ),
+        screenshot(tools.grim!, { output: d.name, scale: req.scale, quality: req.quality }, env),
       );
       if (r.code !== 0 || r.stdout.length === 0)
         return yield* fail(`screen capture failed: ${r.stderr.trim()}`);
@@ -315,7 +310,7 @@ export const make = Effect.gen(function* () {
         display: d.name,
         width: d.width,
         height: d.height,
-        mime: "image/jpeg",
+        mime: r.mime,
         data: r.stdout.toString("base64"),
         at: Date.now(),
       } satisfies ScreenFrame;
