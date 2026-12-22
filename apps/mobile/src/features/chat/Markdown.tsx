@@ -11,7 +11,15 @@ import type {
   TableCell,
 } from "mdast";
 import { memo, useMemo, useState, type ReactNode } from "react";
-import { Linking, Platform, Pressable, ScrollView, Text as Span, View } from "react-native";
+import {
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text as Span,
+  View,
+  type ScrollViewProps,
+} from "react-native";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
@@ -257,6 +265,16 @@ const plain = (node: { children?: unknown[]; value?: unknown }): string =>
       ? node.children.map((c) => plain(c as { children?: unknown[]; value?: unknown })).join("")
       : "";
 
+/**
+ * What's too wide for a bubble scrolls sideways in it. A ScrollView grows to fill its parent, and
+ * a bubble is as tall as what's in it: on iOS the two made a bubble thousands of points tall.
+ */
+function Sideways(props: ScrollViewProps) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="grow-0" {...props} />
+  );
+}
+
 function TableView({ table, ctx }: { table: Table; ctx: Ctx }) {
   const cols = Math.max(...table.children.map((r) => r.children.length));
   const widths = Array.from({ length: cols }, (_, c) => {
@@ -269,7 +287,7 @@ function TableView({ table, ctx }: { table: Table; ctx: Ctx }) {
   const align = (c: number) =>
     table.align?.[c] === "center" ? "center" : table.align?.[c] === "right" ? "right" : "left";
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false}>
+    <Sideways bounces={false}>
       <View className="border-t-[0.5px] border-l-[0.5px] border-ink-15">
         {table.children.map((row, r) => (
           <View key={r} className="flex-row">
@@ -298,7 +316,7 @@ function TableView({ table, ctx }: { table: Table; ctx: Ctx }) {
           </View>
         ))}
       </View>
-    </ScrollView>
+    </Sideways>
   );
 }
 
@@ -466,15 +484,11 @@ function CodeBlock({ code, language }: { code: string; language: string | undefi
           <Text className="text-[13px] text-ink-60">{copied ? "Copied" : "Copy"}</Text>
         </Pressable>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerClassName="px-3 py-2.5"
-      >
+      <Sideways contentContainerClassName="px-3 py-2.5">
         <Text selectable className="font-mono text-[14px] leading-[21px] text-ink">
           {code}
         </Text>
-      </ScrollView>
+      </Sideways>
     </View>
   );
 }
