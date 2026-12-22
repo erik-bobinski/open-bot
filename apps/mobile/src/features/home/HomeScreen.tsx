@@ -466,6 +466,7 @@ const BotEntry = memo(function BotEntry({
             ? { text: `Draft: ${markdownPreview(draft) || draft}`, tone: "normal" }
             : status
         }
+        busyLine={focus?.status === "running" ? rowStatusLine(focus, view).text : undefined}
         at={focus && focus.lastSeq > 0 ? focus.updatedAt : null}
         unread={unread}
         onOpen={() => {
@@ -542,6 +543,7 @@ const GroupEntry = memo(function GroupEntry({ group, ...props }: EntryProps & { 
             ? { text: `Draft: ${markdownPreview(draft) || draft}`, tone: "normal" }
             : groupLine(group, bots, step)
         }
+        busyLine={group.turns.length ? groupLine(group, bots).text : undefined}
         at={group.lastSeq > 0 ? group.updatedAt : null}
         unread={unread}
         muted={muted}
@@ -580,6 +582,7 @@ function Entry({
   name,
   avatar,
   line,
+  busyLine,
   at,
   unread,
   muted = false,
@@ -597,6 +600,8 @@ function Entry({
   /** `on`: the solid colour behind it. */
   avatar: (props: { size: number; hopping: boolean; on: string }) => ReactNode;
   line: { readonly text: string; readonly tone: "normal" | "attention" | "error" };
+  /** The line in plain words while it's at work, for screen readers (see LiveText). */
+  busyLine: string | undefined;
   /** When something last happened in it. */
   at: number | null;
   unread: boolean;
@@ -623,7 +628,7 @@ function Entry({
     <View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${name}${tile ? ", pinned" : ""}. ${line.text}${unread ? ". Unread" : ""}${muted ? ". Muted" : ""}`}
+        accessibilityLabel={`${name}${tile ? ", pinned" : ""}. ${busyLine ?? line.text}${unread ? ". Unread" : ""}${muted ? ". Muted" : ""}`}
         accessibilityHint="Opens the chat. Long press for actions."
         accessibilityActions={[{ name: "longpress", label: "Actions" }]}
         onAccessibilityAction={(e) => {
