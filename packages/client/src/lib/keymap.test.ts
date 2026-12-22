@@ -1,7 +1,7 @@
 import { EVDEV, NUMPAD_KEYS, PRINTING_KEYS } from "@open-bot/contracts/keyboard";
 import { describe, expect, it } from "vite-plus/test";
 
-import { type KeyLike, keyPress } from "./keymap.ts";
+import { HeldKeys, type KeyLike, keyPress } from "./keymap.ts";
 
 const press = (code: string, key: string, held: Partial<KeyLike> = {}, mac = false) =>
   keyPress(
@@ -40,5 +40,70 @@ describe("keyPress", () => {
   it("swaps ⌘ and Control on a Mac", () => {
     expect(press("MetaLeft", "Meta", { metaKey: true }, true)).toEqual(code("ControlLeft"));
     expect(press("ControlLeft", "Control", { ctrlKey: true }, true)).toEqual(code("MetaLeft"));
+  });
+});
+
+describe("HeldKeys", () => {
+  const typing = (mac: boolean) => {
+    const held = new HeldKeys(mac);
+    const sent: string[] = [];
+    const say = (actions: ReturnType<HeldKeys["press"]>) => {
+      for (const a of actions)
+        sent.push(a._tag === "Type" ? a.text : `${a.down ? "+" : "-"}${a.code}`);
+    };
+    return {
+      held,
+      sent,
+      down: (code: string, key: string, more: Partial<KeyLike & { repeat: boolean }> = {}) =>
+        say(
+          held.press({
+            code,
+            key,
+            ctrlKey: false,
+            altKey: false,
+            shiftKey: false,
+            metaKey: false,
+            repeat: false,
+            ...more,
+          }),
+        ),
+      up: (code: string) => say(held.release({ code })),
+    };
+  };
+  const [CTRL, C, SHIFT] = [EVDEV.ControlLeft, EVDEV.KeyC, EVDEV.ShiftLeft];
+
+  it("holds a key for as long as it's held here", () => {
+    const k = typing(false);
+    k.down("KeyC", "c");
+    k.down("KeyC", "c", { repeat: true });
+    expect(k.sent).toEqual([`+${C}`]);
+    k.up("KeyC");
+    expect(k.sent).toEqual([`+${C}`, `-${C}`]);
+    expect(k.held.size).toBe(0);
+  });
+  it("leaves no key down after a ⌘ shortcut, though macOS never says it was let go", () => {
+    const k = typing(true);
+    k.down("MetaLeft", "Meta", { metaKey: true });
+    k.down("KeyC", "c", { metaKey: true });
+    k.up("MetaLeft");
+    expect(k.sent).toEqual([`+${CTRL}`, `+${C}`, `-${C}`, `-${CTRL}`]);
+    expect(k.held.size).toBe(0);
+  });
+  it("repeats a ⌘ shortcut while it's held", () => {
+    const k = typing(true);
+    k.down("MetaLeft", "Meta", { metaKey: true });
+    k.down("KeyC", "c", { metaKey: true });
+    k.down("KeyC", "c", { metaKey: true, repeat: true });
+    expect(k.sent).toEqual([`+${CTRL}`, `+${C}`, `-${C}`, `+${C}`, `-${C}`]);
+  });
+  it("lets go of a key that was down before ⌘, and keeps Shift", () => {
+    const k = typing(true);
+    k.down("ShiftLeft", "Shift", { shiftKey: true });
+    k.down("KeyC", "C", { shiftKey: true });
+    k.down("MetaLeft", "Meta", { shiftKey: true, metaKey: true });
+    k.up("MetaLeft");
+    expect(k.sent).toEqual([`+${SHIFT}`, `+${C}`, `+${CTRL}`, `-${C}`, `-${CTRL}`]);
+    k.up("ShiftLeft");
+    expect(k.held.size).toBe(0);
   });
 });

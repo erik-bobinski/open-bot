@@ -149,3 +149,59 @@ export function keyPress(e: KeyLike, macKeys: boolean): KeyPress | null {
   if (code !== undefined) return { kind: "code", code };
   return typed !== null && !shortcut ? { kind: "text", text: typed } : null;
 }
+
+/** What to send for a key event, in order. */
+export type KeyAction =
+  | { readonly _tag: "KeyCode"; readonly code: number; readonly down: boolean }
+  | { readonly _tag: "Type"; readonly text: string };
+
+const MODIFIER_CODES = /^(Shift|Control|Alt|Meta)(Left|Right)$/;
+
+/**
+ * The keys held here, and which are held there for them (they can differ: see `keyPress`), so each
+ * one that goes down there also comes up. macOS never says when a key is let go while ⌘ is held:
+ * left down, ⌘C would type "ccccc" over there. So with ⌘, keys are struck instead: down and up
+ * together, and again each time this keyboard repeats them.
+ */
+export class HeldKeys {
+  readonly #held = new Map<string, number>();
+  readonly #mac: boolean;
+  constructor(mac: boolean) {
+    this.#mac = mac;
+  }
+
+  get size(): number {
+    return this.#held.size;
+  }
+
+  press(e: KeyLike & { readonly repeat: boolean }): ReadonlyArray<KeyAction> {
+    const press = keyPress(e, this.#mac);
+    if (!press) return [];
+    if (press.kind === "text") return [{ _tag: "Type", text: press.text }];
+    // The remote app auto-repeats on its own while the key stays down.
+    if (e.repeat && this.#held.has(e.code)) return [];
+    const { code } = press;
+    const down: KeyAction = { _tag: "KeyCode", code, down: true };
+    if (this.#mac && e.metaKey && !MODIFIER_CODES.test(e.code))
+      return [down, { _tag: "KeyCode", code, down: false }];
+    this.#held.set(e.code, code);
+    return [down];
+  }
+
+  release(e: Pick<KeyLike, "code">): ReadonlyArray<KeyAction> {
+    // With ⌘, whatever was down before it may have been let go unheard as well.
+    const unheard =
+      this.#mac && e.code.startsWith("Meta")
+        ? [...this.#held.keys()].filter((key) => !MODIFIER_CODES.test(key))
+        : [];
+    return [...unheard, e.code].flatMap((key) => {
+      const code = this.#held.get(key);
+      this.#held.delete(key);
+      return code === undefined ? [] : [{ _tag: "KeyCode", code, down: false }];
+    });
+  }
+
+  clear(): void {
+    this.#held.clear();
+  }
+}

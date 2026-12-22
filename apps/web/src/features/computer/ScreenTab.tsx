@@ -20,7 +20,7 @@ import {
   type Quality,
 } from "@open-bot/client/state/computer";
 import { useConnection } from "@open-bot/client/state/connection";
-import { keyPress, wheelLines } from "@open-bot/client/lib/keymap";
+import { HeldKeys, wheelLines } from "@open-bot/client/lib/keymap";
 import { openVideoStream, videoSupported, type VideoConfig } from "./videoStream.ts";
 
 const SCROLL_THROTTLE_MS = 30;
@@ -222,15 +222,14 @@ export function ScreenStage({
   };
 
   const pressed = useRef(new Set<number>());
-  /** The keys held here → the key held there (they can differ: see keyPress). */
-  const keysDown = useRef(new Map<string, number>());
+  const [keysDown] = useState(() => new HeldKeys(isMacClient()));
 
   const releaseAll = useCallback(() => {
-    if (pressed.current.size === 0 && keysDown.current.size === 0) return;
+    if (pressed.current.size === 0 && keysDown.size === 0) return;
     pressed.current.clear();
-    keysDown.current.clear();
+    keysDown.clear();
     enqueue({ _tag: "ReleaseAll" });
-  }, [enqueue]);
+  }, [enqueue, keysDown]);
 
   // Leaving control (or unmounting / the window losing focus) never leaves keys or buttons held.
   useEffect(() => {
@@ -316,23 +315,13 @@ export function ScreenStage({
     if (e.code === "KeyV" && (macKeys ? e.metaKey : e.ctrlKey) && !e.shiftKey && !e.altKey) return;
     e.preventDefault();
     e.stopPropagation();
-    const press = keyPress(e, macKeys);
-    if (press?.kind === "code") {
-      // The remote app auto-repeats on its own while the key stays down.
-      if (e.repeat && keysDown.current.has(e.code)) return;
-      keysDown.current.set(e.code, press.code);
-      enqueue({ _tag: "KeyCode", code: press.code, down: true });
-    } else if (press) {
-      enqueue({ _tag: "Type", text: press.text });
-    }
+    keysDown.press(e).forEach(enqueue);
   };
   const onKeyUp = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!control) return;
-    const code = keysDown.current.get(e.code);
-    if (code === undefined) return;
-    e.preventDefault();
-    keysDown.current.delete(e.code);
-    enqueue({ _tag: "KeyCode", code, down: false });
+    const actions = keysDown.release(e);
+    if (actions.length) e.preventDefault();
+    actions.forEach(enqueue);
   };
 
   useEffect(
