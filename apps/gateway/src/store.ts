@@ -8,6 +8,7 @@ import type {
   Bot,
   BotInput,
   PairedDevice,
+  ProviderKind,
   Thread,
   ThreadEvent,
   ThreadEventEnvelope,
@@ -95,6 +96,23 @@ export interface StoreShape {
     id: string,
     patch: Partial<Pick<Thread, "title" | "status" | "providerSessionId" | "lastMessagePreview">>,
   ) => Effect.Effect<Thread | undefined>;
+
+  /**
+   * Each agent's own session in a chat, and the last event it has had a turn for. They're kept per
+   * agent because one can't open another's: a Codex thread means nothing to Claude.
+   */
+  readonly agentSession: (
+    threadId: string,
+    provider: ProviderKind,
+  ) => Effect.Effect<{ readonly sessionId: string; readonly seenSeq: number } | null>;
+  /** Null: it's gone, so the agent starts a new one next time. */
+  readonly saveAgentSession: (
+    threadId: string,
+    provider: ProviderKind,
+    sessionId: string | null,
+  ) => Effect.Effect<void>;
+  /** The agent knows everything in the chat up to now. */
+  readonly markAgentSeen: (threadId: string, provider: ProviderKind) => Effect.Effect<void>;
 
   /** Appends a persisted event and bumps the thread's `lastSeq`. */
   /** `visible: false` for events the user needn't notice (a quiet cron run). */
@@ -208,6 +226,27 @@ const MIGRATIONS = [
 ];
 
 type Row = Record<string, unknown>;
+
+/**
+ * Chats used to remember one session, whichever agent's it was. Codex's ids are UUIDs of version 7;
+ * the others' are version 4. A wrong guess costs nothing: the agent doesn't find it and starts anew.
+ */
+const migrateAgentSessions = (db: DatabaseSync) => {
+  const known = db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'agent_sessions'").get();
+  if (known) return;
+  db.exec(`CREATE TABLE agent_sessions (
+     thread_id TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+     provider TEXT NOT NULL, session_id TEXT NOT NULL, seen_seq INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (thread_id, provider))`);
+  db.exec(`INSERT INTO agent_sessions (thread_id, provider, session_id, seen_seq)
+     SELECT t.id,
+            CASE WHEN substr(t.provider_session_id, 15, 1) = '7' THEN 'codex'
+                 WHEN b.provider = 'codex' THEN 'claude'
+                 ELSE b.provider END,
+            t.provider_session_id, t.last_seq
+       FROM threads t JOIN bots b ON b.id = t.bot_id
+      WHERE t.provider_session_id IS NOT NULL AND t.provider_session_id != ''`);
+};
 const RulesJson = Schema.Array(PermissionRule);
 
 /**
@@ -362,6 +401,7 @@ export const make = Effect.gen(function* () {
       if (!botColumns.includes("avatar_color"))
         db.exec("ALTER TABLE bots ADD COLUMN avatar_color TEXT NOT NULL DEFAULT 'white'");
       migrateAvatars(db);
+      migrateAgentSessions(db);
       // Runs that were going when the gateway stopped won't finish.
       db.prepare(
         "UPDATE cron_runs SET status = 'failed', summary = 'The gateway restarted during this run.', finished_at = ? WHERE status = 'running'",
@@ -378,6 +418,11 @@ export const make = Effect.gen(function* () {
           id,
           alias,
         );
+      // A turn that was cut off: its agent was there for it, so it isn't told about it again.
+      db.exec(`UPDATE agent_sessions SET seen_seq = t.last_seq
+                 FROM threads t JOIN bots b ON b.id = t.bot_id
+                WHERE t.id = agent_sessions.thread_id AND b.provider = agent_sessions.provider
+                  AND t.status IN ('running', 'waiting')`);
       // A gateway restart kills every provider process, so nothing can still be running.
       db.exec("UPDATE threads SET status = 'idle' WHERE status IN ('running', 'waiting')");
       return db;
@@ -683,6 +728,45 @@ export const make = Effect.gen(function* () {
         const r = one("SELECT * FROM threads WHERE id = ?", id);
         return r ? rowToThread(r) : undefined;
       }),
+
+    agentSession: (threadId, provider) =>
+      Effect.sync(() => {
+        const r = one(
+          "SELECT session_id, seen_seq FROM agent_sessions WHERE thread_id = ? AND provider = ?",
+          threadId,
+          provider,
+        );
+        return r ? { sessionId: String(r.session_id), seenSeq: Number(r.seen_seq) } : null;
+      }),
+    saveAgentSession: (threadId, provider, sessionId) =>
+      Effect.sync(() => {
+        if (sessionId === null)
+          run(
+            "DELETE FROM agent_sessions WHERE thread_id = ? AND provider = ?",
+            threadId,
+            provider,
+          );
+        // A new session has seen nothing yet; the same one again keeps its place.
+        else
+          run(
+            `INSERT INTO agent_sessions (thread_id, provider, session_id) VALUES (?, ?, ?)
+             ON CONFLICT (thread_id, provider) DO UPDATE SET session_id = excluded.session_id,
+               seen_seq = CASE WHEN session_id = excluded.session_id THEN seen_seq ELSE 0 END`,
+            threadId,
+            provider,
+            sessionId,
+          );
+      }),
+    markAgentSeen: (threadId, provider) =>
+      Effect.sync(
+        () =>
+          void run(
+            `UPDATE agent_sessions SET seen_seq = (SELECT last_seq FROM threads WHERE id = thread_id)
+              WHERE thread_id = ? AND provider = ?`,
+            threadId,
+            provider,
+          ),
+      ),
 
     markVisible: (threadId) =>
       Effect.sync(

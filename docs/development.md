@@ -35,6 +35,7 @@ Smoke tests against a running gateway:
 
 ```sh
 node apps/gateway/scripts/smoke.ts http://127.0.0.1:4773 "$(open-bot-gateway token)" codex claude
+node apps/gateway/scripts/smoke-switch.ts http://127.0.0.1:4773 "$(open-bot-gateway token)" codex claude  # one chat, two agents
 node apps/gateway/scripts/smoke-computer.ts http://127.0.0.1:4773 "$(open-bot-gateway token)"
 ```
 

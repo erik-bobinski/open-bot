@@ -496,8 +496,9 @@ async function startOn(
   };
   const developerInstructions = instructionsWithMemory(bot.instructions, memoryPreamble) || null;
   let threadId: string | null = null;
+  let resumed = false;
   if (resumeSessionId) {
-    const resumed = await answered(
+    const found = await answered(
       "resuming the chat",
       peer.request("thread/resume", {
         threadId: resumeSessionId,
@@ -517,7 +518,8 @@ async function startOn(
       if (error instanceof CodexTimeout) throw error;
       return null;
     });
-    threadId = resumed?.thread?.id ?? null;
+    threadId = found?.thread?.id ?? null;
+    resumed = threadId !== null;
   }
   if (!threadId) {
     const started = await answered(
@@ -543,6 +545,7 @@ async function startOn(
       .map((f) => ({ type: "localImage", path: f.path })),
   ];
   return {
+    resumed,
     sendTurn: async (text, files) => {
       const finished = new Promise<void>((resolve) => {
         onTurnDone(resolve);

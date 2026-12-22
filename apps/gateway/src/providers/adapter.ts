@@ -31,13 +31,21 @@ export interface AgentHooks {
     request: ApprovalRequest,
     signal: AbortSignal,
   ) => Promise<ApprovalDecision>;
-  /** Remember the provider-side session id so the thread survives gateway restarts. */
-  readonly setProviderSessionId: (id: string) => void;
+  /**
+   * Remember the provider-side session id so the thread survives gateway restarts. Null: the one it
+   * was given is gone, so the next message starts a new one.
+   */
+  readonly setProviderSessionId: (id: string | null) => void;
   /** The underlying process died; the runtime drops the session and restarts it on next send. */
   readonly onExit: (error: string | null) => void;
 }
 
 export interface AgentSession {
+  /**
+   * It picked up the session it was given (`resumeSessionId`), so it knows the chat up to then.
+   * Otherwise it's new here and gets told what was said (catchUp.ts).
+   */
+  readonly resumed: boolean;
   /** Runs one turn. Resolves once the provider reports the turn finished. */
   /** `files` are already saved on this host; adapters inline images where the provider can. */
   readonly sendTurn: (text: string, files: ReadonlyArray<SavedAttachment>) => Promise<void>;
@@ -55,6 +63,7 @@ export interface StartOptions {
   readonly bot: Bot;
   /** The chat it runs for: the bot's tools name it, so their cards show in the right place. */
   readonly threadId: string;
+  /** This agent's own session in the chat, never another's. */
   readonly resumeSessionId: string | null;
   readonly hooks: AgentHooks;
   /** Long-term memory instructions + digest; every bot gets memory. */

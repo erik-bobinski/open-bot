@@ -1,6 +1,7 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
 
 import {
   type CanUseTool,
@@ -200,6 +201,27 @@ const listModels = async (bin: string): Promise<ReadonlyArray<ProviderModel>> =>
 /** The last list Claude Code gave, for when it can't be asked. */
 let knownModels: ReadonlyArray<ProviderModel> = [];
 
+/**
+ * Whether Claude Code can resume a session from this folder: it keeps each one as a file under the
+ * folder it ran in, and fails the turn when asked for one that isn't there (cleaned up, or the bot's
+ * folder changed since).
+ */
+export const hasClaudeSession = (sessionId: string, cwd: string): boolean => {
+  const config = agentEnv().CLAUDE_CONFIG_DIR ?? NodePath.join(NodeOS.homedir(), ".claude");
+  const projects = NodePath.join(config, "projects");
+  try {
+    const name = NodeFS.realpathSync(cwd).replace(/[^a-zA-Z0-9]/g, "-");
+    // A long path is cut, with a hash after it.
+    return NodeFS.readdirSync(projects).some(
+      (dir) =>
+        (dir === name || (name.length > 200 && dir.startsWith(name.slice(0, 200)))) &&
+        NodeFS.existsSync(NodePath.join(projects, dir, `${sessionId}.jsonl`)),
+    );
+  } catch {
+    return false;
+  }
+};
+
 export const claudeAdapter: AgentAdapter = {
   kind: "claude",
   label: "Claude",
@@ -252,6 +274,7 @@ export const claudeAdapter: AgentAdapter = {
     memoryPreamble,
     apps,
   }): Promise<AgentSession> => {
+    const resumed = resumeSessionId !== null && hasClaudeSession(resumeSessionId, bot.cwd);
     const input = new InputQueue();
     const abort = new AbortController();
     const turn: { done: ((error: string | null) => void) | null } = { done: null };
@@ -291,7 +314,7 @@ export const claudeAdapter: AgentAdapter = {
         cwd: bot.cwd,
         ...(bot.model ? { model: bot.model } : {}),
         ...(bot.reasoningEffort ? { effort: bot.reasoningEffort } : {}),
-        ...(resumeSessionId ? { resume: resumeSessionId } : {}),
+        ...(resumed ? { resume: resumeSessionId } : {}),
         permissionMode: permissionModeFor(bot.runtimeMode),
         ...(bot.runtimeMode === "full-access" ? { allowDangerouslySkipPermissions: true } : {}),
         canUseTool,
@@ -403,6 +426,8 @@ export const claudeAdapter: AgentAdapter = {
                 ? m.result
                 : null
               : ((m as any).errors ?? []).join("\n") || m.subtype;
+          if (resumed && error && /No conversation found/i.test(error))
+            hooks.setProviderSessionId(null);
           hooks.emit({
             _tag: "TurnFinished",
             turnId,
@@ -439,6 +464,7 @@ export const claudeAdapter: AgentAdapter = {
     })();
 
     return {
+      resumed,
       sendTurn: (text, files) =>
         new Promise<void>((resolve) => {
           turnId = NodeCrypto.randomUUID();

@@ -52,6 +52,7 @@ const world = (scripts: Record<string, Script>) => {
       told[bot.name] = memoryPreamble;
       let stop = () => {};
       return {
+        resumed: false,
         sendTurn: async (text) => {
           const turnId = `t${n++}`;
           let interrupted = false;

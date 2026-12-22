@@ -174,6 +174,7 @@ const heldAgent = () => {
       models: [],
     }),
     start: async ({ hooks }) => ({
+      resumed: false,
       sendTurn: async () => {
         hooks.emit({ _tag: "TurnStarted", turnId: "t1" });
         const output = await new Promise<string>((resolve) => (finish = resolve));

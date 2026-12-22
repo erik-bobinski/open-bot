@@ -73,6 +73,10 @@ Tooling follows T3 Code. **Vite+ (`vp`)** runs dev, build, pack (tsdown), test (
   - Keeps provider sessions alive between turns. After a gateway restart or a bot edit, they
     **resume** from the stored provider session id: Codex `thread/resume`, Claude `resume`, ACP
     `session/load`.
+  - Each agent keeps its **own** session in a chat (`agent_sessions`): one can't open another's. When
+    a bot's model moves to another agent, that one is told the chat so far ahead of the next message,
+    and when it moves back the first resumes its session and is told what it missed (`catchUp.ts`).
+    The same goes for a session that's gone. None of it shows in the chat.
 - **Provider adapters** are the imperative edge, a small Promise-based `AgentAdapter` interface
   that the Effect runtime wraps:
 

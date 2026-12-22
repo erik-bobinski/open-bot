@@ -281,8 +281,10 @@ export const antigravityAdapter: AgentAdapter = {
           .catch(() => undefined);
     }
 
-    let firstTurn = !resumeSessionId;
+    const resumed = sessionId === resumeSessionId;
+    let firstTurn = !resumed;
     return {
+      resumed,
       sendTurn: async (text, files) => {
         turnId = NodeCrypto.randomUUID();
         msgItem = null;

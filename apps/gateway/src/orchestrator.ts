@@ -20,6 +20,7 @@ import {
   type GroupsEvent,
   matchRule,
   NotFoundError,
+  type ProviderKind,
   type Thread,
   type SecretField,
   type ThreadEvent,
@@ -50,6 +51,7 @@ import {
   TurnReply,
   waitsOn,
 } from "./botAsk.ts";
+import { catchUp } from "./catchUp.ts";
 import { nextRun, parseCron, validateCron } from "./cronSchedule.ts";
 import { releaseBot } from "./desktopLocks.ts";
 import { makeRooms, type Rooms, type SeatResult } from "./groups/rooms.ts";
@@ -235,6 +237,8 @@ const DEFAULT_TITLE = "New thread";
 
 /** One user message on its way to the provider. */
 interface Pending {
+  /** The chat's own record of it: what the agent is about to read, so it hasn't missed it. */
+  readonly itemIds: ReadonlyArray<string>;
   readonly text: string;
   readonly files: ReadonlyArray<SavedAttachment>;
   /** A cron's run: its turn is quiet unless the bot has something to report. */
@@ -669,7 +673,10 @@ export const make = Effect.gen(function* () {
       signal.addEventListener("abort", () => settle("deny"), { once: true });
     });
 
-  const makeHooks = (thread: Thread): { hooks: AgentHooks; dispose: () => void } => {
+  const makeHooks = (
+    thread: Thread,
+    provider: ProviderKind,
+  ): { hooks: AgentHooks; dispose: () => void } => {
     let disposed = false;
     const hooks: AgentHooks = {
       emit: (event) => {
@@ -679,8 +686,11 @@ export const make = Effect.gen(function* () {
         if (!disposed)
           runSync(
             store
-              .patchThread(thread.id, { providerSessionId: id })
-              .pipe(Effect.flatMap(publishThread)),
+              .saveAgentSession(thread.id, provider, id)
+              .pipe(
+                Effect.andThen(store.patchThread(thread.id, { providerSessionId: id })),
+                Effect.flatMap(publishThread),
+              ),
           );
       },
       onExit: (error) => {
@@ -722,20 +732,20 @@ export const make = Effect.gen(function* () {
         live.appsStamp === stamp &&
         live.group === group
       )
-        return live.session;
+        return { session: live.session, missed: null };
       // Bot settings, its apps or its group changed: restart, resuming the provider session.
       if (live) yield* closeSession(thread.id);
       const memoryPreamble = [yield* store.memoryPreamble(bot.id), group]
         .filter(Boolean)
         .join("\n\n");
-      const fresh = yield* store.getThread(thread.id);
-      const { hooks, dispose } = makeHooks(thread);
+      const known = yield* store.agentSession(thread.id, bot.provider);
+      const { hooks, dispose } = makeHooks(thread, bot.provider);
       const session = yield* Effect.tryPromise({
         try: () =>
           registry.adapter(bot.provider).start({
             bot,
             threadId: thread.id,
-            resumeSessionId: fresh?.providerSessionId ?? null,
+            resumeSessionId: known?.sessionId ?? null,
             hooks,
             memoryPreamble,
             apps,
@@ -752,16 +762,28 @@ export const make = Effect.gen(function* () {
         group,
         dispose,
       });
-      return session;
+      const since = session.resumed ? (known?.seenSeq ?? 0) : 0;
+      return { session, missed: { since, joining: !session.resumed } };
     });
 
   const runTurn = (thread: Thread, bot: Bot, message: Pending) =>
     Effect.gen(function* () {
-      const session = yield* ensureSession(thread, bot);
+      const { session, missed } = yield* ensureSession(thread, bot);
+      let text = message.text;
+      if (missed) {
+        // Another agent had this chat meanwhile, or all along: say what was said.
+        const events = (yield* store.eventsAfter(thread.id, missed.since)).map((e) => e.event);
+        const before = events.filter(
+          (e) => !(e._tag === "UserMessage" && message.itemIds.includes(e.itemId)),
+        );
+        const told = catchUp(before, missed.joining, withCitations);
+        if (told) text = `${told}\n\n${text}`;
+      }
       yield* Effect.tryPromise({
-        try: () => session.sendTurn(message.text, message.files),
+        try: () => session.sendTurn(text, message.files),
         catch: (e) => new GatewayError({ message: (e as Error).message ?? String(e) }),
       });
+      yield* store.markAgentSeen(thread.id, bot.provider);
     }).pipe(
       Effect.catch((error: GatewayError) =>
         Effect.gen(function* () {
@@ -800,6 +822,7 @@ export const make = Effect.gen(function* () {
         message =
           next.length > 0
             ? {
+                itemIds: next.flatMap((m) => m.itemIds),
                 text: next
                   .map((m) => m.text)
                   .filter(Boolean)
@@ -885,8 +908,8 @@ export const make = Effect.gen(function* () {
       yield* getBot(thread.botId);
       yield* checkMessage(text, uploads, citations);
       const files = uploads.length > 0 ? yield* attachments.save(threadId, uploads) : [];
-      const userMessage: ThreadEvent = {
-        _tag: "UserMessage",
+      const userMessage = {
+        _tag: "UserMessage" as const,
         itemId: NodeCrypto.randomUUID(),
         text,
         ...(files.length > 0 ? { attachments: files.map(({ path: _path, ...ref }) => ref) } : {}),
@@ -894,16 +917,18 @@ export const make = Effect.gen(function* () {
         ...(cron ? { cron: { id: cron.id, name: cron.name } } : {}),
         ...(ask ? { fromBot: { id: ask.from.id, name: ask.from.name } } : {}),
       };
+      const itemIds = [userMessage.itemId];
       const message: Pending = cron
-        ? { text: `${text}\n\n${cronNote(cron.name)}`, files, cron: true }
+        ? { itemIds, text: `${text}\n\n${cronNote(cron.name)}`, files, cron: true }
         : ask
           ? {
+              itemIds,
               text: `${askNote(ask.from.name)}\n\n${text}`,
               files,
               asks: [ask.id],
               chain: ask.chain,
             }
-          : { text: withCitations(text, citations), files };
+          : { itemIds, text: withCitations(text, citations), files };
       if (busy.has(threadId)) {
         // Busy. Steer (the default): hand it to the running turn, if the agent can take it.
         const live = sessions.get(threadId);
@@ -985,15 +1010,16 @@ export const make = Effect.gen(function* () {
       Effect.gen(function* () {
         const askId = NodeCrypto.randomUUID();
         const answered = new Promise<SeatResult>((resolve) => askWaits.set(askId, resolve));
+        const itemId = NodeCrypto.randomUUID();
         yield* record(threadId, {
           _tag: "UserMessage",
-          itemId: NodeCrypto.randomUUID(),
+          itemId,
           text,
           ...(files.length > 0 ? { attachments: files.map(({ path: _path, ...ref }) => ref) } : {}),
         });
         yield* FiberSet.run(
           turns,
-          drive(threadId, { text, files, asks: [askId] }).pipe(
+          drive(threadId, { itemIds: [itemId], text, files, asks: [askId] }).pipe(
             Effect.andThen(Effect.promise(() => answered)),
             Effect.flatMap(done),
           ),

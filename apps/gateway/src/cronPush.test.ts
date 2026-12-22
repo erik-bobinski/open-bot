@@ -41,6 +41,7 @@ const scriptedAgent = (replies: Array<string | Error>): AgentAdapter => ({
   start: async ({ hooks }) => {
     let n = 0;
     return {
+      resumed: false,
       sendTurn: async () => {
         const turnId = `t${n++}`;
         const reply = replies.shift() ?? CRON_SILENT;
