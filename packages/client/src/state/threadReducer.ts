@@ -122,7 +122,13 @@ export interface ThreadView {
   readonly firstSeq: number;
   /** An older page is being fetched. */
   readonly loadingOlder: boolean;
+  /**
+   * Reactions by message id, then by who: "user", "bot", or in a group the bot's id. Kept apart from
+   * the messages, which may be on an older page than the reaction.
+   */
+  readonly reactions: Readonly<Record<string, Reactions>>;
 }
+export type Reactions = Readonly<Record<string, string>>;
 
 export const emptyThreadView = (threadId: string): ThreadView => ({
   threadId,
@@ -135,6 +141,7 @@ export const emptyThreadView = (threadId: string): ThreadView => ({
   resolved: {},
   firstSeq: 1,
   loadingOlder: false,
+  reactions: {},
 });
 
 const upsert = (view: ThreadView, item: ChatItem): ThreadView => {
@@ -319,6 +326,12 @@ function applyEnvelope(view: ThreadView, envelope: ThreadEventEnvelope): ThreadV
         text: event.text,
         at,
       });
+    }
+    case "Reacted": {
+      const who = event.bot ? (envelope.botId ?? "bot") : "user";
+      const { [who]: _before, ...others } = next.reactions[event.itemId] ?? {};
+      const now: Reactions = event.emoji ? { ...others, [who]: event.emoji } : others;
+      return { ...next, reactions: { ...next.reactions, [event.itemId]: now } };
     }
     case "MemberAdded":
     case "MemberRemoved":

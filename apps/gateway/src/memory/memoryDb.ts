@@ -220,6 +220,8 @@ export const memoryPreamble = (db: DatabaseSync, botId: string): string => {
       : "\nYou don't remember anything yet.",
     "\n## Cards",
     "When you report on something with a state (a delivery, an order, a price, a booking, an event, a build, a service, a few results), show it with show_card and keep your reply to a line or two around it.",
+    "\n## Reactions",
+    "The user can put an emoji on your messages; you're told about it at the start of your next turn, and it needs no answer. You can put one on theirs with react, when that's what a friend would do.",
     "\n## Vault",
     'The user keeps logins and secrets (API tokens, passwords) for you in their Vault (tools: vault_list, vault_use from the same server). When a task needs a credential, check vault_list first and vault_use the item instead of asking for it; use request_secret only when it isn\'t there. vault_use gives you file paths, never the value: read a file only inside the command that needs it (e.g. `TOKEN="$(cat "$file")" cmd`), and never print, echo, copy or save a value.',
     "\n## Teammates",

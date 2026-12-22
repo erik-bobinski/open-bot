@@ -11,6 +11,8 @@ import {
 } from "@open-bot/contracts";
 import * as Schema from "effect/Schema";
 
+import { type ChatMessage, containing, MESSAGE_COLUMNS, rowToMessage } from "../chatMessages.ts";
+
 /**
  * Group chats on disk. A group has its own event log (what the chat shows). Each member also has a
  * seat: an ordinary thread of that bot, hidden from the roster, where its turns for the group run
@@ -254,12 +256,42 @@ export const makeGroupDb = (db: DatabaseSync) => {
     /** Which bot sent a message (for quotes); null when it was the user, or it's gone. */
     authorOf: (groupId: string, itemId: string): string | null => {
       const r = one(
-        "SELECT bot_id FROM group_events WHERE group_id = ? AND json_extract(event, '$.itemId') = ? LIMIT 1",
+        `SELECT bot_id FROM group_events
+          WHERE group_id = ? AND json_extract(event, '$.itemId') = ?
+            AND json_extract(event, '$._tag') IN ('UserMessage', 'AssistantMessage')
+          ORDER BY seq LIMIT 1`,
         groupId,
         itemId,
       );
       return r?.bot_id == null ? null : String(r.bot_id);
     },
+    /** A message by its id; null when there's none. */
+    messageOf: (groupId: string, itemId: string): ChatMessage | null =>
+      rowToMessage(
+        one(
+          `SELECT ${MESSAGE_COLUMNS} FROM group_events
+            WHERE group_id = ? AND json_extract(event, '$.itemId') = ?
+              AND json_extract(event, '$._tag') IN ('UserMessage', 'AssistantMessage')
+            ORDER BY seq DESC LIMIT 1`,
+          groupId,
+          itemId,
+        ),
+      ),
+    /** The latest message with `words` in it that `botId` didn't write; the user's, without words. */
+    latestFor: (groupId: string, botId: string, words: string): ChatMessage | null =>
+      rowToMessage(
+        one(
+          `SELECT ${MESSAGE_COLUMNS} FROM group_events
+            WHERE group_id = ? AND json_extract(event, '$.text') LIKE ? ESCAPE '\\'
+              AND (json_extract(event, '$._tag') = 'UserMessage'
+                OR (? != '' AND json_extract(event, '$._tag') = 'AssistantMessage' AND bot_id != ?))
+            ORDER BY seq DESC LIMIT 1`,
+          groupId,
+          containing(words),
+          words,
+          botId,
+        ),
+      ),
   };
 };
 export type GroupDb = ReturnType<typeof makeGroupDb>;

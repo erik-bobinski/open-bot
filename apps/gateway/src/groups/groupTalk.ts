@@ -108,12 +108,30 @@ const withQuotes = (
   [
     ...citations.map((c) => {
       const from = authorOf(c.itemId);
+      if (c.whole)
+        return `In reply to ${from ? `${from}'s` : "an earlier"} message:\n${quoted(c.text)}`;
       return `About this part of ${from ? `${from}'s` : "an earlier"} message:\n${quoted(c.text)}${
         c.comment.trim() ? `\n${c.comment.trim()}` : ""
       }`;
     }),
     ...(text.trim() ? [text.trim()] : []),
   ].join("\n\n");
+
+/** The user's reactions since, by message: only the last one on each counts. */
+export const reactionsIn = (
+  events: ReadonlyArray<ThreadEvent>,
+): ReadonlyArray<{ readonly itemId: string; readonly emoji: string }> => {
+  const last = new Map<string, string | null>();
+  for (const event of events)
+    if (event._tag === "Reacted" && !event.bot) last.set(event.itemId, event.emoji);
+  return [...last].flatMap(([itemId, emoji]) => (emoji ? [{ itemId, emoji }] : []));
+};
+
+/** "👍 on your message "Done, it's live."": enough to know which one. */
+export const reactionNote = (emoji: string, message: string): string => {
+  const words = message.replace(/\s+/g, " ").trim();
+  return `${emoji} on your message "${words.length > 120 ? `${words.slice(0, 120)}…` : words}"`;
+};
 
 /**
  * One turn's text for a member: everything new, oldest first, and what's expected of it. Null when
@@ -124,6 +142,7 @@ export const turnText = ({
   me,
   members,
   authorOf,
+  myMessage = () => null,
   steer = false,
 }: {
   readonly events: ReadonlyArray<ThreadEventEnvelope>;
@@ -132,6 +151,8 @@ export const turnText = ({
   readonly members: ReadonlyArray<Member>;
   /** The name of the bot that sent a message, or null for the user's. */
   readonly authorOf: (itemId: string) => string | null;
+  /** The text of a message of this member's, or null when it isn't its own. */
+  readonly myMessage?: (itemId: string) => string | null;
   /** Joins a turn that's running, rather than starting one. */
   readonly steer?: boolean;
 }): string | null => {
@@ -164,6 +185,11 @@ export const turnText = ({
     }
   }
   if (!news) return null;
+  // Not news by themselves: a reaction doesn't start a turn.
+  for (const { itemId, emoji } of reactionsIn(events.map((e) => e.event))) {
+    const mine = myMessage(itemId);
+    if (mine !== null) lines.push(`(The user reacted ${reactionNote(emoji, mine)}.)`);
+  }
 
   // The latest part, when there's more than one turn should carry.
   let kept = lines.slice(-MAX_CATCH_UP);

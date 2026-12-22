@@ -116,6 +116,7 @@ async function verifyBuild() {
     themeChecks(app, "light"),
     layoutChecks(app),
     cardChecks(app),
+    talkChecks(app),
     keyboardChecks(app),
   ]);
 }
@@ -381,6 +382,94 @@ async function layoutChecks(app) {
     expect(!page.errors.length, page.errors.join("\n"));
     page.close();
   });
+}
+
+/** Reactions, replies and quotes: made here, kept by the gateway, there after a reload. */
+async function talkChecks(app) {
+  const browser = await newBrowser();
+  const page = await openChat(browser, app, app.seeded.talk, { theme: "dark" });
+  const press = (label) =>
+    page.until(
+      `"${label}" is there`,
+      (l) => {
+        const button = document.querySelector(`button[aria-label="${l}"]`);
+        button?.click();
+        return Boolean(button);
+      },
+      label,
+    );
+  const chips = () =>
+    page.run(() =>
+      [...document.querySelectorAll('[aria-label*=" by "]')].map((c) =>
+        c.getAttribute("aria-label"),
+      ),
+    );
+  const waitFor = (what, wanted) =>
+    page.until(
+      what,
+      (list) =>
+        JSON.stringify(
+          [...document.querySelectorAll('[aria-label*=" by "]')].map((c) => c.ariaLabel),
+        ) === list,
+      JSON.stringify(wanted),
+    );
+  const BOTS = "🎉 by Bob";
+
+  await check("you and the bot can react to each other's messages", async () => {
+    await page.until("the reply shows", () => document.querySelector("[data-cite-item]") !== null);
+    const first = await chips();
+    expect(
+      first.length === 1 && first[0] === BOTS,
+      `at first there's ${first.join(", ") || "none"}`,
+    );
+    await press("React");
+    await press("👍");
+    await waitFor("your 👍 shows", [BOTS, "👍 by You. Take it back"]);
+    await press("React");
+    await press("❤️");
+    await waitFor("❤️ replaces it", [BOTS, "❤️ by You. Take it back"]);
+    await page.screenshot(path.join(out, "reactions.png"));
+    await press("❤️ by You. Take it back");
+    await waitFor("it's gone", [BOTS]);
+    await press("React");
+    await press("👀");
+    await waitFor("your 👀 shows", [BOTS, "👀 by You. Take it back"]);
+    // Kept by the gateway: another window has it too.
+    const other = await openChat(browser, app, app.seeded.talk, {});
+    await other.until(
+      "the reaction is there in another window",
+      () => document.querySelector('[aria-label^="👀 by You"]') !== null,
+    );
+    other.close();
+  });
+
+  await check("you can reply to a message, or to a part you highlight", async () => {
+    await page.send("Page.bringToFront");
+    await press("Reply");
+    await page.until("it says what you're replying to", () =>
+      document.body.innerText.includes("Replying to Good to hear. The batteries come Thursday"),
+    );
+    const typing = await page.run(() => document.activeElement.tagName);
+    expect(typing === "TEXTAREA", `the keyboard is on ${typing}, not the message box`);
+    // Highlight "batteries" as a mouse would leave it.
+    await page.run(() => {
+      const word = document.querySelector("[data-cite-item] strong");
+      getSelection().selectAllChildren(word);
+      document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    });
+    await page.until("Cite is offered", () => {
+      const cite = [...document.querySelectorAll("button")].find((b) => b.textContent === "Cite");
+      cite?.click();
+      return Boolean(cite);
+    });
+    await page.until(
+      "the quote waits above the message box",
+      () => document.querySelector('[aria-label="Comment on selected text"]') !== null,
+    );
+    await page.screenshot(path.join(out, "reply.png"));
+    expect(!page.errors.length, page.errors.join("\n"));
+  });
+  page.close();
 }
 
 async function cardChecks(app) {

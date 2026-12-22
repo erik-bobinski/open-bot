@@ -124,6 +124,8 @@ export const ThreadsSubscribe = Rpc.make("threads.subscribe", {
      * a turn, so a long chat opens quickly. Omitted: replay everything.
      */
     tail: Schema.optionalKey(Schema.Finite),
+    /** Which of LATER_EVENTS the app can read; the others are left out. */
+    knows: Schema.optionalKey(Schema.Array(Schema.String)),
   },
   success: ThreadStreamItem,
   error: Errors,
@@ -134,7 +136,12 @@ export const ThreadsSubscribe = Rpc.make("threads.subscribe", {
  * start of a turn. `firstSeq` is the page's first seq; more remain while it's above 1.
  */
 export const ThreadsHistory = Rpc.make("threads.history", {
-  payload: { threadId: Schema.String, beforeSeq: Schema.Finite, limit: Schema.Finite },
+  payload: {
+    threadId: Schema.String,
+    beforeSeq: Schema.Finite,
+    limit: Schema.Finite,
+    knows: Schema.optionalKey(Schema.Array(Schema.String)),
+  },
   success: Schema.Struct({ events: Schema.Array(ThreadEventEnvelope), firstSeq: Schema.Finite }),
   error: Errors,
 });
@@ -153,6 +160,11 @@ export const ThreadsSend = Rpc.make("threads.send", {
     attachments: Schema.optionalKey(Schema.Array(AttachmentUpload)),
     citations: Schema.optionalKey(Schema.Array(Citation)),
   },
+  error: Errors,
+});
+/** React to a bot's message with one of REACTIONS, or take the reaction back (null). */
+export const ThreadsReact = Rpc.make("threads.react", {
+  payload: { threadId: Schema.String, itemId: Schema.String, emoji: Schema.NullOr(Schema.String) },
   error: Errors,
 });
 export const ThreadsInterrupt = Rpc.make("threads.interrupt", {
@@ -371,6 +383,7 @@ export const GatewayRpcs = RpcGroup.make(
   ThreadsSubscribe,
   ThreadsHistory,
   ThreadsSend,
+  ThreadsReact,
   ThreadsInterrupt,
   ThreadsRespondApproval,
   ThreadsProvideSecret,

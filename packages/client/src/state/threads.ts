@@ -1,4 +1,4 @@
-import type { ThreadEventEnvelope, ThreadStreamItem } from "@open-bot/contracts";
+import { LATER_EVENTS, type ThreadEventEnvelope, type ThreadStreamItem } from "@open-bot/contracts";
 import { create } from "zustand";
 
 import { call } from "../rpc/gateway.ts";
@@ -67,7 +67,12 @@ export async function loadOlder(threadId: string): Promise<void> {
   setLoadingOlder(threadId, true);
   try {
     const page = await call((c) =>
-      c["threads.history"]({ threadId, beforeSeq: view.firstSeq, limit: HISTORY_PAGE }),
+      c["threads.history"]({
+        threadId,
+        beforeSeq: view.firstSeq,
+        limit: HISTORY_PAGE,
+        knows: LATER_EVENTS,
+      }),
     );
     const current = getThreadView(threadId);
     // Dropped (chat deleted) or another fetch already went further back while this one ran.

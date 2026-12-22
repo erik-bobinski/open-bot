@@ -101,6 +101,11 @@ export function Composer({
   useEffect(() => {
     if (window.matchMedia("(pointer: fine)").matches) focusComposer();
   }, []);
+  // Reply on a message: on to writing it.
+  const replying = citations.find((c) => c.whole)?.id;
+  useEffect(() => {
+    if (replying) textarea.current?.focus();
+  }, [replying]);
 
   const add = (incoming: File[]) => {
     if (useSending.getState().has(threadId)) return;
@@ -120,7 +125,7 @@ export function Composer({
       el.style.height = "0px";
       const height = Math.min(el.scrollHeight, 220);
       el.style.height = `${height}px`;
-      if (height !== before) setMultiline(height > 24);
+      if (height !== before) setMultiline(height > 28);
     };
     resize();
     const observer = new ResizeObserver(resize);

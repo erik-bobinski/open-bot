@@ -1,3 +1,4 @@
+import { LATER_EVENTS } from "@open-bot/contracts";
 import { ArrowDown, Paperclip } from "lucide-react";
 import {
   useEffect,
@@ -37,6 +38,7 @@ export const useChatStream = (chatId: string | null): string | null =>
         threadId: chatId,
         afterSeq,
         ...(afterSeq === 0 ? { tail: HISTORY_TAIL } : {}),
+        knows: LATER_EVENTS,
       });
     },
     onItem: (item) => chatId !== null && applyThreadItem(chatId, item),

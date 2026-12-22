@@ -20,6 +20,16 @@ describe("reduceThread", () => {
     expect(emptyThreadView("t2").firstSeq).toBe(1);
   });
 
+  it("keeps one reaction from each side, also for a message on an older page", () => {
+    const react = (seq: number, emoji: string | null, bot = false) =>
+      ev(seq, { _tag: "Reacted", itemId: "a1", emoji, ...(bot ? { bot } : {}) });
+    const view = reduceThreadAll(emptyThreadView("t1"), [react(1, "👍"), react(2, "👀", true)]);
+    expect(view.reactions.a1).toEqual({ user: "👍", bot: "👀" });
+    expect(view.order).toEqual([]);
+    const changed = reduceThreadAll(view, [react(3, "🎉"), react(4, null, true)]);
+    expect(changed.reactions.a1).toEqual({ user: "🎉" });
+  });
+
   it("streams deltas then replaces them with the final message", () => {
     const view = reduceThreadAll(emptyThreadView("t1"), [
       ev(1, { _tag: "UserMessage", itemId: "u1", text: "hi" }),

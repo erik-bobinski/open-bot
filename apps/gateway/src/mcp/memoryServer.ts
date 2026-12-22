@@ -5,6 +5,7 @@ import * as NodeReadline from "node:readline";
 
 import { CARD_TONES, cardReply, parseCard } from "@open-bot/contracts/cards";
 import { AVATAR_COLOR_NAMES, AVATAR_SHAPES } from "@open-bot/contracts/looks";
+import { REACTIONS } from "@open-bot/contracts/reactions";
 
 import {
   forgetMemory,
@@ -347,6 +348,26 @@ const fmtTime = (ms: unknown, timeZone: string) =>
 const describeCron = (c: any) =>
   `[${c.id}] ${c.name} — ${c.when} (${c.schedule}, ${c.timezone})${c.active ? "" : " — paused"}; next run: ${fmtTime(c.nextRunAt, c.timezone)}\n  instruction: ${c.instruction}`;
 
+/** Reactions: an emoji on the user's message. */
+const REACT_TOOL: Tool = {
+  name: "react",
+  description:
+    "Put an emoji on the user's message, the way people do in a chat: 👍 got it or agreed, ❤️ something kind or lovely, 😂 it's funny, 🎉 good news or something finished, 👀 you're looking into it, 👎 a clear no. Use it when it fits, not on every message, and don't mention it. When a reaction says it all (they thanked you, or said ok), react and end your turn without writing anything.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      emoji: { type: "string", enum: REACTIONS },
+      words: {
+        type: "string",
+        description:
+          "For an earlier message: some words from it, exactly as written. Leave out for the latest.",
+      },
+    },
+    required: ["emoji"],
+  },
+  readOnly: false,
+};
+
 /** Connected bots: ask a teammate bot and get its answer back. */
 const BOT_TOOLS: ReadonlyArray<Tool> = [
   {
@@ -468,6 +489,7 @@ const GROUP_TOOLS: ReadonlyArray<Tool> = [
 const ALL_TOOLS = [
   ...MEMORY_TOOLS,
   CARD_TOOL,
+  REACT_TOOL,
   SECRET_TOOL,
   ...VAULT_TOOLS,
   ...CRON_TOOLS,
@@ -630,6 +652,18 @@ export const runMemoryMcpServer = async (
               `- ${b.name} (${b.avatar.color} ${b.avatar.shape}, ${b.provider}${b.model ? `, ${b.model}` : ""}${b.working ? ", busy" : ""})${b.about ? `: ${b.about}` : ""}`,
           )
           .join("\n");
+      }
+      case "react": {
+        const emoji = String(args.emoji ?? "");
+        const words = String(args.words ?? "");
+        await callGateway(dataDir, gateway, "/api/bots", {
+          botId,
+          threadId,
+          op: "react",
+          emoji,
+          words,
+        });
+        return `Reacted ${emoji}. They see it on their message.`;
       }
       case "bot_create": {
         const made = (await callGateway(

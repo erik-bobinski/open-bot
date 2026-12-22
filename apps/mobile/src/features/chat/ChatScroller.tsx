@@ -1,3 +1,4 @@
+import { LATER_EVENTS } from "@open-bot/contracts";
 import { useGatewayStream } from "@open-bot/client/rpc/hooks";
 import { markSeen, userIsLooking } from "@open-bot/client/state/attention";
 import type { ThreadView } from "@open-bot/client/state/threadReducer";
@@ -37,6 +38,7 @@ export function useChatStream(chatId: string | null): string | null {
         threadId: chatId,
         afterSeq,
         ...(afterSeq === 0 ? { tail: HISTORY_TAIL } : {}),
+        knows: LATER_EVENTS,
       });
     },
     onItem: (item) => {

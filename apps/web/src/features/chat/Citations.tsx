@@ -7,7 +7,8 @@ import {
   useCitations,
 } from "@open-bot/client/state/citations";
 import { toast } from "@open-bot/client/state/toast";
-import { Quote, X } from "lucide-react";
+import { markdownPreview } from "@open-bot/client/lib/preview";
+import { Quote, Reply, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 /**
@@ -15,6 +16,9 @@ import { useEffect, useRef, useState } from "react";
  * above the composer with an optional comment, goes with the next message, and shows on it as a
  * quote card that jumps back to the reply. Replies are marked with `data-cite-item={itemId}`.
  */
+
+/** A message on one line, without its Markdown. */
+const plainLine = (text: string) => markdownPreview(text) || text;
 
 /** The reply a node belongs to, if it's inside one. */
 const replyOf = (node: Node | null): HTMLElement | null =>
@@ -117,41 +121,58 @@ export function PendingCitations({
   if (!citations?.length) return null;
   return (
     <div className="mb-2 flex flex-col gap-1.5" aria-label="Citations">
-      {citations.map((c) => (
-        <div key={c.id} className="flex items-start gap-2 rounded-xl bg-card px-2.5 py-2">
-          <div className="min-w-0 flex-1">
-            <div className="line-clamp-2 border-l-2 border-ink-15 pl-2 text-[13.5px] leading-[20px] text-ink-60">
-              {c.text}
-            </div>
-            <input
-              ref={(el) => {
-                if (el) inputs.current.set(c.id, el);
-                else inputs.current.delete(c.id);
-              }}
-              value={c.comment}
-              onChange={(e) => setCitationComment(threadId, c.id, e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter" || e.shiftKey) return;
-                e.preventDefault();
-                if (e.metaKey || e.ctrlKey) onSend();
-                else onDone();
-              }}
-              placeholder="Add an optional comment…"
-              aria-label="Comment on selected text"
-              title="Enter to save; Ctrl/⌘+Enter to save and send"
-              className="mt-1 w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-40"
-            />
+      {citations.map((c) =>
+        c.whole ? (
+          <div key={c.id} className="flex items-center gap-2 rounded-xl bg-card px-2.5 py-2">
+            <Reply className="size-4 shrink-0 text-ink-40" aria-hidden />
+            <span className="min-w-0 flex-1 truncate text-[14px] leading-[20px] text-ink-60">
+              <span className="text-ink">Replying to</span> {plainLine(c.text)}
+            </span>
+            <button
+              type="button"
+              onClick={() => removeCitation(threadId, c.id)}
+              aria-label="Don't reply to it"
+              className="rounded-md p-0.5 text-ink-40 hover:bg-hover hover:text-ink"
+            >
+              <X className="size-3.5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => removeCitation(threadId, c.id)}
-            aria-label="Remove citation"
-            className="mt-0.5 rounded-md p-0.5 text-ink-40 hover:bg-hover hover:text-ink"
-          >
-            <X className="size-3.5" />
-          </button>
-        </div>
-      ))}
+        ) : (
+          <div key={c.id} className="flex items-start gap-2 rounded-xl bg-card px-2.5 py-2">
+            <div className="min-w-0 flex-1">
+              <div className="line-clamp-2 border-l-2 border-ink-15 pl-2 text-[13.5px] leading-[20px] text-ink-60">
+                {c.text}
+              </div>
+              <input
+                ref={(el) => {
+                  if (el) inputs.current.set(c.id, el);
+                  else inputs.current.delete(c.id);
+                }}
+                value={c.comment}
+                onChange={(e) => setCitationComment(threadId, c.id, e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || e.shiftKey) return;
+                  e.preventDefault();
+                  if (e.metaKey || e.ctrlKey) onSend();
+                  else onDone();
+                }}
+                placeholder="Add an optional comment…"
+                aria-label="Comment on selected text"
+                title="Enter to save; Ctrl/⌘+Enter to save and send"
+                className="mt-1 w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-40"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => removeCitation(threadId, c.id)}
+              aria-label="Remove citation"
+              className="mt-0.5 rounded-md p-0.5 text-ink-40 hover:bg-hover hover:text-ink"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        ),
+      )}
     </div>
   );
 }
@@ -168,9 +189,16 @@ export function SentCitations({ citations }: { citations: ReadonlyArray<Citation
           title="Go to quoted response"
           className="max-w-full rounded-xl bg-card px-2.5 py-1.5 text-left hover:bg-hover"
         >
-          <span className="line-clamp-2 border-l-2 border-ink-15 pl-2 text-[13.5px] leading-[20px] text-ink-60">
-            {c.text}
-          </span>
+          {c.whole ? (
+            <span className="flex items-center gap-1.5 text-[13.5px] leading-[20px] text-ink-60">
+              <Reply className="size-3.5 shrink-0" aria-label="In reply to" />
+              <span className="truncate">{plainLine(c.text)}</span>
+            </span>
+          ) : (
+            <span className="line-clamp-2 border-l-2 border-ink-15 pl-2 text-[13.5px] leading-[20px] text-ink-60">
+              {c.text}
+            </span>
+          )}
           {c.comment ? (
             <span className="mt-0.5 block text-[14px] leading-[20px] text-ink">{c.comment}</span>
           ) : null}

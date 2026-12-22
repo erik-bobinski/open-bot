@@ -205,6 +205,30 @@ describe("group chats", () => {
     );
   });
 
+  it("a reaction starts no turn; the bot it's for hears of it with the next message", async () => {
+    const { layer, turns } = world({ Alice: () => "Pasta it is", Bob: () => "NO_REPLY" });
+    await test(
+      layer,
+      Effect.gen(function* () {
+        const { say, quiet, orchestrator, store, group } = yield* setup(["Alice", "Bob"]);
+        yield* say("pick a dish");
+        const events = store.groups.eventsAfter(group.id, 0);
+        const pick = events.find((e) => e.event._tag === "AssistantMessage")!.event;
+        const itemId = "itemId" in pick ? pick.itemId : "";
+        const before = turns.length;
+        yield* orchestrator.react(group.id, itemId, "👍");
+        yield* quiet;
+        expect(turns.length).toBe(before);
+        yield* say("and to drink?");
+        const [alice, bob] = ["Alice", "Bob"].map(
+          (name) => turns.slice(before).find((t) => t.bot === name)!.text,
+        );
+        expect(alice).toContain('(The user reacted 👍 on your message "Pasta it is".)');
+        expect(bob).not.toContain("reacted");
+      }),
+    );
+  });
+
   it("a mention is for that bot; the others catch up when it's their turn", async () => {
     const { layer, turns } = world({ Alice: () => "Pasta", Bob: () => "12 euros" });
     await test(

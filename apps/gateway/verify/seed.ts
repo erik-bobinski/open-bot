@@ -104,6 +104,19 @@ const program = Effect.gen(function* () {
     { _tag: "AssistantMessage", itemId: "a1", text: "Hello!" },
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);
+  // One to react and reply in; the bot has reacted already.
+  const talk = yield* store.createThread(bob.id, "Talk");
+  yield* add(talk.id, [
+    { _tag: "UserMessage", itemId: "u1", text: "The lamp arrived, thank you!" },
+    { _tag: "TurnStarted", turnId: "t1" },
+    { _tag: "Reacted", itemId: "u1", emoji: "🎉", bot: true },
+    {
+      _tag: "AssistantMessage",
+      itemId: "a1",
+      text: "Good to hear. The **batteries** come Thursday, and the *second* lamp on Friday.",
+    },
+    { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
+  ]);
   // Cards, as show_card leaves them: one that arrived, one on its way, one stuck, and the other parts.
   const cards = yield* store.createThread(bob.id, "Cards");
   yield* add(cards.id, [
@@ -135,7 +148,13 @@ const program = Effect.gen(function* () {
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);
   console.log(
-    JSON.stringify({ long: chat.id, short: second.id, cards: cards.id, computer: computer.id }),
+    JSON.stringify({
+      long: chat.id,
+      short: second.id,
+      talk: talk.id,
+      cards: cards.id,
+      computer: computer.id,
+    }),
   );
 });
 

@@ -1,6 +1,6 @@
 import * as NodeOS from "node:os";
 
-import { GatewayError, GatewayRpcs, NotFoundError } from "@open-bot/contracts";
+import { GatewayError, GatewayRpcs, NotFoundError, understood } from "@open-bot/contracts";
 import * as Effect from "effect/Effect";
 
 import * as Stream from "effect/Stream";
@@ -79,10 +79,22 @@ export const layer = GatewayRpcs.toLayer(
 
       "threads.create": ({ botId, title }) => orchestrator.createThread(botId, title),
       "threads.delete": ({ threadId }) => orchestrator.deleteThread(threadId),
-      "threads.subscribe": ({ threadId, afterSeq, tail }) =>
-        orchestrator.subscribe(threadId, afterSeq, tail),
-      "threads.history": ({ threadId, beforeSeq, limit }) =>
-        orchestrator.history(threadId, beforeSeq, Math.min(Math.max(limit, 1), 2000)),
+      "threads.subscribe": ({ threadId, afterSeq, tail, knows }) =>
+        orchestrator
+          .subscribe(threadId, afterSeq, tail)
+          .pipe(
+            Stream.filter(
+              (item) => item._tag !== "Event" || understood(item.envelope.event, knows),
+            ),
+          ),
+      "threads.history": ({ threadId, beforeSeq, limit, knows }) =>
+        orchestrator.history(threadId, beforeSeq, Math.min(Math.max(limit, 1), 2000)).pipe(
+          Effect.map((page) => ({
+            ...page,
+            events: page.events.filter(({ event }) => understood(event, knows)),
+          })),
+        ),
+      "threads.react": ({ threadId, itemId, emoji }) => orchestrator.react(threadId, itemId, emoji),
       "threads.send": ({ threadId, text, attachments, citations }) =>
         orchestrator.send(threadId, text, attachments ?? [], citations ?? []),
       "threads.interrupt": ({ threadId }) => orchestrator.interrupt(threadId),

@@ -33,6 +33,20 @@ export function addCitation(threadId: string, itemId: string, text: string): str
   return id;
 }
 
+/** Longest start of a message quoted when replying to all of it. */
+const MAX_REPLY_CHARS = 600;
+
+/** Reply to a whole message: one at a time, so another replaces it. */
+export function replyTo(threadId: string, itemId: string, text: string) {
+  const start = text.trim();
+  const quote = start.length > MAX_REPLY_CHARS ? `${start.slice(0, MAX_REPLY_CHARS)}…` : start;
+  if (!quote) return;
+  const reply = { id: `cite-${++nextId}`, itemId, text: quote, comment: "", whole: true };
+  useCitations.setState((s) => ({
+    [threadId]: [reply, ...(s[threadId] ?? []).filter((c) => !c.whole)],
+  }));
+}
+
 export function setCitationComment(threadId: string, id: string, comment: string) {
   useCitations.setState((s) => ({
     [threadId]: (s[threadId] ?? []).map((c) => (c.id === id ? { ...c, comment } : c)),
@@ -52,4 +66,9 @@ export function clearCitations(threadId: string) {
 
 /** What goes over the wire (no local ids). */
 export const citationsToSend = (pending: ReadonlyArray<PendingCitation>): Citation[] =>
-  pending.map(({ itemId, text, comment }) => ({ itemId, text, comment }));
+  pending.map(({ itemId, text, comment, whole }) => ({
+    itemId,
+    text,
+    comment,
+    ...(whole ? { whole } : {}),
+  }));

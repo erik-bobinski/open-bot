@@ -36,6 +36,8 @@ export const Citation = Schema.Struct({
   itemId: Schema.String,
   text: Schema.String,
   comment: Schema.String,
+  /** A reply to the whole message (`text` is how it starts), not to a part of it. */
+  whole: Schema.optionalKey(Schema.Boolean),
 });
 export type Citation = typeof Citation.Type;
 
@@ -57,6 +59,17 @@ export const UserMessage = Schema.TaggedStruct("UserMessage", {
   cron: Schema.optionalKey(Schema.Struct({ id: Schema.String, name: Schema.String })),
   /** Sent by another bot asking this one (its ask_bot tool), not typed by the user. */
   fromBot: Schema.optionalKey(Schema.Struct({ id: Schema.String, name: Schema.String })),
+});
+
+/**
+ * A reaction to a message. Each side has one per message: another replaces it, null takes it back.
+ * Only sent to apps that know it (LATER_EVENTS).
+ */
+export const Reacted = Schema.TaggedStruct("Reacted", {
+  itemId: Schema.String,
+  emoji: Schema.NullOr(Schema.String),
+  /** By the bot (in a group chat, the one the envelope names). Absent: by the user. */
+  bot: Schema.optionalKey(Schema.Boolean),
 });
 
 export const TurnStarted = Schema.TaggedStruct("TurnStarted", {
@@ -173,8 +186,17 @@ export const ThreadEvent = Schema.Union([
   MemberAdded,
   MemberRemoved,
   GroupRenamed,
+  Reacted,
 ]);
 export type ThreadEvent = typeof ThreadEvent.Type;
+
+/**
+ * Events added after apps were out there. An app that doesn't know one can't read the chat at all,
+ * so it's left out unless the app says it knows it (`knows` in threads.subscribe and .history).
+ */
+export const LATER_EVENTS: ReadonlyArray<ThreadEvent["_tag"]> = ["Reacted"];
+export const understood = (event: ThreadEvent, knows: ReadonlyArray<string> = []): boolean =>
+  !LATER_EVENTS.includes(event._tag) || knows.includes(event._tag);
 
 export const ThreadEventEnvelope = Schema.Struct({
   threadId: Schema.String,

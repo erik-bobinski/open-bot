@@ -403,7 +403,7 @@ const VaultToolRoute = HttpRouter.add(
 /**
  * `POST /api/bots`: a bot's connected-bot tools (the MCP helper on this host, holding the owner
  * token). Body: `{ botId, op: "list" }` (the other bots, never their memory),
- * `{ botId, op: "create", args }` (a new bot) or
+ * `{ botId, op: "create", args }` (a new bot), `{ botId, op: "react", emoji, words }` or
  * `{ botId, op: "ask", name, message }`, which answers when the asked bot's turn is over.
  */
 const BotAskRoute = HttpRouter.add(
@@ -435,6 +435,15 @@ const BotAskRoute = HttpRouter.add(
             botId,
             chatOf(body),
             (body.args ?? {}) as Record<string, unknown>,
+          ),
+        );
+      case "react":
+        return yield* reply(
+          orchestrator.reactAs(
+            botId,
+            chatOf(body),
+            String(body.emoji ?? ""),
+            String(body.words ?? "").trim(),
           ),
         );
       case "ask":

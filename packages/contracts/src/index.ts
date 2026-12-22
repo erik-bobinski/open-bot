@@ -1,6 +1,7 @@
 export * from "./avatars.ts";
 export * from "./domain.ts";
 export * from "./events.ts";
+export * from "./reactions.ts";
 export * from "./computer.ts";
 export * from "./rpc.ts";
 export * from "./rules.ts";

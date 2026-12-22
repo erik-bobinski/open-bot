@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { attentionFor, isUnread, markSeenIn, seedSeen } from "./attention.ts";
 import { emptyThreadView, reduceThreadAll } from "./threadReducer.ts";
 import {
+  shownReactions,
   approvalSentence,
   approvalWarning,
   buildBlocks,
@@ -41,6 +42,24 @@ const thread = (over: Partial<Thread> = {}): Thread => ({
 });
 
 describe("buildBlocks", () => {
+  it("shows a bot's reaction on the message, not as a step", () => {
+    const blocks = buildBlocks(
+      reduceThreadAll(emptyThreadView("t1"), [
+        ev(1, { _tag: "UserMessage", itemId: "u1", text: "thanks!" }),
+        ev(2, { _tag: "TurnStarted", turnId: "a" }),
+        ev(3, { _tag: "AssistantMessage", itemId: "a1", text: "Any time" }),
+        tool(4, "r1", "mcp__open-memory__react", "completed", "mcp"),
+        ev(5, { _tag: "Reacted", itemId: "u1", emoji: "❤️", bot: true }),
+        ev(6, { _tag: "TurnFinished", turnId: "a", status: "completed", error: null }),
+      ]),
+    );
+    expect(blocks.map((b) => b.id)).toEqual(["time:u1", "u1", "a1"]);
+    expect(shownReactions({ bot: "❤️", user: "👍", b2: "👍" }, (who) => `${who}!`)).toEqual([
+      { emoji: "❤️", by: "bot!", mine: false },
+      { emoji: "👍", by: "You, b2!", mine: true },
+    ]);
+  });
+
   it("keeps a cron run with nothing to report out of the chat", () => {
     const cron = { id: "c1", name: "Watch" };
     const blocks = buildBlocks(

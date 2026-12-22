@@ -29,6 +29,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
+import { type ChatMessage, containing, MESSAGE_COLUMNS, rowToMessage } from "./chatMessages.ts";
 import { GatewayConfig } from "./config.ts";
 import { GROUP_MIGRATIONS, type GroupDb, makeGroupDb } from "./groups/groupDb.ts";
 import * as Memory from "./memory/memoryDb.ts";
@@ -113,6 +114,11 @@ export interface StoreShape {
   ) => Effect.Effect<void>;
   /** The agent knows everything in the chat up to now. */
   readonly markAgentSeen: (threadId: string, provider: ProviderKind) => Effect.Effect<void>;
+
+  /** A message in a chat by its id; null when there's none. */
+  readonly messageOf: (threadId: string, itemId: string) => Effect.Effect<ChatMessage | null>;
+  /** The user's latest message, or the latest with `words` in it. */
+  readonly latestFromUser: (threadId: string, words: string) => Effect.Effect<ChatMessage | null>;
 
   /** Appends a persisted event and bumps the thread's `lastSeq`. */
   /** `visible: false` for events the user needn't notice (a quiet cron run). */
@@ -766,6 +772,34 @@ export const make = Effect.gen(function* () {
             threadId,
             provider,
           ),
+      ),
+
+    messageOf: (threadId, itemId) =>
+      Effect.sync(() =>
+        rowToMessage(
+          one(
+            `SELECT ${MESSAGE_COLUMNS} FROM thread_events
+              WHERE thread_id = ? AND json_extract(event, '$.itemId') = ?
+                AND json_extract(event, '$._tag') IN ('UserMessage', 'AssistantMessage')
+              ORDER BY seq DESC LIMIT 1`,
+            threadId,
+            itemId,
+          ),
+        ),
+      ),
+    latestFromUser: (threadId, words) =>
+      Effect.sync(() =>
+        rowToMessage(
+          one(
+            `SELECT ${MESSAGE_COLUMNS} FROM thread_events
+              WHERE thread_id = ? AND json_extract(event, '$._tag') = 'UserMessage'
+                AND json_extract(event, '$.cron') IS NULL AND json_extract(event, '$.fromBot') IS NULL
+                AND json_extract(event, '$.text') LIKE ? ESCAPE '\\'
+              ORDER BY seq DESC LIMIT 1`,
+            threadId,
+            containing(words),
+          ),
+        ),
       ),
 
     markVisible: (threadId) =>

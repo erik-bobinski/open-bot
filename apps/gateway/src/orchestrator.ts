@@ -25,6 +25,8 @@ import {
   matchRule,
   NotFoundError,
   type ProviderKind,
+  reactionFor,
+  REACTIONS,
   type Thread,
   type SecretField,
   type ThreadEvent,
@@ -60,6 +62,7 @@ import {
 import { catchUp } from "./catchUp.ts";
 import { nextRun, parseCron, validateCron } from "./cronSchedule.ts";
 import { releaseBot } from "./desktopLocks.ts";
+import { reactionNote, reactionsIn } from "./groups/groupTalk.ts";
 import { makeRooms, type Rooms, type SeatResult } from "./groups/rooms.ts";
 import type { AgentHooks, AgentSession } from "./providers/adapter.ts";
 import { ProviderRegistry } from "./providers/registry.ts";
@@ -132,6 +135,22 @@ export interface OrchestratorShape {
     /** Sent by a cron: marked as such, and always queued (never steered into another task). */
     cron?: { readonly id: string; readonly name: string },
   ) => Effect.Effect<void, GatewayError | NotFoundError>;
+  /** threads.react: the user's reaction to a bot's message; null takes it back. */
+  readonly react: (
+    threadId: string,
+    itemId: string,
+    emoji: string | null,
+  ) => Effect.Effect<void, NotFoundError | GatewayError>;
+  /**
+   * react: a bot's reaction to the user's latest message in the chat its call came from (or the
+   * latest with `words` in it). Gives back that message's text.
+   */
+  readonly reactAs: (
+    botId: string,
+    threadId: string | null,
+    emoji: string,
+    words: string,
+  ) => Effect.Effect<string, NotFoundError | GatewayError>;
   readonly interrupt: (threadId: string) => Effect.Effect<void, NotFoundError>;
   readonly respondApproval: (
     threadId: string,
@@ -311,6 +330,12 @@ const preview = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 140);
  */
 export const withCitations = (text: string, citations: ReadonlyArray<Citation>): string => {
   if (citations.length === 0) return text;
+  const reply = citations.find((c) => c.whole);
+  if (reply) {
+    const rest = citations.filter((c) => c !== reply);
+    const start = reply.text.trim().split("\n").join("\n> ");
+    return `In reply to your message that starts:\n\n> ${start}\n\n${withCitations(text, rest)}`;
+  }
   const quoted = citations.map((c) => {
     const quote = c.text
       .trim()
@@ -455,7 +480,8 @@ export const make = Effect.gen(function* () {
       const visible =
         event._tag === "ApprovalRequested" || event._tag === "SecretRequested"
           ? true
-          : !(quietTurns.has(threadId) || (event._tag === "UserMessage" && event.cron));
+          : event._tag !== "Reacted" &&
+            !(quietTurns.has(threadId) || (event._tag === "UserMessage" && event.cron));
       const hub = yield* hubFor(threadId);
       let envelope: ThreadEventEnvelope;
       if (event._tag === "AssistantDelta") {
@@ -808,6 +834,19 @@ export const make = Effect.gen(function* () {
       return { session, missed: { since, joining: !session.resumed } };
     });
 
+  /** What the user reacted to since the agent's last turn, for the start of the next one. */
+  const reactionsSince = (threadId: string, provider: ProviderKind) =>
+    Effect.gen(function* () {
+      const known = yield* store.agentSession(threadId, provider);
+      const events = yield* store.eventsAfter(threadId, known?.seenSeq ?? 0);
+      const notes: string[] = [];
+      for (const { itemId, emoji } of reactionsIn(events.map((e) => e.event))) {
+        const message = yield* store.messageOf(threadId, itemId);
+        if (message) notes.push(reactionNote(emoji, message.text));
+      }
+      return notes.length ? `(Since your last turn, the user reacted: ${notes.join("; ")}.)` : null;
+    });
+
   const runTurn = (thread: Thread, bot: Bot, message: Pending) =>
     Effect.gen(function* () {
       const { session, missed } = yield* ensureSession(thread, bot);
@@ -821,6 +860,8 @@ export const make = Effect.gen(function* () {
         const told = catchUp(before, missed.joining, withCitations);
         if (told) text = `${told}\n\n${text}`;
       }
+      const reactions = yield* reactionsSince(thread.id, bot.provider);
+      if (reactions) text = `${reactions}\n\n${text}`;
       yield* Effect.tryPromise({
         try: () => session.sendTurn(text, message.files),
         catch: (e) => new GatewayError({ message: (e as Error).message ?? String(e) }),
@@ -1322,6 +1363,48 @@ export const make = Effect.gen(function* () {
             model: b.model,
             working: threads.some((t) => t.botId === b.id && busy.has(t.id)),
           }));
+      }),
+
+    react: (threadId, itemId, emoji) =>
+      Effect.gen(function* () {
+        const known = emoji === null ? null : reactionFor(emoji);
+        if (emoji !== null && known === null)
+          return yield* new GatewayError({ message: `React with one of ${REACTIONS.join(" ")}.` });
+        if (rooms.isGroup(threadId)) return yield* rooms.react(threadId, itemId, known);
+        yield* getThread(threadId);
+        const message = yield* store.messageOf(threadId, itemId);
+        if (!message || message.fromUser)
+          return yield* new NotFoundError({ entity: "message", id: itemId });
+        yield* record(threadId, { _tag: "Reacted", itemId, emoji: known });
+      }),
+
+    reactAs: (botId, threadId, emoji, words) =>
+      Effect.gen(function* () {
+        yield* getBot(botId);
+        const known = reactionFor(emoji);
+        if (known === null)
+          return yield* new GatewayError({ message: `React with one of ${REACTIONS.join(" ")}.` });
+        const thread = yield* turnThread(botId, threadId);
+        if (!thread) return yield* new GatewayError({ message: "React during a turn." });
+        const seat = rooms.seatOf(thread.id);
+        const nothing = new GatewayError({
+          message: words
+            ? `No message of theirs has "${words.slice(0, 80)}" in it.`
+            : "There's no message to react to yet.",
+        });
+        if (seat) {
+          const text = yield* rooms.reactAs(seat, known, words);
+          return text === null ? yield* nothing : text;
+        }
+        const message = yield* store.latestFromUser(thread.id, words);
+        if (!message) return yield* nothing;
+        yield* record(thread.id, {
+          _tag: "Reacted",
+          itemId: message.itemId,
+          emoji: known,
+          bot: true,
+        });
+        return message.text;
       }),
 
     createTeammate: (botId, threadId, args) =>

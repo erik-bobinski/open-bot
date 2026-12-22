@@ -200,6 +200,10 @@ export const makeRooms = (deps: RoomDeps) =>
             const id = db.authorOf(group.id, itemId);
             return id ? (known.find((m) => m.id === id)?.name ?? "a bot") : null;
           },
+          myMessage: (itemId) =>
+            db.authorOf(group.id, itemId) === me.id
+              ? (db.messageOf(group.id, itemId)?.text ?? null)
+              : null,
           steer,
         });
         const refs = events.flatMap(({ event }) =>
@@ -536,6 +540,31 @@ export const makeRooms = (deps: RoomDeps) =>
           }
           yield* publish(groupId);
           yield* settle(groupId);
+        }),
+
+      /** The user reacts to a bot's message. The bot hears of it with the next message it reads. */
+      react: (groupId: string, itemId: string, emoji: string | null) =>
+        Effect.gen(function* () {
+          yield* need(groupId);
+          const message = db.messageOf(groupId, itemId);
+          if (!message || message.fromUser)
+            return yield* new NotFoundError({ entity: "message", id: itemId });
+          yield* post(groupId, null, { _tag: "Reacted", itemId, emoji }, { quiet: true });
+        }),
+
+      /** A member reacts to the user's latest message, or to the one with `words` in it. */
+      reactAs: (seat: Seat, emoji: string | null, words: string) =>
+        Effect.gen(function* () {
+          const message = db.latestFor(seat.groupId, seat.botId, words);
+          if (!message) return null;
+          const { itemId } = message;
+          yield* post(
+            seat.groupId,
+            seat.botId,
+            { _tag: "Reacted", itemId, emoji, bot: true },
+            { quiet: true },
+          );
+          return message.text;
         }),
 
       /** Stop: every member's turn ends and nobody starts another until the user writes. */

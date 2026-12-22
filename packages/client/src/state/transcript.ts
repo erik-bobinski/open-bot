@@ -1,7 +1,7 @@
 import { type Card, CRON_SILENT, shownCard, type Thread, type ToolKind } from "@open-bot/contracts";
 
 import { markdownPreview } from "../lib/preview.ts";
-import { isQueued, type ChatItem, type ThreadView } from "./threadReducer.ts";
+import { isQueued, type ChatItem, type Reactions, type ThreadView } from "./threadReducer.ts";
 
 /**
  * How a thread is presented: no tool log by default. Each turn's tool calls and
@@ -189,6 +189,10 @@ export function groupToolLine(item: ToolItem): GroupLine | null {
 export const isCardTool = (item: Pick<ToolItem, "kind" | "title">): boolean =>
   isMemoryTool(item) && /show_card/.test(item.title);
 
+/** A `react` call: what shows is the emoji on the message, not the call. */
+const isReactTool = (item: Pick<ToolItem, "kind" | "title">): boolean =>
+  isMemoryTool(item) && /(?:^|[^a-z])react$/.test(item.title);
+
 /** A `show_card` call → its card, once it's shown. */
 const cardBlock = (item: ToolItem): Extract<Block, { type: "card" }> | null => {
   const card = item.status === "completed" ? shownCard(item.output) : null;
@@ -208,7 +212,28 @@ const isStep = (item: ChatItem): item is Extract<ChatItem, { type: "tool" | "rea
 
 /** Work that makes the text before it a note along the way. A card is part of the answer, not work. */
 const isWork = (item: ChatItem): boolean =>
-  isStep(item) && !(item.type === "tool" && isCardTool(item));
+  isStep(item) && !(item.type === "tool" && (isCardTool(item) || isReactTool(item)));
+
+/** Someone's reaction on a message, for the chip under it. */
+export interface ShownReaction {
+  readonly emoji: string;
+  /** Who: "You", or the bots' names. */
+  readonly by: string;
+  readonly mine: boolean;
+}
+export const shownReactions = (
+  reactions: Reactions | undefined,
+  nameOf: (who: string) => string,
+): ReadonlyArray<ShownReaction> => {
+  const byEmoji = new Map<string, string[]>();
+  for (const [who, emoji] of Object.entries(reactions ?? {}))
+    byEmoji.set(emoji, [...(byEmoji.get(emoji) ?? []), who]);
+  return [...byEmoji].map(([emoji, people]) => ({
+    emoji,
+    by: people.map((who) => (who === "user" ? "You" : nameOf(who))).join(", "),
+    mine: people.includes("user"),
+  }));
+};
 
 /** Assistant text that isn't its turn's final reply (see the note at the top). */
 export function interimAssistantIds(view: ThreadView): Set<string> {
@@ -267,6 +292,7 @@ export function buildBlocks(view: ThreadView): Block[] {
       cronCards = [];
     }
     if (item.type === "user" && item.cron) continue;
+    if (item.type === "tool" && isReactTool(item)) continue;
     // A card stands on its own; one that failed says nothing (the bot was told why).
     if (item.type === "tool" && isCardTool(item)) {
       const card = cardBlock(item);
@@ -391,6 +417,7 @@ export function buildGroupBlocks(view: ThreadView): GroupBlock[] {
       push({ type: "item", id: item.id, item }, from);
       continue;
     }
+    if (item.type === "tool" && isReactTool(item)) continue;
     if (item.type === "tool" && isCardTool(item)) {
       const card = cardBlock(item);
       if (card) push(card, from);
@@ -474,6 +501,7 @@ export function phraseForTool(tool: Pick<ToolItem, "kind" | "title">): string {
   if (isComputerTool(tool)) return "Working on your computer";
   if (/request_secret/.test(tool.title)) return "Waiting for you";
   if (isCardTool(tool)) return "Making a card";
+  if (isReactTool(tool)) return "Reacting";
   if (/vault_(use|list)/.test(tool.title)) return "Checking the vault";
   if (/cron_(create|update|delete)/.test(tool.title)) return "Setting up a cron";
   if (/ask_bot/.test(tool.title)) return "Asking a teammate";

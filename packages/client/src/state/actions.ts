@@ -9,7 +9,7 @@ import { forgetBotStash } from "./stash.ts";
 import { useGroups } from "./groups.ts";
 import { rosterRows, usePinned, type RosterRow } from "./roster.ts";
 import { toast } from "./toast.ts";
-import { forgetThreadView } from "./threads.ts";
+import { forgetThreadView, useThreadViews } from "./threads.ts";
 import { platform } from "../platform.ts";
 
 const openThread = (id: string) => platform().openThread(id);
@@ -87,6 +87,18 @@ export async function duplicateBot(bot: Bot): Promise<Bot> {
         () => undefined,
       );
   return copy;
+}
+
+/** Your reaction to a bot's message; the one it has already takes it back. */
+export async function react(threadId: string, itemId: string, emoji: string): Promise<void> {
+  const mine = useThreadViews.getState()[threadId]?.reactions[itemId]?.user;
+  try {
+    await call((c) =>
+      c["threads.react"]({ threadId, itemId, emoji: mine === emoji ? null : emoji }),
+    );
+  } catch (error) {
+    toast(errorText(error));
+  }
 }
 
 export async function updateBot(botId: string, input: BotInput): Promise<Bot> {

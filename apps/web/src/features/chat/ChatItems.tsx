@@ -22,6 +22,7 @@ import {
   Monitor,
   Pause,
   Plug,
+  Reply,
   SquareTerminal,
   UsersRound,
   Wrench,
@@ -37,6 +38,7 @@ import { call } from "@open-bot/client/rpc/gateway";
 import { errorText, openBot } from "@open-bot/client/state/actions";
 import { useActivity } from "@open-bot/client/state/activity";
 import { addPermissionRule } from "@open-bot/client/state/gatewaySettings";
+import { replyTo } from "@open-bot/client/state/citations";
 import { toast } from "@open-bot/client/state/toast";
 import type { ChatItem } from "@open-bot/client/state/threadReducer";
 import {
@@ -52,6 +54,7 @@ import { openComputerFor, openNewGroup, openThread } from "../../state/ui.ts";
 import { CardView } from "./CardView.tsx";
 import { SentCitations } from "./Citations.tsx";
 import { SecretCard } from "./SecretCard.tsx";
+import { ReactButton, ReactionChips } from "./Reactions.tsx";
 import { MessageAttachments } from "./MessageAttachments.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { Mention } from "./Mention.tsx";
@@ -125,7 +128,7 @@ export const BlockView = memo(function BlockView({
             />
           );
         case "assistant":
-          return <AssistantBubble item={block.item} bots={bots} />;
+          return <AssistantBubble item={block.item} threadId={threadId} bots={bots} />;
         case "approval":
           return <ApprovalCard item={block.item} threadId={threadId} botName={name} />;
         case "secret":
@@ -201,6 +204,7 @@ function UserBubble({
               : item.text}
           </div>
         ) : null}
+        <ReactionChips threadId={threadId} itemId={item.id} yours />
         {queued ? <span className="px-1 text-[13px] text-ink-60">Queued</span> : null}
       </div>
     </div>
@@ -373,9 +377,11 @@ function GroupToolRow({ block }: { block: Extract<Block, { type: "group" }> }) {
 
 function AssistantBubble({
   item,
+  threadId,
   bots,
 }: {
   item: Item<"assistant">;
+  threadId: string;
   bots?: ReadonlyArray<Bot> | undefined;
 }) {
   const [copied, setCopied] = useState(false);
@@ -388,38 +394,63 @@ function AssistantBubble({
       })
       .catch(() => {});
   };
+  const reply = () => replyTo(threadId, item.id, item.text);
   if (!item.text.trim()) return null;
   return (
     <div
-      className="group/msg flex items-end gap-1"
+      className="group/msg flex items-end gap-1 max-md:flex-wrap"
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.target === e.currentTarget && e.key === "c" && !e.metaKey && !e.ctrlKey && !e.altKey)
-          copy();
+        if (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === "c") copy();
+        if (e.key !== "r") return;
+        e.preventDefault(); // or the letter lands in the message box it moves to
+        reply();
       }}
     >
-      <div
-        // Selecting text in here offers "Cite" (Citations.tsx); finished replies only.
-        {...(item.streaming ? {} : { "data-cite-item": item.id })}
-        className="max-w-[85%] min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2 text-[16px] leading-6 sm:max-w-[75%]"
-      >
-        <Markdown text={item.text} bots={bots} />
+      <div className="flex max-w-[85%] min-w-0 flex-col items-start sm:max-w-[75%]">
+        <div
+          // Selecting text in here offers "Cite" (Citations.tsx); finished replies only.
+          {...(item.streaming ? {} : { "data-cite-item": item.id })}
+          className="max-w-full min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2 text-[16px] leading-6"
+        >
+          <Markdown text={item.text} bots={bots} />
+        </div>
+        <ReactionChips threadId={threadId} itemId={item.id} yours={false} />
       </div>
       {item.streaming ? null : (
-        <button
-          type="button"
-          onClick={copy}
-          aria-label={copied ? "Copied" : "Copy message"}
-          title={copied ? "Copied" : "Copy (C)"}
-          tabIndex={-1}
-          className="mb-1 inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-40 opacity-0 transition-opacity duration-100 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 max-md:hidden"
-        >
-          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-        </button>
+        // On a phone-size screen they come up under the message you tap.
+        <div className="mb-1 flex shrink-0 max-md:hidden max-md:group-focus-within/msg:flex max-md:basis-full">
+          <ReactButton threadId={threadId} itemId={item.id} className={MESSAGE_ACTION} />
+          <button
+            type="button"
+            onClick={reply}
+            aria-label="Reply"
+            title="Reply (R)"
+            tabIndex={-1}
+            className={MESSAGE_ACTION}
+          >
+            <Reply className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={copy}
+            aria-label={copied ? "Copied" : "Copy message"}
+            title={copied ? "Copied" : "Copy (C)"}
+            tabIndex={-1}
+            className={MESSAGE_ACTION}
+          >
+            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          </button>
+        </div>
       )}
     </div>
   );
 }
+
+/** The buttons beside a bot's message, there while the pointer or the keyboard is on it. */
+const MESSAGE_ACTION =
+  "inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-40 opacity-0 transition-opacity duration-100 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100";
 
 // ── activity (collapsed tool log) ─────────────────────────────────────────────
 function ActivityBlock({
