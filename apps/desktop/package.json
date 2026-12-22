@@ -9,7 +9,7 @@
     "build": "vp pack",
     "dev": "vp pack && electron . --dev",
     "start": "electron .",
-    "dist": "vp pack && electron-builder",
+    "dist": "vp pack && node dist.mjs",
     "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vp test run --passWithNoTests"
   },

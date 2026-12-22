@@ -12,7 +12,13 @@ const findBrowser = () => {
   for (const dir of (process.env.PATH ?? "").split(path.delimiter))
     for (const name of ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable"])
       if (fs.existsSync(path.join(dir, name))) return path.join(dir, name);
-  throw new Error("No Chromium or Chrome on PATH (or set CHROME_PATH).");
+  // A Mac has its browsers as apps, not on PATH.
+  for (const name of ["Google Chrome", "Chromium"])
+    for (const dir of ["/Applications", path.join(os.homedir(), "Applications")]) {
+      const app = path.join(dir, `${name}.app/Contents/MacOS/${name}`);
+      if (fs.existsSync(app)) return app;
+    }
+  throw new Error("No Chromium or Chrome found (set CHROME_PATH).");
 };
 
 /** Connects to a DevTools page target. Works for Electron windows too (desktop.mjs). */
