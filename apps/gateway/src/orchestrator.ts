@@ -1,4 +1,5 @@
 import * as NodeCrypto from "node:crypto";
+import * as NodeFS from "node:fs";
 
 import {
   type ActivityEvent,
@@ -11,6 +12,9 @@ import {
   MAX_CITATIONS,
   appAppliesTo,
   type ApprovalDecision,
+  type Avatar,
+  AVATAR_SHAPES,
+  AVATAR_COLOR_NAMES,
   type Bot,
   type BotInput,
   GatewayError,
@@ -27,7 +31,9 @@ import {
   type ThreadEventEnvelope,
   type ThreadStatus,
   type ThreadStreamItem,
+  sameAvatar,
   type ToolKind,
+  unusedAvatar,
   VAULT_APPROVAL_TITLE,
 } from "@open-bot/contracts";
 import * as Context from "effect/Context";
@@ -165,6 +171,14 @@ export interface OrchestratorShape {
   /** bots_list: the other bots this one can ask (what they're for, never their memory). */
   readonly listTeammates: (botId: string) => Effect.Effect<ReadonlyArray<Teammate>, NotFoundError>;
   /**
+   * bot_create: a new bot of the user's, made by this one. It gets a look nobody has yet, and never
+   * more freedom than the bot that made it.
+   */
+  readonly createTeammate: (
+    botId: string,
+    args: Readonly<Record<string, unknown>>,
+  ) => Effect.Effect<Bot, NotFoundError | GatewayError>;
+  /**
    * ask_bot: sends `message` into the named bot's chat as a message from this bot, waits for that
    * turn to finish (queued behind one that's running, approvals asked in its chat as usual) and
    * returns its reply. Refuses asks that would loop (botAsk.ts).
@@ -209,6 +223,7 @@ interface LiveSession {
 /** Another bot, as bots_list shows it. */
 export interface Teammate {
   readonly name: string;
+  readonly avatar: Avatar;
   /** What it's for: the first line of its instructions. */
   readonly about: string;
   readonly provider: string;
@@ -234,6 +249,7 @@ interface PendingApproval {
 }
 
 const DEFAULT_TITLE = "New thread";
+const PROVIDER_KINDS: ReadonlyArray<ProviderKind> = ["codex", "claude", "antigravity"];
 
 /** One user message on its way to the provider. */
 interface Pending {
@@ -615,6 +631,19 @@ export const make = Effect.gen(function* () {
           c ? Effect.succeed(c) : Effect.fail(new NotFoundError({ entity: "cron", id: cronId })),
         ),
       );
+
+  const createBot = (input: BotInput) =>
+    Effect.gen(function* () {
+      // Two bots that look the same can't be told apart. Whoever makes one (the app, a bot, a
+      // script) gets another look for it; it can still be changed by hand afterwards.
+      const taken = (yield* store.listBots).map((b) => b.avatar);
+      const avatar = taken.some((a) => sameAvatar(a, input.avatar))
+        ? unusedAvatar(taken, input.avatar)
+        : input.avatar;
+      const bot = yield* store.createBot({ ...input, avatar });
+      yield* PubSub.publish(activityHub, { _tag: "BotUpserted", bot });
+      return bot;
+    });
 
   const closeSession = (threadId: string) =>
     Effect.gen(function* () {
@@ -1066,10 +1095,7 @@ export const make = Effect.gen(function* () {
       }),
     ),
 
-    createBot: (input) =>
-      store
-        .createBot(input)
-        .pipe(Effect.tap((bot) => PubSub.publish(activityHub, { _tag: "BotUpserted", bot }))),
+    createBot,
 
     updateBot: (botId, input) =>
       Effect.gen(function* () {
@@ -1277,11 +1303,53 @@ export const make = Effect.gen(function* () {
           .filter((b) => b.id !== botId)
           .map((b) => ({
             name: b.name,
+            avatar: b.avatar,
             about: (b.instructions.trim().split("\n")[0] ?? "").trim().slice(0, 200),
             provider: b.provider,
             model: b.model,
             working: threads.some((t) => t.botId === b.id && busy.has(t.id)),
           }));
+      }),
+
+    createTeammate: (botId, args) =>
+      Effect.gen(function* () {
+        const me = yield* getBot(botId);
+        const say = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+        const name = say(args.name);
+        const instructions = say(args.instructions);
+        if (!name || name.length > 40)
+          return yield* new GatewayError({ message: "Give it a name of up to 40 characters." });
+        if (!instructions)
+          return yield* new GatewayError({ message: "Write its instructions: what it's for." });
+        const bots = yield* store.listBots;
+        if (bots.some((b) => b.name.trim().toLowerCase() === name.toLowerCase()))
+          return yield* new GatewayError({
+            message: `There's already a bot called "${name}". Pick another name, or ask that one.`,
+          });
+        const cwd = say(args.folder) || me.cwd;
+        if (!NodeFS.statSync(cwd, { throwIfNoEntry: false })?.isDirectory())
+          return yield* new GatewayError({ message: `There's no folder ${cwd}.` });
+        const freedom = ["approval-required", "auto-accept-edits", "full-access"] as const;
+        const wanted = freedom.find((mode) => mode === args.permissions) ?? "approval-required";
+        const provider = PROVIDER_KINDS.find((kind) => kind === args.agent) ?? me.provider;
+        const ownDesktop = args.own_desktop === true;
+        return yield* createBot({
+          name,
+          avatar: unusedAvatar(
+            bots.map((b) => b.avatar),
+            {
+              shape: AVATAR_SHAPES.find((shape) => shape === args.icon),
+              color: AVATAR_COLOR_NAMES.find((color) => color === args.color),
+            },
+          ),
+          provider,
+          model: null,
+          cwd,
+          instructions,
+          runtimeMode: freedom[Math.min(freedom.indexOf(wanted), freedom.indexOf(me.runtimeMode))]!,
+          computerUse: ownDesktop,
+          computerDesktop: "own",
+        });
       }),
 
     askBot: (botId, threadId, name, text) =>

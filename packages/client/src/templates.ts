@@ -1,4 +1,4 @@
-import type { Avatar, BotInput, RuntimeMode } from "@open-bot/contracts";
+import { type Avatar, type BotInput, type RuntimeMode, unusedAvatar } from "@open-bot/contracts";
 
 import { call } from "./rpc/gateway.ts";
 import { latestThreadOfBot, useActivity } from "./state/activity.ts";
@@ -129,11 +129,17 @@ Look for bugs first (wrong logic, edge cases, races, security), then risky chang
   },
 ];
 
-/** A blank form filled in from a template (keeps the folder and agent picked so far). */
+/**
+ * A blank form filled in from a template (keeps the folder and agent picked so far). Its look too,
+ * unless one of your bots has it already.
+ */
 export const applyTemplate = (form: BotInput, t: BotTemplate): BotInput => ({
   ...form,
   name: t.name,
-  avatar: t.avatar,
+  avatar: unusedAvatar(
+    Object.values(useActivity.getState().bots).map((b) => b.avatar),
+    t.avatar,
+  ),
   instructions: t.instructions,
   ...(t.runtimeMode ? { runtimeMode: t.runtimeMode } : {}),
   ...(t.ownDesktop ? { computerUse: true, computerDesktop: "own" as const } : {}),

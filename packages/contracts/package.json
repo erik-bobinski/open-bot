@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./cards": "./src/cards.ts",
-    "./keyboard": "./src/keyboard.ts"
+    "./keyboard": "./src/keyboard.ts",
+    "./looks": "./src/looks.ts"
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit",

@@ -1,15 +1,13 @@
-import type {
-  Avatar,
-  Bot,
-  BotInput,
-  ProviderKind,
-  ProviderModel,
-  ProviderStatus,
-  RuntimeMode,
+import {
+  type Bot,
+  type BotInput,
+  type ProviderKind,
+  type ProviderModel,
+  type ProviderStatus,
+  type RuntimeMode,
+  unusedAvatar,
 } from "@open-bot/contracts";
-import { AVATAR_SHAPES, CREATURES } from "@open-bot/contracts";
 
-import { AVATAR_COLORS } from "./avatar.ts";
 import { runtimeModeInfo } from "./labels.ts";
 import { pinnedModelLabel, providerUsable, useProviders } from "./state/providers.ts";
 
@@ -38,31 +36,15 @@ export const inputFromBot = (bot: Bot): BotInput => ({
   reasoningEffort: bot.reasoningEffort ?? null,
 });
 
-const pick = <T>(items: ReadonlyArray<T>): T => items[Math.floor(Math.random() * items.length)]!;
-
-/**
- * A new bot gets a creature and a color nobody else is using yet (when possible), so every
- * teammate is recognisable at a glance. Once every creature is taken, the other shapes follow.
- */
-export const randomAvatar = (taken: ReadonlyArray<Avatar> = []): Avatar => {
-  const free = AVATAR_SHAPES.filter((s) => !taken.some((a) => a.shape === s));
-  const creatures = CREATURES.filter((s) => free.includes(s));
-  const colors = AVATAR_COLORS.filter((c) => !taken.some((a) => a.color === c));
-  return {
-    shape: pick(creatures.length ? creatures : free.length ? free : CREATURES),
-    color: pick(colors.length ? colors : AVATAR_COLORS),
-  };
-};
-
 /** Default to an agent that's installed and signed in on the gateway (Codex if unknown). */
 export const firstReadyProvider = (
   list: ReadonlyArray<ProviderStatus> = useProviders.getState().list ?? [],
 ): ProviderKind => list.find((p) => p.installed && p.authenticated !== false)?.kind ?? "codex";
 
-/** A blank Create-bot form: random unused avatar, first ready provider, the gateway's cwd. */
+/** A blank Create-bot form: a look nobody has yet, first ready provider, the gateway's cwd. */
 export const newBotInput = (defaultCwd: string, bots: ReadonlyArray<Bot>): BotInput => ({
   name: "",
-  avatar: randomAvatar(bots.map((b) => b.avatar)),
+  avatar: unusedAvatar(bots.map((b) => b.avatar)),
   provider: firstReadyProvider(),
   model: null,
   cwd: defaultCwd,

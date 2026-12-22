@@ -1,6 +1,10 @@
 import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
 
+import { AVATAR_COLOR_NAMES, AVATAR_SHAPES, CREATURES } from "./looks.ts";
+
+export * from "./looks.ts";
+
 /** The coding-agent CLIs the gateway can drive with the host's own subscription logins. */
 export const ProviderKind = Schema.Literals(["codex", "claude", "antigravity"]);
 export type ProviderKind = typeof ProviderKind.Type;
@@ -47,44 +51,6 @@ export const ProviderStatus = Schema.Struct({
 });
 export type ProviderStatus = typeof ProviderStatus.Type;
 
-/**
- * Bot avatars: a colored square tile with a black silhouette carved into it (original art,
- * packages/client/src/avatarArt.tsx). Creatures are the default; objects and marks are
- * there for anyone who wants something else.
- */
-export const CREATURES = ["fox", "owl", "cat", "rabbit", "bear", "frog", "dog", "mouse"] as const;
-export const MORE_CREATURES = [
-  "robot",
-  "penguin",
-  "panda",
-  "koala",
-  "octopus",
-  "whale",
-  "bee",
-  "duck",
-] as const;
-export const OBJECTS = [
-  "rocket",
-  "moon",
-  "mushroom",
-  "ghost",
-  "key",
-  "leaf",
-  "bolt",
-  "anchor",
-] as const;
-export const MARKS = [
-  "prompt",
-  "keyhole",
-  "spark",
-  "gem",
-  "peak",
-  "pine",
-  "flame",
-  "orbit",
-] as const;
-
-export const AVATAR_SHAPES = [...CREATURES, ...MORE_CREATURES, ...OBJECTS, ...MARKS] as const;
 export type AvatarShape = (typeof AVATAR_SHAPES)[number];
 
 /**
@@ -105,19 +71,7 @@ export const AvatarShape = Schema.String.pipe(
   }),
 );
 
-export const AvatarColor = Schema.Literals([
-  "white",
-  "orange",
-  "purple",
-  "blue",
-  "green",
-  "red",
-  "pink",
-  "yellow",
-  "teal",
-  "sand",
-  "gray",
-]);
+export const AvatarColor = Schema.Literals(AVATAR_COLOR_NAMES);
 export type AvatarColor = typeof AvatarColor.Type;
 
 export const Avatar = Schema.Struct({ shape: AvatarShape, color: AvatarColor });

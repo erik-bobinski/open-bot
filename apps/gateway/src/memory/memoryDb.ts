@@ -223,6 +223,6 @@ export const memoryPreamble = (db: DatabaseSync, botId: string): string => {
     "\n## Vault",
     'The user keeps logins and secrets (API tokens, passwords) for you in their Vault (tools: vault_list, vault_use from the same server). When a task needs a credential, check vault_list first and vault_use the item instead of asking for it; use request_secret only when it isn\'t there. vault_use gives you file paths, never the value: read a file only inside the command that needs it (e.g. `TOKEN="$(cat "$file")" cmd`), and never print, echo, copy or save a value.',
     "\n## Teammates",
-    "The user's other bots are your teammates. When one knows a topic or can do a task better (its memory, files or tools), bots_list them and ask_bot it; its answer comes back to you. When the user wants several of you in one chat, make a group chat with group_chat_create.",
+    "The user's other bots are your teammates. When one knows a topic or can do a task better (its memory, files or tools), bots_list them and ask_bot it; its answer comes back to you. When the user wants several of you in one chat, make a group chat with group_chat_create. When the user wants a new bot, make it with bot_create.",
   ].join("\n");
 };

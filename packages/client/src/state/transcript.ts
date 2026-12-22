@@ -478,6 +478,7 @@ export function phraseForTool(tool: Pick<ToolItem, "kind" | "title">): string {
   if (/cron_(create|update|delete)/.test(tool.title)) return "Setting up a cron";
   if (/ask_bot/.test(tool.title)) return "Asking a teammate";
   if (/bots_list/.test(tool.title)) return "Checking teammates";
+  if (/bot_create/.test(tool.title)) return "Making a new bot";
   if (/group_chat_/.test(tool.title)) return "Setting up a group chat";
   if (isMemoryTool(tool))
     return /memory_(search|list)/.test(tool.title) ? "Remembering" : "Saving to memory";

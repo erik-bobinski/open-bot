@@ -4,6 +4,7 @@ import * as NodePath from "node:path";
 import * as NodeReadline from "node:readline";
 
 import { CARD_TONES, cardReply, parseCard } from "@open-bot/contracts/cards";
+import { AVATAR_COLOR_NAMES, AVATAR_SHAPES } from "@open-bot/contracts/looks";
 
 import {
   forgetMemory,
@@ -356,6 +357,38 @@ const BOT_TOOLS: ReadonlyArray<Tool> = [
     readOnly: true,
   },
   {
+    name: "bot_create",
+    description:
+      "Make a new bot for the user, when they ask for one or agree to your suggestion. It shows up in their app right away, with its own chat, memory and icon. Always use this to make bots; never go through the app's database, code or API. `instructions` are all it knows about its job, so write them in full: what it does, for whom, how it should sound, what to check, what to never do. It gets an icon none of the user's bots has, so they can tell them apart: suggest one that suits its job, and a taken one is swapped for a free one.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Short and unique, up to 40 characters." },
+        instructions: { type: "string", description: 'Its job, written to it ("You …").' },
+        icon: { type: "string", enum: AVATAR_SHAPES, description: "Optional." },
+        color: { type: "string", enum: AVATAR_COLOR_NAMES, description: "Optional." },
+        agent: {
+          type: "string",
+          enum: ["codex", "claude", "antigravity"],
+          description: "What it runs on. Leave out for the same as you.",
+        },
+        folder: { type: "string", description: "Where it works. Leave out for the same as you." },
+        permissions: {
+          type: "string",
+          enum: ["approval-required", "auto-accept-edits", "full-access"],
+          description:
+            "Leave out unless the user said: it then asks before acting. It never gets more than you have.",
+        },
+        own_desktop: {
+          type: "boolean",
+          description: "True when it needs a browser or other apps: a desktop of its own.",
+        },
+      },
+      required: ["name", "instructions"],
+    },
+    readOnly: false,
+  },
+  {
     name: "ask_bot",
     description:
       "Ask another of the user's bots (by name, from bots_list) something it knows or can do, and get its answer. Your message goes into that bot's chat as from you (the user can see it there); it works on it with its own memory, files and tools (anything it needs approved is asked in its chat), and its reply comes back here. Waits up to 10 minutes, and behind anything it's already doing. Write the message so it makes sense on its own: what you need and why. Don't ask the bot that asked you, and don't use it for things you can do yourself.",
@@ -584,6 +617,7 @@ export const runMemoryMcpServer = async (
           op: "list",
         })) as Array<{
           name: string;
+          avatar: { shape: string; color: string };
           about: string;
           provider: string;
           model: string | null;
@@ -593,9 +627,17 @@ export const runMemoryMcpServer = async (
         return bots
           .map(
             (b) =>
-              `- ${b.name} (${b.provider}${b.model ? `, ${b.model}` : ""}${b.working ? ", busy" : ""})${b.about ? `: ${b.about}` : ""}`,
+              `- ${b.name} (${b.avatar.color} ${b.avatar.shape}, ${b.provider}${b.model ? `, ${b.model}` : ""}${b.working ? ", busy" : ""})${b.about ? `: ${b.about}` : ""}`,
           )
           .join("\n");
+      }
+      case "bot_create": {
+        const made = (await callGateway(dataDir, gateway, "/api/bots", {
+          botId,
+          op: "create",
+          args,
+        })) as { name: string; avatar: { shape: string; color: string }; runtimeMode: string };
+        return `Created the bot ${JSON.stringify(made.name)}, a ${made.avatar.color} ${made.avatar.shape} (${made.runtimeMode}). The user finds it in their list; ask_bot reaches it.`;
       }
       case "ask_bot": {
         const asked = (await callGateway(
