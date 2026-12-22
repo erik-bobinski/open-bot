@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 
-import { Dialog, isMac, Kbd, Row, RowCard } from "../../components/ui.tsx";
+import { Dialog, isMac, Kbd, keyName, Row, RowCard } from "../../components/ui.tsx";
 import { setShortcutsOpen, useUi } from "../../state/ui.ts";
 
 /** One shortcut: its name, an optional quiet hint, and one or more key combinations. */
@@ -13,10 +13,9 @@ interface Shortcut {
 }
 
 function groups(): ReadonlyArray<{ title: string; items: ReadonlyArray<Shortcut> }> {
-  const mac = isMac();
-  const mod = mac ? "⌘" : "Ctrl";
-  const alt = mac ? "⌥" : "Alt";
-  const ctrl = mac ? "⌃" : "Ctrl";
+  const mod = isMac() ? "⌘" : "Ctrl";
+  const alt = keyName("Alt");
+  const ctrl = keyName("Ctrl");
   return [
     {
       title: "Essentials",
