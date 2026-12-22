@@ -6,6 +6,7 @@ import * as Stream from "effect/Stream";
 
 import { useConnection } from "../state/connection.ts";
 import { describeError } from "./errors.ts";
+import { probeAuth } from "./probe.ts";
 import { runSession, SessionError, type GatewayClient } from "./session.ts";
 import { loadSettings, saveSettings, socketUrl, type ConnectionSettings } from "./settings.ts";
 
@@ -18,10 +19,10 @@ let loopFiber: Fiber.Fiber<unknown, unknown> | null = null;
 const backoffMs = (attempt: number) =>
   Math.min(10_000, 500 * 1.7 ** attempt) * (0.85 + Math.random() * 0.3);
 
-const connectionLoop = (settings: ConnectionSettings) =>
+const connectionLoop = (settings: ConnectionSettings, again: boolean) =>
   Effect.gen(function* () {
     const url = socketUrl(settings);
-    let everConnected = false;
+    let everConnected = again;
     let attempt = 0;
     while (true) {
       useConnection.setState({
@@ -58,7 +59,17 @@ const connectionLoop = (settings: ConnectionSettings) =>
         attempt,
         nextRetryAt: Date.now() + delay,
       });
-      yield* Effect.sleep(delay);
+      // A gateway that's back but turns this device away won't change its mind: "Reconnecting" would
+      // be there for good. The Connect screen says why, and offers to ask for access again.
+      const refused = everConnected && failure instanceof SessionError && !failure.opened;
+      const [answer] = yield* Effect.all(
+        [
+          refused ? Effect.promise(() => probeAuth(settings)) : Effect.succeed(null),
+          Effect.sleep(delay),
+        ],
+        { concurrency: "unbounded" },
+      );
+      if (answer?.kind === "unauthorized" || answer?.kind === "protocol") everConnected = false;
     }
   });
 
@@ -74,7 +85,7 @@ function stopLoop(): void {
 export function connect(settings: ConnectionSettings): void {
   stopLoop();
   useConnection.setState({ settings, error: null, serverInfo: null, client: null });
-  loopFiber = Effect.runFork(connectionLoop(settings));
+  loopFiber = Effect.runFork(connectionLoop(settings, false));
 }
 
 /** Drops the connection and returns to the Connect screen (keeps the saved settings). */
@@ -85,8 +96,12 @@ export function disconnect(): void {
 
 /** Retry immediately instead of waiting out the backoff. */
 export function retryNow(): void {
-  const { settings } = useConnection.getState();
-  if (settings) connect(settings);
+  const { settings, status } = useConnection.getState();
+  if (!settings) return;
+  if (status !== "reconnecting") return connect(settings);
+  // Still the same connection, so the chats stay on screen if it doesn't work this time either.
+  stopLoop();
+  loopFiber = Effect.runFork(connectionLoop(settings, true));
 }
 
 export async function connectWith(settings: ConnectionSettings): Promise<void> {

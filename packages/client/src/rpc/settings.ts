@@ -17,8 +17,12 @@ export const draftSettings = (): ConnectionSettings => platform().draftSettings(
 export const saveSettings = (settings: ConnectionSettings): Promise<void> =>
   platform().saveSettings(settings);
 
+/** Also takes an address copied from a browser that has a chat open (`…/#thread=…`). */
 export function normalizeUrl(input: string): string {
-  let url = input.trim().replace(/\/+$/, "");
+  let url = input
+    .trim()
+    .replace(/[?#].*$/, "")
+    .replace(/\/+$/, "");
   if (url && !/^[a-z]+:\/\//i.test(url)) url = `https://${url}`;
   return url;
 }
