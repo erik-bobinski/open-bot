@@ -30,6 +30,8 @@ pnpm run verify -- --live                                            # the gatew
 check there (`apps/gateway/verify/verify.mjs`) with every visible change. Its screenshots are in
 `verify-output/`. It also types every key and character on real bot desktops
 (`apps/gateway/verify/keyboard.ts`; needs `labwc` or `sway`, and is skipped without).
+Bots on Codex answer there through a stand-in (`apps/gateway/verify/standInAgent.mjs`), so checks can
+include what a bot does without using a subscription.
 
 Smoke tests against a running gateway:
 

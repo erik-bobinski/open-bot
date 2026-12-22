@@ -111,7 +111,7 @@ describe("reduceThread", () => {
       ev(3, { _tag: "Notice", level: "info", text: "Session resumed" }),
     ]);
     expect(view.activeTurnId).toBeNull();
-    expect(view.order).toHaveLength(2);
+    expect(view.order).toEqual(["turn-start:x", "turn:x", expect.stringMatching(/^notice:/)]);
     expect(view.items["turn:x"]).toMatchObject({ type: "turnError", error: "boom" });
   });
 });

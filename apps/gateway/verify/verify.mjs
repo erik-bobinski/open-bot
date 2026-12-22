@@ -88,6 +88,15 @@ async function verifyBuild() {
   );
   const port = await freePort();
   const gateway = `http://127.0.0.1:${port}`;
+  // Bots on Codex get the stand-in agent, so they can answer here without anyone's subscription.
+  const bin = path.join(dataDir, "bin");
+  fs.mkdirSync(bin);
+  const standIn = path.join(root, "apps/gateway/verify/standInAgent.mjs");
+  fs.writeFileSync(
+    path.join(bin, "codex"),
+    `#!/bin/sh\nexec "${process.execPath}" "${standIn}" "$@"\n`,
+    { mode: 0o755 },
+  );
   const server = spawn(
     "node",
     [
@@ -100,7 +109,11 @@ async function verifyBuild() {
       "--data-dir",
       dataDir,
     ],
-    { cwd: root, stdio: ["ignore", "ignore", fs.openSync(path.join(out, "gateway.log"), "w")] },
+    {
+      cwd: root,
+      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+      stdio: ["ignore", "ignore", fs.openSync(path.join(out, "gateway.log"), "w")],
+    },
   );
   cleanups.push(async () => {
     const gone = new Promise((done) => server.once("exit", done));
@@ -417,7 +430,7 @@ async function talkChecks(app) {
         ) === list,
       JSON.stringify(wanted),
     );
-  const BOTS = "🎉 by Bob";
+  const BOTS = "🎉 by Cody";
 
   await check("you and the bot can react to each other's messages", async () => {
     await page.until("the reply shows", () => document.querySelector("[data-cite-item]") !== null);
@@ -447,11 +460,37 @@ async function talkChecks(app) {
     other.close();
   });
 
+  await check("a reaction reaches the bot by itself, and it acts on it", async () => {
+    await page.send("Page.bringToFront");
+    const replies = () =>
+      page.run(() =>
+        [...document.querySelectorAll("[data-cite-item]")].map((el) => el.innerText.trim()),
+      );
+    // It has heard of the 👀 by now, and had nothing to say.
+    await sleep(2500);
+    const quiet = await replies();
+    expect(quiet.length === 1, `after 👀 the bot's messages are: ${quiet.join(" / ")}`);
+    await press("React");
+    await press("👍");
+    await page.until("the bot does what it offered", () =>
+      document.body.innerText.includes("Done, the second lamp is on its way."),
+    );
+    const now = await replies();
+    expect(
+      now.length === 2 && now[0].startsWith("Good to hear."),
+      `the bot's messages are now: ${now.join(" / ")}`,
+    );
+    const text = await page.run(() => document.body.innerText);
+    expect(text.includes("Show activity (1 step)"), "the work it did isn't shown");
+    expect(!text.includes("NO_REPLY"), "it says NO_REPLY in the chat");
+    await page.screenshot(path.join(out, "reaction-turn.png"));
+  });
+
   await check("you can reply to a message, or to a part you highlight", async () => {
     await page.send("Page.bringToFront");
     await press("Reply");
     await page.until("it says what you're replying to", () =>
-      document.body.innerText.includes("Replying to Good to hear. The batteries come Thursday"),
+      document.body.innerText.includes("Replying to Good to hear. The batteries come Thursday."),
     );
     const typing = await page.run(() => document.activeElement.tagName);
     expect(typing === "TEXTAREA", `the keyboard is on ${typing}, not the message box`);
@@ -471,6 +510,13 @@ async function talkChecks(app) {
       () => document.querySelector('[aria-label="Comment on selected text"]') !== null,
     );
     await page.screenshot(path.join(out, "reply.png"));
+    // Sent: the quote goes along, and the bot answers.
+    await page.run(() => document.querySelector("textarea").focus());
+    await page.send("Input.insertText", { text: "Red ones please" });
+    await page.key("Enter", "Enter", 13);
+    await page.until("the bot answers it", () =>
+      document.body.innerText.includes("You said: Red ones please"),
+    );
     expect(!page.errors.length, page.errors.join("\n"));
   });
   page.close();

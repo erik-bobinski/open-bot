@@ -105,7 +105,12 @@ const program = Effect.gen(function* () {
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);
   // One to react and reply in; the bot has reacted already.
-  const talk = yield* store.createThread(bob.id, "Talk");
+  // Its agent is the stand-in, so it can answer.
+  const cody = yield* store.createBot({
+    ...bot("Cody", { shape: "owl", color: "orange" }),
+    provider: "codex",
+  });
+  const talk = yield* store.createThread(cody.id, "Talk");
   yield* add(talk.id, [
     { _tag: "UserMessage", itemId: "u1", text: "The lamp arrived, thank you!" },
     { _tag: "TurnStarted", turnId: "t1" },
@@ -113,7 +118,7 @@ const program = Effect.gen(function* () {
     {
       _tag: "AssistantMessage",
       itemId: "a1",
-      text: "Good to hear. The **batteries** come Thursday, and the *second* lamp on Friday.",
+      text: "Good to hear. The **batteries** come Thursday. Shall I order the *second* lamp?",
     },
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);

@@ -60,6 +60,27 @@ describe("buildBlocks", () => {
     ]);
   });
 
+  it("keeps the last reply when the bot goes on by itself, acting on a reaction", () => {
+    const view = reduceThreadAll(emptyThreadView("t1"), [
+      ev(1, { _tag: "UserMessage", itemId: "u1", text: "hi" }),
+      ev(2, { _tag: "TurnStarted", turnId: "a" }),
+      ev(3, { _tag: "AssistantMessage", itemId: "a1", text: "Shall I book it?" }),
+      ev(4, { _tag: "TurnFinished", turnId: "a", status: "completed", error: null }),
+      ev(5, { _tag: "Reacted", itemId: "a1", emoji: "👍" }),
+      ev(6, { _tag: "TurnStarted", turnId: "b" }),
+      tool(7, "c1", "Bash", "completed"),
+      ev(8, { _tag: "AssistantMessage", itemId: "a2", text: "Booked." }),
+      ev(9, { _tag: "TurnFinished", turnId: "b", status: "completed", error: null }),
+    ]);
+    expect(buildBlocks(view).map((b) => b.id)).toEqual([
+      "time:u1",
+      "u1",
+      "a1",
+      "activity:c1",
+      "a2",
+    ]);
+  });
+
   it("keeps a cron run with nothing to report out of the chat", () => {
     const cron = { id: "c1", name: "Watch" };
     const blocks = buildBlocks(

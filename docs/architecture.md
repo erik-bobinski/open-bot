@@ -77,6 +77,10 @@ Tooling follows T3 Code. **Vite+ (`vp`)** runs dev, build, pack (tsdown), test (
     a bot's model moves to another agent, that one is told the chat so far ahead of the next message,
     and when it moves back the first resumes its session and is told what it missed (`catchUp.ts`).
     The same goes for a session that's gone. None of it shows in the chat.
+  - A **reaction** of the user's reaches the bot by itself, 1.2 s after the last tap (so a slip or a
+    change of mind doesn't): in the turn it's in, or in one of its own. There it can act (👍 on an
+    offer is a yes), answer, or reply `NO_REPLY`, which is kept out of the chat. In a group it goes to
+    the bot whose message it is.
 - **Provider adapters** are the imperative edge, a small Promise-based `AgentAdapter` interface
   that the Effect runtime wraps:
 

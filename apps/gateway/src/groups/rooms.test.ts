@@ -205,26 +205,27 @@ describe("group chats", () => {
     );
   });
 
-  it("a reaction starts no turn; the bot it's for hears of it with the next message", async () => {
-    const { layer, turns } = world({ Alice: () => "Pasta it is", Bob: () => "NO_REPLY" });
+  it("a reaction goes to the bot it's for right away, and nobody else", async () => {
+    const { layer, turns } = world({
+      Alice: ({ text }) => (/reacted 👍/.test(text) ? "Ordering it" : "Shall we get pasta?"),
+      Bob: () => "NO_REPLY",
+    });
     await test(
       layer,
       Effect.gen(function* () {
-        const { say, quiet, orchestrator, store, group } = yield* setup(["Alice", "Bob"]);
+        const { say, log, quiet, orchestrator, store, group } = yield* setup(["Alice", "Bob"]);
         yield* say("pick a dish");
         const events = store.groups.eventsAfter(group.id, 0);
         const pick = events.find((e) => e.event._tag === "AssistantMessage")!.event;
-        const itemId = "itemId" in pick ? pick.itemId : "";
         const before = turns.length;
-        yield* orchestrator.react(group.id, itemId, "👍");
+        yield* orchestrator.react(group.id, "itemId" in pick ? pick.itemId : "", "👍");
+        yield* Effect.sleep("1400 millis");
         yield* quiet;
-        expect(turns.length).toBe(before);
-        yield* say("and to drink?");
-        const [alice, bob] = ["Alice", "Bob"].map(
-          (name) => turns.slice(before).find((t) => t.bot === name)!.text,
+        expect(turns.slice(before).map((t) => t.bot)).toEqual(["Alice"]);
+        expect(turns[before]!.text).toContain(
+          '(The user reacted 👍 on your message "Shall we get pasta?".',
         );
-        expect(alice).toContain('(The user reacted 👍 on your message "Pasta it is".)');
-        expect(bob).not.toContain("reacted");
+        expect((yield* log).at(-1)).toBe("Alice Ordering it");
       }),
     );
   });

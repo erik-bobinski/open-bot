@@ -117,21 +117,49 @@ const withQuotes = (
     ...(text.trim() ? [text.trim()] : []),
   ].join("\n\n");
 
-/** The user's reactions since, by message: only the last one on each counts. */
+/**
+ * What the user's reactions among `events` come to: the last one on each message, null for one taken
+ * back. One put there and taken back again within them is nothing.
+ */
 export const reactionsIn = (
   events: ReadonlyArray<ThreadEvent>,
-): ReadonlyArray<{ readonly itemId: string; readonly emoji: string }> => {
-  const last = new Map<string, string | null>();
-  for (const event of events)
-    if (event._tag === "Reacted" && !event.bot) last.set(event.itemId, event.emoji);
-  return [...last].flatMap(([itemId, emoji]) => (emoji ? [{ itemId, emoji }] : []));
+): ReadonlyArray<{ readonly itemId: string; readonly emoji: string | null }> => {
+  const last = new Map<string, { readonly emoji: string | null; readonly isNew: boolean }>();
+  for (const event of events) {
+    if (event._tag !== "Reacted" || event.bot) continue;
+    const isNew = last.get(event.itemId)?.isNew ?? event.emoji !== null;
+    last.set(event.itemId, { emoji: event.emoji, isNew });
+  }
+  return [...last].flatMap(([itemId, { emoji, isNew }]) =>
+    emoji === null && isNew ? [] : [{ itemId, emoji }],
+  );
 };
 
-/** "👍 on your message "Done, it's live."": enough to know which one. */
-export const reactionNote = (emoji: string, message: string): string => {
+/**
+ * `reacted 👍 on your message "Shall I book it?"`. A long one is known by its start and its end, where
+ * the question usually is.
+ */
+export const reactionNote = (emoji: string | null, message: string): string => {
   const words = message.replace(/\s+/g, " ").trim();
-  return `${emoji} on your message "${words.length > 120 ? `${words.slice(0, 120)}…` : words}"`;
+  const known = words.length > 320 ? `${words.slice(0, 140)} … ${words.slice(-160)}` : words;
+  return `${emoji ? `reacted ${emoji}` : "took back their reaction"} on your message "${known}"`;
 };
+
+/** How a bot should take a reaction. */
+export const REACTION_MEANS =
+  "Take it as they'd mean it: 👍 on a question or an offer of yours is a yes, so go ahead and do it; 👎 is a no, or something's off; a reaction taken back undoes what it said. Most others need nothing from you.";
+
+/** The turn a bot gets for reactions alone. */
+export const reactionTurn = (notes: ReadonlyArray<string>): string =>
+  `(The user ${notes.join("; and ")}. That's all: they didn't write anything.)\n\n${REACTION_MEANS} When it needs nothing, reply with exactly ${GROUP_SILENT} and nothing else; nobody sees that.`;
+
+/** The reply without lines that only say there's nothing to say. */
+export const withoutSilence = (reply: string): string =>
+  reply
+    .split("\n")
+    .filter((line) => !isSilentLine(line))
+    .join("\n")
+    .trim();
 
 /**
  * One turn's text for a member: everything new, oldest first, and what's expected of it. Null when
@@ -184,12 +212,13 @@ export const turnText = ({
       lines.push(`(The group is now called "${event.name}".)`);
     }
   }
-  if (!news) return null;
-  // Not news by themselves: a reaction doesn't start a turn.
   for (const { itemId, emoji } of reactionsIn(events.map((e) => e.event))) {
     const mine = myMessage(itemId);
-    if (mine !== null) lines.push(`(The user reacted ${reactionNote(emoji, mine)}.)`);
+    if (mine === null) continue;
+    lines.push(`(The user ${reactionNote(emoji, mine)}. ${REACTION_MEANS})`);
+    news = true;
   }
+  if (!news) return null;
 
   // The latest part, when there's more than one turn should carry.
   let kept = lines.slice(-MAX_CATCH_UP);

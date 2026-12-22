@@ -120,6 +120,10 @@ export interface StoreShape {
   /** The user's latest message, or the latest with `words` in it. */
   readonly latestFromUser: (threadId: string, words: string) => Effect.Effect<ChatMessage | null>;
 
+  /** The user's reactions in a chat that its bot hasn't been told about yet, oldest first. */
+  readonly untoldReactions: (threadId: string) => Effect.Effect<ReadonlyArray<ThreadEventEnvelope>>;
+  readonly markReactionsTold: (threadId: string, seq: number) => Effect.Effect<void>;
+
   /** Appends a persisted event and bumps the thread's `lastSeq`. */
   /** `visible: false` for events the user needn't notice (a quiet cron run). */
   readonly appendEvent: (
@@ -389,6 +393,10 @@ export const make = Effect.gen(function* () {
       // A member's seat in a group chat, rather than a chat of its own.
       if (!threadColumns.includes("group_id"))
         db.exec("ALTER TABLE threads ADD COLUMN group_id TEXT");
+      if (!threadColumns.includes("reactions_seq")) {
+        db.exec("ALTER TABLE threads ADD COLUMN reactions_seq INTEGER NOT NULL DEFAULT 0");
+        db.exec("UPDATE threads SET reactions_seq = last_seq");
+      }
       const deviceColumns = (db.prepare("PRAGMA table_info(devices)").all() as Array<Row>).map(
         (c) => String(c.name),
       );
@@ -800,6 +808,27 @@ export const make = Effect.gen(function* () {
             containing(words),
           ),
         ),
+      ),
+
+    untoldReactions: (threadId) =>
+      Effect.sync(() =>
+        all(
+          `SELECT seq, at, event FROM thread_events
+            WHERE thread_id = ? AND seq > (SELECT reactions_seq FROM threads WHERE id = thread_id)
+              AND json_extract(event, '$._tag') = 'Reacted' AND json_extract(event, '$.bot') IS NULL
+            ORDER BY seq`,
+          threadId,
+        ).map((r) => ({
+          threadId,
+          seq: Number(r.seq),
+          at: Number(r.at),
+          ephemeral: false,
+          event: decodeEvent(String(r.event)),
+        })),
+      ),
+    markReactionsTold: (threadId, seq) =>
+      Effect.sync(
+        () => void run("UPDATE threads SET reactions_seq = ? WHERE id = ?", seq, threadId),
       ),
 
     markVisible: (threadId) =>

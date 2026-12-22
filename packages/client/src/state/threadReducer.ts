@@ -94,6 +94,8 @@ export type ChatItem =
       readonly text: string;
       readonly at: number;
     }
+  /** A turn nobody wrote anything for (the bot acts on a reaction): what follows is its own. */
+  | { readonly type: "turn"; readonly id: string; readonly at: number }
   /** A group chat's own news: someone joined or left, or it got a new name. */
   | {
       readonly type: "member";
@@ -112,6 +114,8 @@ export interface ThreadView {
   readonly lastSeq: number;
   /** Turn currently running, if any. */
   readonly activeTurnId: string | null;
+  /** Something was sent since the last turn started, so the next one is about that. */
+  readonly asked: boolean;
   /** User messages after the current turn start, through its end, are queued. */
   readonly queuedRange: { readonly after: number; readonly before?: number } | null;
   /** Replay finished; everything after this is live. */
@@ -136,6 +140,7 @@ export const emptyThreadView = (threadId: string): ThreadView => ({
   items: {},
   lastSeq: 0,
   activeTurnId: null,
+  asked: false,
   queuedRange: null,
   synchronized: false,
   resolved: {},
@@ -166,7 +171,7 @@ function applyEnvelope(view: ThreadView, envelope: ThreadEventEnvelope): ThreadV
 
   switch (event._tag) {
     case "UserMessage":
-      return upsert(next, {
+      return upsert(event.steered ? next : { ...next, asked: true }, {
         type: "user",
         id: event.itemId,
         text: event.text,
@@ -284,7 +289,14 @@ function applyEnvelope(view: ThreadView, envelope: ThreadEventEnvelope): ThreadV
       return prev?.type === "secret" ? upsert(next, { ...prev, status: event.status }) : next;
     }
     case "TurnStarted":
-      return { ...next, activeTurnId: event.turnId, queuedRange: { after: envelope.seq } };
+      return {
+        ...(next.asked
+          ? next
+          : upsert(next, { type: "turn", id: `turn-start:${event.turnId}`, at })),
+        asked: false,
+        activeTurnId: event.turnId,
+        queuedRange: { after: envelope.seq },
+      };
     case "TurnFinished": {
       const ended = next.activeTurnId === event.turnId;
       const cleared: ThreadView = {

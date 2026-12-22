@@ -332,6 +332,28 @@ export const makeRooms = (deps: RoomDeps) =>
         );
       });
 
+    /** Something of the user's for these members: into the turn they're in, or a turn of their own. */
+    const tell = (groupId: string, ids: ReadonlyArray<string>) =>
+      Effect.gen(function* () {
+        const group = yield* need(groupId);
+        const room = roomOf(groupId);
+        // Steer (Settings → Chat): members already in a turn see it right away.
+        const steer = (yield* store.getSettings).midTurn === "steer";
+        for (const id of ids) {
+          const seat = db.seat(groupId, id);
+          if (steer && seat && room.turns.has(id)) {
+            const next = yield* unread(group, seat, true);
+            if (next?.text && (yield* deps.steer(seat.threadId, next.text, next.files))) {
+              db.setSeen(seat, next.last);
+              if (next.fromUser) room.answering.add(id);
+              room.waiting.delete(id);
+              continue;
+            }
+          }
+          room.waiting.set(id, "now");
+        }
+      });
+
     // ── members ────────────────────────────────────────────────────────────────
     const addMember = (groupId: string, bot: Bot, announce: boolean) =>
       Effect.gen(function* () {
@@ -523,26 +545,12 @@ export const makeRooms = (deps: RoomDeps) =>
           room.open = readers.open;
           room.botMessages = 0;
           room.paused = false;
-          // Steer (Settings → Chat): members already in a turn see it right away.
-          const steer = (yield* store.getSettings).midTurn === "steer";
-          for (const id of readers.now) {
-            const seat = db.seat(groupId, id);
-            if (steer && seat && room.turns.has(id)) {
-              const next = yield* unread(db.get(groupId) ?? group, seat, true);
-              if (next?.text && (yield* deps.steer(seat.threadId, next.text, next.files))) {
-                db.setSeen(seat, next.last);
-                room.answering.add(id);
-                room.waiting.delete(id);
-                continue;
-              }
-            }
-            room.waiting.set(id, "now");
-          }
+          yield* tell(groupId, readers.now);
           yield* publish(groupId);
           yield* settle(groupId);
         }),
 
-      /** The user reacts to a bot's message. The bot hears of it with the next message it reads. */
+      /** The user reacts to a bot's message. `hearReactions` tells the bot. */
       react: (groupId: string, itemId: string, emoji: string | null) =>
         Effect.gen(function* () {
           yield* need(groupId);
@@ -550,6 +558,20 @@ export const makeRooms = (deps: RoomDeps) =>
           if (!message || message.fromUser)
             return yield* new NotFoundError({ entity: "message", id: itemId });
           yield* post(groupId, null, { _tag: "Reacted", itemId, emoji }, { quiet: true });
+        }),
+
+      /** The bots whose messages these are get to act on the reactions to them. */
+      hearReactions: (groupId: string, itemIds: ReadonlyArray<string>) =>
+        Effect.gen(function* () {
+          const group = db.get(groupId);
+          if (!group) return;
+          const authors = new Set(itemIds.map((itemId) => db.authorOf(groupId, itemId)));
+          const ids = group.memberIds.filter((id) => authors.has(id));
+          const room = roomOf(groupId);
+          room.botMessages = 0;
+          room.paused = false;
+          yield* tell(groupId, ids).pipe(Effect.ignore);
+          yield* settle(groupId);
         }),
 
       /** A member reacts to the user's latest message, or to the one with `words` in it. */

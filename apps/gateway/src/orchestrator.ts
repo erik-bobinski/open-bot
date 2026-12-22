@@ -62,7 +62,14 @@ import {
 import { catchUp } from "./catchUp.ts";
 import { nextRun, parseCron, validateCron } from "./cronSchedule.ts";
 import { releaseBot } from "./desktopLocks.ts";
-import { reactionNote, reactionsIn } from "./groups/groupTalk.ts";
+import {
+  mayBeSilent,
+  REACTION_MEANS,
+  reactionNote,
+  reactionsIn,
+  reactionTurn,
+  withoutSilence,
+} from "./groups/groupTalk.ts";
 import { makeRooms, type Rooms, type SeatResult } from "./groups/rooms.ts";
 import type { AgentHooks, AgentSession } from "./providers/adapter.ts";
 import { ProviderRegistry } from "./providers/registry.ts";
@@ -135,7 +142,10 @@ export interface OrchestratorShape {
     /** Sent by a cron: marked as such, and always queued (never steered into another task). */
     cron?: { readonly id: string; readonly name: string },
   ) => Effect.Effect<void, GatewayError | NotFoundError>;
-  /** threads.react: the user's reaction to a bot's message; null takes it back. */
+  /**
+   * threads.react: the user's reaction to a bot's message; null takes it back. The bot hears of it a
+   * moment later, and can act on it, answer, or leave it at that.
+   */
   readonly react: (
     threadId: string,
     itemId: string,
@@ -284,7 +294,14 @@ interface Pending {
   readonly asks?: ReadonlyArray<string>;
   /** The ask chain it belongs to (absent: the user's or a cron's, which starts a new one). */
   readonly chain?: AskChain;
+  /** Only the user's reactions: the bot may well have nothing to say. */
+  readonly reaction?: boolean;
+  /** Reactions a running turn couldn't take any more. */
+  notes?: ReadonlyArray<string>;
 }
+
+/** How long a reaction can be changed or taken back before the bot hears of it. */
+const REACTION_DELAY_MS = 1200;
 
 /** What a cron run tells the bot besides its instruction: speak up only with news. */
 const cronNote = (name: string) =>
@@ -388,6 +405,27 @@ export const make = Effect.gen(function* () {
   const cronRuns = new Map<string, Array<{ runId: string; started: boolean; name: string }>>();
   /** Threads whose running turn is a cron run: quiet unless it ends with something to report. */
   const quietTurns = new Set<string>();
+  /**
+   * Threads whose running turn is about a reaction, with the text streamed so far of replies that may
+   * still turn out to be the silent one (null once one isn't): that stays out of the chat.
+   */
+  const reactionTurns = new Map<string, Map<string, string | null>>();
+  /** The event as the chat gets it, or null when there's nothing in it for the user. */
+  const unlessSilent = (threadId: string, event: ThreadEvent): ThreadEvent | null => {
+    const replies = reactionTurns.get(threadId);
+    if (!replies) return event;
+    if (event._tag === "AssistantDelta") {
+      const before = replies.get(event.itemId);
+      if (before === null) return event;
+      const text = (before ?? "") + event.text;
+      const silent = mayBeSilent(text);
+      replies.set(event.itemId, silent ? text : null);
+      return silent ? null : { ...event, text };
+    }
+    if (event._tag !== "AssistantMessage") return event;
+    const text = withoutSilence(event.text);
+    return text ? { ...event, text } : null;
+  };
   /** The latest reply text in each thread's current turn (a cron run's summary). */
   const turnReply = new Map<string, string>();
   /** Secret cards waiting for an answer, by request id. */
@@ -475,7 +513,9 @@ export const make = Effect.gen(function* () {
   /** Persist (unless ephemeral), fan out, and derive thread status/preview. */
   const record = (threadId: string, raw: ThreadEvent): Effect.Effect<void> =>
     Effect.gen(function* () {
-      const event = masked(threadId, raw);
+      const heard = unlessSilent(threadId, raw);
+      if (!heard) return;
+      const event = masked(threadId, heard);
       // A quiet cron run's events don't count as unread (cards that need the user always do).
       const visible =
         event._tag === "ApprovalRequested" || event._tag === "SecretRequested"
@@ -834,21 +874,75 @@ export const make = Effect.gen(function* () {
       return { session, missed: { since, joining: !session.resumed } };
     });
 
-  /** What the user reacted to since the agent's last turn, for the start of the next one. */
-  const reactionsSince = (threadId: string, provider: ProviderKind) =>
+  /**
+   * What the user's reactions come to that the bot hasn't heard of, as "reacted 👍 on your message …".
+   * Asking counts as telling it, so each is told once.
+   */
+  const takeReactions = (threadId: string) =>
     Effect.gen(function* () {
-      const known = yield* store.agentSession(threadId, provider);
-      const events = yield* store.eventsAfter(threadId, known?.seenSeq ?? 0);
+      const untold = yield* store.untoldReactions(threadId);
+      const latest = untold.at(-1);
+      if (!latest) return [];
+      yield* store.markReactionsTold(threadId, latest.seq);
       const notes: string[] = [];
-      for (const { itemId, emoji } of reactionsIn(events.map((e) => e.event))) {
+      for (const { itemId, emoji } of reactionsIn(untold.map((e) => e.event))) {
         const message = yield* store.messageOf(threadId, itemId);
         if (message) notes.push(reactionNote(emoji, message.text));
       }
-      return notes.length ? `(Since your last turn, the user reacted: ${notes.join("; ")}.)` : null;
+      return notes;
+    });
+
+  /** The user reacted: the bot hears of it now, in the turn it's in or in one of its own. */
+  const deliverReactions = (threadId: string) =>
+    Effect.gen(function* () {
+      const thread = yield* store.getThread(threadId);
+      if (!thread) return;
+      const message: Pending = { itemIds: [], text: "", files: [], reaction: true };
+      if (!busy.has(threadId)) {
+        busy.add(threadId);
+        return yield* FiberSet.run(turns, drive(threadId, message));
+      }
+      const steer = sessions.get(threadId)?.session.steer;
+      if (steer && (yield* store.getSettings).midTurn === "steer") {
+        const notes = yield* takeReactions(threadId);
+        if (!notes.length) return;
+        const text = `(While you were at it, the user ${notes.join("; and ")}.) ${REACTION_MEANS} Then carry on; it needs no answer of its own.`;
+        const heard = yield* Effect.tryPromise(() => steer(text, [])).pipe(
+          Effect.as(true),
+          Effect.orElseSucceed(() => false),
+        );
+        if (heard) return;
+        // Too late for this turn, so the next one has it.
+        message.notes = notes;
+      }
+      queued.set(threadId, [...(queued.get(threadId) ?? []), message]);
+    });
+
+  /** The newest reaction in each chat, by token: it's told once nothing newer came for a moment. */
+  const reactionWaits = new Map<string, { token: symbol; itemIds: Set<string> }>();
+  const heedReaction = (threadId: string, itemId: string) =>
+    Effect.gen(function* () {
+      const token = Symbol();
+      const itemIds = reactionWaits.get(threadId)?.itemIds ?? new Set<string>();
+      itemIds.add(itemId);
+      reactionWaits.set(threadId, { token, itemIds });
+      yield* FiberSet.run(
+        turns,
+        Effect.gen(function* () {
+          yield* Effect.sleep(REACTION_DELAY_MS);
+          if (reactionWaits.get(threadId)?.token !== token) return;
+          reactionWaits.delete(threadId);
+          if (rooms.isGroup(threadId)) yield* rooms.hearReactions(threadId, [...itemIds]);
+          else yield* deliverReactions(threadId);
+        }),
+      );
     });
 
   const runTurn = (thread: Thread, bot: Bot, message: Pending) =>
     Effect.gen(function* () {
+      const notes = [...(message.notes ?? []), ...(yield* takeReactions(thread.id))];
+      // Taken back in time, or told with a message meanwhile.
+      if (message.reaction && !notes.length) return;
       const { session, missed } = yield* ensureSession(thread, bot);
       let text = message.text;
       if (missed) {
@@ -860,8 +954,10 @@ export const make = Effect.gen(function* () {
         const told = catchUp(before, missed.joining, withCitations);
         if (told) text = `${told}\n\n${text}`;
       }
-      const reactions = yield* reactionsSince(thread.id, bot.provider);
-      if (reactions) text = `${reactions}\n\n${text}`;
+      if (notes.length)
+        text = message.reaction
+          ? [text, reactionTurn(notes)].filter(Boolean).join("\n\n")
+          : `(Since your last turn, the user ${notes.join("; and ")}.)\n\n${text}`;
       yield* Effect.tryPromise({
         try: () => session.sendTurn(text, message.files),
         catch: (e) => new GatewayError({ message: (e as Error).message ?? String(e) }),
@@ -888,6 +984,8 @@ export const make = Effect.gen(function* () {
         const thread = yield* store.getThread(threadId);
         const bot = thread ? yield* store.getBot(thread.botId) : undefined;
         if (!thread || !bot) break;
+        if (message.reaction) reactionTurns.set(threadId, new Map());
+        else reactionTurns.delete(threadId);
         if (message.cron) quietTurns.add(threadId);
         else quietTurns.delete(threadId);
         turnBots.set(threadId, bot.id);
@@ -913,6 +1011,8 @@ export const make = Effect.gen(function* () {
                 files: next.flatMap((m) => m.files),
                 // Quiet only if it's all cron runs; anything the user sent makes it a normal turn.
                 cron: next.every((m) => m.cron),
+                reaction: next.every((m) => m.reaction),
+                notes: next.flatMap((m) => m.notes ?? []),
                 asks: next.flatMap((m) => m.asks ?? []),
                 ...(next.some((m) => m.chain)
                   ? {
@@ -938,6 +1038,7 @@ export const make = Effect.gen(function* () {
             reply: "",
           });
           queued.delete(threadId);
+          reactionTurns.delete(threadId);
           turnChains.delete(threadId);
           turnReplies.delete(threadId);
         }),
@@ -1055,7 +1156,7 @@ export const make = Effect.gen(function* () {
       yield* denyPending(threadId);
       // Stop means stop: queued follow-ups are dropped too.
       const droppedMessages = queued.get(threadId)?.splice(0) ?? [];
-      const dropped = droppedMessages.length;
+      const dropped = droppedMessages.filter((m) => !m.reaction).length;
       settleAsks(
         droppedMessages.flatMap((m) => m.asks ?? []),
         {
@@ -1370,12 +1471,16 @@ export const make = Effect.gen(function* () {
         const known = emoji === null ? null : reactionFor(emoji);
         if (emoji !== null && known === null)
           return yield* new GatewayError({ message: `React with one of ${REACTIONS.join(" ")}.` });
-        if (rooms.isGroup(threadId)) return yield* rooms.react(threadId, itemId, known);
+        if (rooms.isGroup(threadId)) {
+          yield* rooms.react(threadId, itemId, known);
+          return yield* heedReaction(threadId, itemId);
+        }
         yield* getThread(threadId);
         const message = yield* store.messageOf(threadId, itemId);
         if (!message || message.fromUser)
           return yield* new NotFoundError({ entity: "message", id: itemId });
         yield* record(threadId, { _tag: "Reacted", itemId, emoji: known });
+        yield* heedReaction(threadId, itemId);
       }),
 
     reactAs: (botId, threadId, emoji, words) =>

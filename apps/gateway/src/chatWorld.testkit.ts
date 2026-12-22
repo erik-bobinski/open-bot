@@ -37,7 +37,13 @@ export interface DuringTurn {
 }
 
 /** Agents as they are: each knows its own sessions, and fails on any other. */
-export const world = (dataDir = tempDir(), during?: (turn: DuringTurn) => Promise<void>) => {
+export const world = (
+  dataDir = tempDir(),
+  /** What an agent does in a turn; its reply, if not the usual. */
+  during?: (turn: DuringTurn) => Promise<string | void>,
+  /** Agents that take messages mid-turn put them here. */
+  steered?: string[],
+) => {
   const log: Array<{ agent: ProviderKind; session: string; text: string }> = [];
   const known = new Set<string>();
   const adapter = (kind: ProviderKind): AgentAdapter => ({
@@ -57,10 +63,21 @@ export const world = (dataDir = tempDir(), during?: (turn: DuringTurn) => Promis
           log.push({ agent: kind, session, text });
           const turnId = `t${log.length}`;
           hooks.emit({ _tag: "TurnStarted", turnId });
-          await during?.({ text, threadId, botId: bot.id, react });
-          hooks.emit({ _tag: "AssistantMessage", itemId: turnId, text: `${kind} says ${turnId}` });
+          const said = await during?.({ text, threadId, botId: bot.id, react });
+          hooks.emit({
+            _tag: "AssistantMessage",
+            itemId: turnId,
+            text: said ?? `${kind} says ${turnId}`,
+          });
           hooks.emit({ _tag: "TurnFinished", turnId, status: "completed", error: null });
         },
+        ...(steered
+          ? {
+              steer: async (text: string) => {
+                steered.push(text);
+              },
+            }
+          : {}),
         interrupt: async () => {},
         close: async () => {},
       };

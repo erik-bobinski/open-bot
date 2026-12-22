@@ -235,6 +235,10 @@ export const shownReactions = (
   }));
 };
 
+/** What a turn begins with: your message, or, when it acts on a reaction, only its start. */
+const startsTurn = (item: ChatItem, view: ThreadView): boolean =>
+  item.type === "turn" || (item.type === "user" && !isQueued(item, view));
+
 /** Assistant text that isn't its turn's final reply (see the note at the top). */
 export function interimAssistantIds(view: ThreadView): Set<string> {
   const interim = new Set<string>();
@@ -250,7 +254,7 @@ export function interimAssistantIds(view: ThreadView): Set<string> {
   for (const id of view.order) {
     const item = view.items[id];
     if (!item) continue;
-    if (item.type === "user" && !isQueued(item, view)) {
+    if (startsTurn(item, view)) {
       settle(false);
       turn = [];
       continue;
@@ -285,12 +289,13 @@ export function buildBlocks(view: ThreadView): Block[] {
   for (const id of view.order) {
     const item = view.items[id];
     if (!item) continue;
-    if (item.type === "user" && !isQueued(item, view)) {
+    if (startsTurn(item, view)) {
       activity = null;
       computer = null;
-      cronTurn = item.cron ? { name: item.cron.name } : null;
+      cronTurn = item.type === "user" && item.cron ? { name: item.cron.name } : null;
       cronCards = [];
     }
+    if (item.type === "turn") continue;
     if (item.type === "user" && item.cron) continue;
     if (item.type === "tool" && isReactTool(item)) continue;
     // A card stands on its own; one that failed says nothing (the bot was told why).
@@ -404,7 +409,7 @@ export function buildGroupBlocks(view: ThreadView): GroupBlock[] {
 
   for (const id of view.order) {
     const item = view.items[id];
-    if (!item) continue;
+    if (!item || item.type === "turn") continue;
     const from = ("from" in item ? item.from : undefined) ?? null;
     const at = toMs(item.at);
     if (lastAt === null || at - lastAt > TIME_GAP_MS) {
@@ -459,7 +464,7 @@ export function currentTurnItems(view: ThreadView): ChatItem[] {
   for (let i = view.order.length - 1; i >= 0; i--) {
     const item = view.items[view.order[i] ?? ""];
     if (!item) continue;
-    if (item.type === "user" && !isQueued(item, view)) break;
+    if (startsTurn(item, view)) break;
     out.unshift(item);
   }
   return out;
