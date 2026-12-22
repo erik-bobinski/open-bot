@@ -1,4 +1,4 @@
-import { type Avatar, type BotInput, type RuntimeMode, unusedAvatar } from "@open-bot/contracts";
+import { type Avatar, type BotInput, unusedAvatar } from "@open-bot/contracts";
 
 import { call } from "./rpc/gateway.ts";
 import { latestThreadOfBot, useActivity } from "./state/activity.ts";
@@ -15,7 +15,6 @@ export interface BotTemplate {
   readonly avatar: Avatar;
   readonly instructions: string;
   readonly kickoff: string;
-  readonly runtimeMode?: RuntimeMode;
   /** It works in the browser on a desktop of its own, where you sign in to sites yourself. */
   readonly ownDesktop?: boolean;
   /** Connect apps entries that make it better (shown as a hint). */
@@ -37,7 +36,6 @@ Report only real problems: down, slow (over 3x normal), errors, certificates exp
 ${QUIET}`,
     kickoff:
       "Let's set you up. Ask me which sites or APIs to watch and how often, then set up a cron for them.",
-    runtimeMode: "auto-accept-edits",
     apps: ["fetch"],
   },
   {
@@ -51,8 +49,6 @@ Remember which orders are still on their way, and stop following one once it's d
 ${QUIET}`,
     kickoff:
       "Ask me which shops to follow, then tell me how to sign in to them on your computer. Once I have, show me what's on its way and set up a cron that checks twice a day.",
-    // It reads web pages, so nothing outside its own desktop happens without you.
-    runtimeMode: "approval-required",
     ownDesktop: true,
   },
   {
@@ -66,7 +62,6 @@ Keep notes in memory about what's normal here so you only flag changes.
 ${QUIET}`,
     kickoff:
       "Do a first check-up of this machine and tell me what you found, then set up a weekly cron for it.",
-    runtimeMode: "approval-required",
   },
   {
     id: "tech-radar",
@@ -124,7 +119,6 @@ ${QUIET}`,
     instructions: `You review code in this folder (a git repo). When I ask for a review, look at the uncommitted changes and the commits not yet on the main branch.
 Look for bugs first (wrong logic, edge cases, races, security), then risky changes, then simplifications. Be concrete: file and line, what breaks, and the fix. Don't nitpick style the formatter handles. Don't change files unless I ask.`,
     kickoff: "Take a look at this repo and tell me what you can review for me.",
-    runtimeMode: "approval-required",
     apps: ["github"],
   },
 ];
@@ -141,7 +135,6 @@ export const applyTemplate = (form: BotInput, t: BotTemplate): BotInput => ({
     t.avatar,
   ),
   instructions: t.instructions,
-  ...(t.runtimeMode ? { runtimeMode: t.runtimeMode } : {}),
   ...(t.ownDesktop ? { computerUse: true, computerDesktop: "own" as const } : {}),
 });
 

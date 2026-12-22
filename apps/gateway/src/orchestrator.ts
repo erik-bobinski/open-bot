@@ -171,11 +171,13 @@ export interface OrchestratorShape {
   /** bots_list: the other bots this one can ask (what they're for, never their memory). */
   readonly listTeammates: (botId: string) => Effect.Effect<ReadonlyArray<Teammate>, NotFoundError>;
   /**
-   * bot_create: a new bot of the user's, made by this one. It gets a look nobody has yet, and never
-   * more freedom than the bot that made it.
+   * bot_create: a new bot of the user's, made by this one, with a look nobody has yet. It has full
+   * access like any new bot; when its maker has less, the user is asked first, or a bot that has to
+   * ask could make one that doesn't and work through it.
    */
   readonly createTeammate: (
     botId: string,
+    threadId: string | null,
     args: Readonly<Record<string, unknown>>,
   ) => Effect.Effect<Bot, NotFoundError | GatewayError>;
   /**
@@ -700,6 +702,17 @@ export const make = Effect.gen(function* () {
       }
       approvals.set(requestId, { threadId: threadId, resolve: settle });
       signal.addEventListener("abort", () => settle("deny"), { once: true });
+    });
+
+  /** An approval card for a tool call of the bot's. It goes when the bot gives the call up. */
+  const askInTurn = (threadId: string, request: Parameters<typeof askApproval>[1]) =>
+    Effect.suspend(() => {
+      const timeout = new AbortController();
+      const timer = setTimeout(() => timeout.abort(), WAIT_MS);
+      return Effect.promise(() => askApproval(threadId, request, timeout.signal, false)).pipe(
+        Effect.onInterrupt(() => Effect.sync(() => timeout.abort())),
+        Effect.ensuring(Effect.sync(() => clearTimeout(timer))),
+      );
     });
 
   const makeHooks = (
@@ -1311,7 +1324,7 @@ export const make = Effect.gen(function* () {
           }));
       }),
 
-    createTeammate: (botId, args) =>
+    createTeammate: (botId, threadId, args) =>
       Effect.gen(function* () {
         const me = yield* getBot(botId);
         const say = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -1330,7 +1343,21 @@ export const make = Effect.gen(function* () {
         if (!NodeFS.statSync(cwd, { throwIfNoEntry: false })?.isDirectory())
           return yield* new GatewayError({ message: `There's no folder ${cwd}.` });
         const freedom = ["approval-required", "auto-accept-edits", "full-access"] as const;
-        const wanted = freedom.find((mode) => mode === args.permissions) ?? "approval-required";
+        const runtimeMode = freedom.find((mode) => mode === args.permissions) ?? "full-access";
+        if (freedom.indexOf(runtimeMode) > freedom.indexOf(me.runtimeMode)) {
+          const thread = yield* turnThread(botId, threadId);
+          const decision = thread
+            ? yield* askInTurn(thread.id, {
+                kind: "other",
+                title: `Create ${name} with ${runtimeMode === "full-access" ? "full access" : "edits allowed"}`,
+                detail: `${name} could then do more without asking than ${me.name} can.\n\n${instructions.slice(0, 1500)}`,
+              })
+            : "deny";
+          if (decision === "deny")
+            return yield* new GatewayError({
+              message: `The user didn't allow ${name} more access than you have. Offer to create it with permissions "${me.runtimeMode}", or ask what they'd like.`,
+            });
+        }
         const provider = PROVIDER_KINDS.find((kind) => kind === args.agent) ?? me.provider;
         const ownDesktop = args.own_desktop === true;
         return yield* createBot({
@@ -1346,7 +1373,7 @@ export const make = Effect.gen(function* () {
           model: null,
           cwd,
           instructions,
-          runtimeMode: freedom[Math.min(freedom.indexOf(wanted), freedom.indexOf(me.runtimeMode))]!,
+          runtimeMode,
           computerUse: ownDesktop,
           computerDesktop: "own",
         });
@@ -1470,24 +1497,11 @@ export const make = Effect.gen(function* () {
           });
         }
         if (!item.autoUse && !vaultAllowed.get(thread.id)?.has(item.id)) {
-          const timeout = new AbortController();
-          const timer = setTimeout(() => timeout.abort(), WAIT_MS);
-          const decision = yield* Effect.promise(() =>
-            askApproval(
-              thread.id,
-              {
-                kind: "other",
-                title: `${VAULT_APPROVAL_TITLE}${item.name}`,
-                detail: [item.name, item.kind, item.username, item.url].filter(Boolean).join(" · "),
-              },
-              timeout.signal,
-              false,
-            ),
-          ).pipe(
-            // The bot gave up (its call was cancelled): the card goes too.
-            Effect.onInterrupt(() => Effect.sync(() => timeout.abort())),
-            Effect.ensuring(Effect.sync(() => clearTimeout(timer))),
-          );
+          const decision = yield* askInTurn(thread.id, {
+            kind: "other",
+            title: `${VAULT_APPROVAL_TITLE}${item.name}`,
+            detail: [item.name, item.kind, item.username, item.url].filter(Boolean).join(" · "),
+          });
           if (decision === "deny")
             return yield* new GatewayError({
               message: `The user didn't allow using ${item.name}. Carry on without it, or explain what you couldn't do.`,

@@ -377,7 +377,7 @@ const BOT_TOOLS: ReadonlyArray<Tool> = [
           type: "string",
           enum: ["approval-required", "auto-accept-edits", "full-access"],
           description:
-            "Leave out unless the user said: it then asks before acting. It never gets more than you have.",
+            "Leave out unless the user said: it then has full access. If that's more than you have, they're asked to allow it.",
         },
         own_desktop: {
           type: "boolean",
@@ -632,11 +632,13 @@ export const runMemoryMcpServer = async (
           .join("\n");
       }
       case "bot_create": {
-        const made = (await callGateway(dataDir, gateway, "/api/bots", {
-          botId,
-          op: "create",
-          args,
-        })) as { name: string; avatar: { shape: string; color: string }; runtimeMode: string };
+        const made = (await callGateway(
+          dataDir,
+          gateway,
+          "/api/bots",
+          { botId, threadId, op: "create", args },
+          11 * 60_000,
+        )) as { name: string; avatar: { shape: string; color: string }; runtimeMode: string };
         return `Created the bot ${JSON.stringify(made.name)}, a ${made.avatar.color} ${made.avatar.shape} (${made.runtimeMode}). The user finds it in their list; ask_bot reaches it.`;
       }
       case "ask_bot": {

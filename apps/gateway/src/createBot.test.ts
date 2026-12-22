@@ -63,7 +63,7 @@ const run = <E>(program: Effect.Effect<void, E, Orchestrator.Orchestrator>) => {
 };
 
 const duck: Avatar = { shape: "duck", color: "yellow" };
-const input = (name: string, runtimeMode: RuntimeMode = "auto-accept-edits"): BotInput => ({
+const input = (name: string, runtimeMode: RuntimeMode = "full-access"): BotInput => ({
   name,
   avatar: duck,
   provider: "codex",
@@ -86,32 +86,39 @@ describe("making bots", () => {
         expect(second.avatar.shape).not.toBe("duck");
         // A bot asking for a look that's taken, for one that's free, and for none.
         const args = { instructions: "You help." };
-        const taken = yield* createTeammate(first.id, { ...args, name: "A", icon: "duck" });
+        const taken = yield* createTeammate(first.id, null, { ...args, name: "A", icon: "duck" });
         expect(taken.avatar.shape).not.toBe("duck");
-        const free = yield* createTeammate(first.id, {
+        const free = yield* createTeammate(first.id, null, {
           ...args,
           name: "B",
           icon: "rocket",
           color: "teal",
         });
         expect(free.avatar).toEqual({ shape: "rocket", color: "teal" });
-        const any = yield* createTeammate(first.id, { ...args, name: "C" });
+        const any = yield* createTeammate(first.id, null, { ...args, name: "C" });
         const shapes = [first, second, taken, free, any].map((b) => b.avatar.shape);
         expect(new Set(shapes).size).toBe(5);
       }),
     ));
 
-  it("gives a bot's bot no more freedom than its maker has", () =>
+  it("gives them full access, but a bot that has to ask can't hand out more than it has", () =>
     run(
       Effect.gen(function* () {
         const { createBot, createTeammate } = yield* Orchestrator.Orchestrator;
-        const maker = yield* createBot(input("Maker"));
-        const make = (name: string, permissions?: string) =>
-          createTeammate(maker.id, { name, instructions: "You help.", permissions }).pipe(
-            Effect.map((bot) => bot.runtimeMode),
-          );
-        expect(yield* make("Plain")).toBe("approval-required");
-        expect(yield* make("Bold", "full-access")).toBe("auto-accept-edits");
+        const free = yield* createBot(input("Free"));
+        const careful = yield* createBot(input("Careful", "approval-required"));
+        const make = (maker: string, name: string, permissions?: string) =>
+          createTeammate(maker, null, { name, instructions: "You help.", permissions });
+        expect((yield* make(free.id, "A")).runtimeMode).toBe("full-access");
+        expect((yield* make(free.id, "B", "approval-required")).runtimeMode).toBe(
+          "approval-required",
+        );
+        expect((yield* make(careful.id, "C", "approval-required")).runtimeMode).toBe(
+          "approval-required",
+        );
+        // Outside a turn there's nobody to ask.
+        const refused = yield* make(careful.id, "D").pipe(Effect.flip);
+        expect("message" in refused && refused.message).toMatch(/didn't allow/);
       }),
     ));
 
@@ -121,7 +128,7 @@ describe("making bots", () => {
         const { createBot, createTeammate } = yield* Orchestrator.Orchestrator;
         const maker = yield* createBot(input("Maker"));
         const refused = (args: Record<string, unknown>) =>
-          createTeammate(maker.id, args).pipe(
+          createTeammate(maker.id, null, args).pipe(
             Effect.flip,
             Effect.map((e) => ("message" in e ? e.message : "")),
           );

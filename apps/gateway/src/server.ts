@@ -431,7 +431,11 @@ const BotAskRoute = HttpRouter.add(
         return yield* reply(orchestrator.listTeammates(botId));
       case "create":
         return yield* reply(
-          orchestrator.createTeammate(botId, (body.args ?? {}) as Record<string, unknown>),
+          orchestrator.createTeammate(
+            botId,
+            chatOf(body),
+            (body.args ?? {}) as Record<string, unknown>,
+          ),
         );
       case "ask":
         return yield* reply(
