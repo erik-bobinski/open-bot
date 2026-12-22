@@ -68,14 +68,26 @@ export function ReactButton({
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  /** Opened with a key: the keyboard goes to the emojis, and back to the message after. */
+  const byKey = useRef(false);
   const mine = useReactions(threadId, itemId)?.user;
+  const shut = () => {
+    setOpen(false);
+    if (byKey.current) box.current?.closest<HTMLElement>("[tabindex='0']")?.focus();
+  };
   useEffect(() => {
     if (!open) return;
+    const emojis = [...(box.current?.querySelectorAll<HTMLElement>("[role=menuitemradio]") ?? [])];
+    if (byKey.current) (emojis.find((emoji) => emoji.ariaChecked === "true") ?? emojis[0])?.focus();
     const close = (e: Event) => {
-      if (
-        e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)
-      )
-        setOpen(false);
+      if (!(e instanceof KeyboardEvent)) {
+        if (!box.current?.contains(e.target as Node)) setOpen(false);
+        return;
+      }
+      if (e.key === "Escape") return shut();
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (step)
+        emojis.at((emojis.indexOf(e.target as HTMLElement) + step) % emojis.length)?.focus();
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);
@@ -92,8 +104,11 @@ export function ReactButton({
         aria-label="React"
         aria-haspopup="menu"
         aria-expanded={open}
-        title="React"
-        onClick={() => setOpen(!open)}
+        title="React (E)"
+        onClick={(e) => {
+          byKey.current = e.detail === 0;
+          setOpen(!open);
+        }}
         className={cx(className, open && "opacity-100 bg-hover text-ink")}
       >
         <SmilePlus className="size-4" />
@@ -112,7 +127,7 @@ export function ReactButton({
               aria-checked={mine === emoji}
               aria-label={emoji}
               onClick={() => {
-                setOpen(false);
+                shut();
                 void react(threadId, itemId, emoji);
               }}
               className={cx(

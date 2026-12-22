@@ -475,6 +475,21 @@ async function talkChecks(app) {
     other.close();
   });
 
+  await check("a reaction can be picked with the keyboard", async () => {
+    await page.run(() =>
+      document.querySelector("[data-cite-item]").closest("[tabindex='0']").focus(),
+    );
+    await page.key("KeyE", "e", 69);
+    await page.until("an emoji has the keyboard", () => document.activeElement.ariaLabel === "👀");
+    await page.key("Escape", "Escape", 27);
+    await page.until(
+      "it closes, and the message has the keyboard again",
+      () =>
+        !document.querySelector("[role=menuitemradio]") &&
+        document.activeElement.querySelector("[data-cite-item]") !== null,
+    );
+  });
+
   await check("a reaction reaches the bot by itself, and it acts on it", async () => {
     await page.send("Page.bringToFront");
     const replies = () =>
@@ -648,6 +663,18 @@ async function cardChecks(app) {
       const text = await page.run(() => document.body.innerText);
       expect(!text.includes("Show activity"), "a card is also listed as a step");
       expect(text.includes("One is here"), "the reply after the cards is missing");
+      const broken = await page.run(() =>
+        [...document.querySelectorAll(".md :is(th, td)")].flatMap((cell) => {
+          const node = cell.firstChild;
+          return [...node.data.matchAll(/\S+/g)].flatMap(({ 0: word, index }) => {
+            const range = document.createRange();
+            range.setStart(node, index);
+            range.setEnd(node, index + word.length);
+            return new Set([...range.getClientRects()].map((r) => r.top)).size > 1 ? [word] : [];
+          });
+        }),
+      );
+      expect(!broken.length, `the table breaks words in two: ${broken.join(", ")}`);
       await page.screenshot(path.join(out, `cards-${options.theme}.png`));
       // A site without an icon answers 404, which Chromium reports; anything else is a fault.
       const errors = page.errors.filter((e) => !/404/.test(e));
@@ -663,18 +690,6 @@ async function verifyLive() {
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
   await check("the gateway is up", () => up(gateway));
   await check("it serves this checkout's web build", async () => {
-      const broken = await page.run(() =>
-        [...document.querySelectorAll(".md :is(th, td)")].flatMap((cell) => {
-          const node = cell.firstChild;
-          return [...node.data.matchAll(/\S+/g)].flatMap(({ 0: word, index }) => {
-            const range = document.createRange();
-            range.setStart(node, index);
-            range.setEnd(node, index + word.length);
-            return new Set([...range.getClientRects()].map((r) => r.top)).size > 1 ? [word] : [];
-          });
-        }),
-      );
-      expect(!broken.length, `the table breaks words in two: ${broken.join(", ")}`);
     const asset = (html) => /assets\/index-[\w-]+\.js/.exec(html)?.[0];
     const served = asset(await (await fetch(gateway)).text());
     const built = asset(fs.readFileSync(path.join(root, "apps/web/dist/index.html"), "utf8"));

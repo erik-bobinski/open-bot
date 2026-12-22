@@ -403,6 +403,8 @@ function AssistantBubble({
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.key === "c") copy();
+        if (e.key === "e")
+          e.currentTarget.querySelector<HTMLElement>("[aria-haspopup=menu]")?.click();
         if (e.key !== "r") return;
         e.preventDefault(); // or the letter lands in the message box it moves to
         reply();
