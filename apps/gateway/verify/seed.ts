@@ -31,6 +31,13 @@ const bot = (name: string, avatar: BotInput["avatar"]): BotInput => ({
 const LONG =
   "The **quick** brown fox jumps over the lazy dog, then stops to think about what a reply looks like when it runs to a few lines in the chat.";
 
+const TABLE = [
+  "| Item | Price | When it's expected to arrive | Where it was seen last |",
+  "|---|--:|---|---|",
+  "| Batteries | $12.99 | It has been delivered already | Left at the front door |",
+  "| Lamp | $249.00 | Today, some time before 8 PM | Out for delivery nearby |",
+].join("\n");
+
 const STEPS = ["Ordered", "Shipped", "Out for delivery", "Delivered"];
 const CARDS = [
   {
@@ -144,7 +151,11 @@ const program = Effect.gen(function* () {
       status: "completed",
       output: cardReply(parseCard(card)),
     })),
-    { _tag: "AssistantMessage", itemId: "a1", text: "One is here, the lamp comes today." },
+    {
+      _tag: "AssistantMessage",
+      itemId: "a1",
+      text: `One is here, the lamp comes today.\n\n${TABLE}`,
+    },
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);
   // A bot with a computer of its own, for typing on it through the app.

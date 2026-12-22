@@ -663,6 +663,18 @@ async function verifyLive() {
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
   await check("the gateway is up", () => up(gateway));
   await check("it serves this checkout's web build", async () => {
+      const broken = await page.run(() =>
+        [...document.querySelectorAll(".md :is(th, td)")].flatMap((cell) => {
+          const node = cell.firstChild;
+          return [...node.data.matchAll(/\S+/g)].flatMap(({ 0: word, index }) => {
+            const range = document.createRange();
+            range.setStart(node, index);
+            range.setEnd(node, index + word.length);
+            return new Set([...range.getClientRects()].map((r) => r.top)).size > 1 ? [word] : [];
+          });
+        }),
+      );
+      expect(!broken.length, `the table breaks words in two: ${broken.join(", ")}`);
     const asset = (html) => /assets\/index-[\w-]+\.js/.exec(html)?.[0];
     const served = asset(await (await fetch(gateway)).text());
     const built = asset(fs.readFileSync(path.join(root, "apps/web/dist/index.html"), "utf8"));

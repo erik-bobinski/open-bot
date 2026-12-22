@@ -808,6 +808,14 @@ summary,
   padding: 4px 8px;
   text-align: left;
 }
+/* Words stay whole, and a table that's too wide scrolls; addresses and code may still break. */
+.md th,
+.md td {
+  overflow-wrap: break-word;
+}
+.md td :is(a, code) {
+  overflow-wrap: anywhere;
+}
 .md th {
   font-weight: 600;
 }
@@ -815,6 +823,13 @@ summary,
   border: 0;
   border-top: 0.5px solid var(--ink-15);
   margin: 12px 0;
+}
+/* A checkbox stands in for the bullet. */
+.md .contains-task-list {
+  list-style: none;
+}
+.md > .contains-task-list {
+  padding-left: 0;
 }
 .md input[type="checkbox"] {
   margin-right: 0.4em;
