@@ -5,7 +5,7 @@
  *
  *   node apps/gateway/verify/keyboard.ts     part of `pnpm run verify`
  *
- * Exits 1 when a character goes missing, 2 when this machine can't run bot desktops.
+ * Exits 1 when a character goes missing (with a picture of that desktop in verify-output/), 2 when this machine can't run bot desktops.
  */
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -28,6 +28,7 @@ const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join("");
 const { ShiftLeft, ControlLeft } = OTHER_KEYS;
 
+const OUT = NodePath.resolve(import.meta.dirname, "../../../verify-output");
 const dataDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "open-bot-keyboard-"));
 const pages = await keyPages();
 const config = Layer.succeed(GatewayConfig, {
@@ -41,9 +42,9 @@ const config = Layer.succeed(GatewayConfig, {
   allowedOrigins: [],
 });
 
-let failed = false;
+const failures: string[] = [];
 const report = (name: string, problems: ReadonlyArray<string>) => {
-  if (problems.length) failed = true;
+  if (problems.length) failures.push(name);
   console.log(`${problems.length ? "FAIL" : "ok"}  ${name}`);
   for (const problem of problems.slice(0, 12)) console.log(`      ${problem}`);
   if (problems.length > 12) console.log(`      and ${problems.length - 12} more`);
@@ -178,6 +179,7 @@ const problem = await Effect.runPromise(
         // The process in its name: two of these at once would share a session bus.
         const computer = yield* desktops.computerFor(`${name}-${process.pid}`);
         yield* computer.launch(open);
+        const before = failures.length;
         yield* Effect.tryPromise({
           try: () =>
             run(async (...actions) => {
@@ -185,6 +187,15 @@ const problem = await Effect.runPromise(
             }),
           catch: (error) => error as Error,
         });
+        if (failures.length === before) return;
+        // What was on that desktop when it went wrong.
+        const shot = { display: OUTPUT, intervalMs: 1000, scale: 0.6, quality: 80 };
+        const { data } = yield* computer.capture(shot);
+        NodeFS.mkdirSync(OUT, { recursive: true });
+        NodeFS.writeFileSync(
+          NodePath.join(OUT, `keyboard-${name}.jpg`),
+          Buffer.from(data, "base64"),
+        );
       }).pipe(Effect.catch((error) => Effect.sync(() => report(name, [error.message]))));
     const inBrowser = (name: string, run: (send: Send, page: Page) => Promise<void>) => {
       const page = pages.page(name);
@@ -199,7 +210,8 @@ const problem = await Effect.runPromise(
           button: "left",
           double: false,
         });
-        await page.until((s) => s.clicks.length > 0);
+        if (!(await page.until((s) => s.clicks.length > 0))?.clicks.length)
+          return report(name, ["a click on the page never reached it"]);
         await run(send, page);
       });
     };
@@ -239,4 +251,4 @@ pages.close();
 await sleep(500); // the desktops' browsers are closing their files
 NodeFS.rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 if (problem) console.log(problem);
-process.exit(problem ? 2 : failed ? 1 : 0);
+process.exit(problem ? 2 : failures.length ? 1 : 0);
