@@ -1,5 +1,5 @@
 import type { Bot, Thread } from "@open-bot/contracts";
-import { ChevronRight, Monitor, Settings, X } from "lucide-react";
+import { ChevronRight, Monitor, PanelRight, Settings, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { BlobAvatar, blobStateFor } from "../../components/BlobAvatar.tsx";
@@ -16,6 +16,7 @@ import {
   useUi,
   type DetailsTab,
 } from "../../state/ui.ts";
+import { buttonsOnTop } from "../../platform.ts";
 import { GroupDetails } from "../groups/GroupDetails.tsx";
 import { CronsSection } from "./CronsSection.tsx";
 import { LibraryTab } from "./LibraryTab.tsx";
@@ -48,13 +49,14 @@ export function DetailsPane({
 
   return (
     <aside aria-label={`${bot.name} details`} className="flex h-full min-h-0 flex-col bg-panel">
-      <div className="app-drag flex h-[60px] shrink-0 items-center gap-1.5 px-3">
+      <div className="app-drag flex h-[60px] shrink-0 items-center gap-1.5 pr-[calc(0.75rem+var(--beside))] pl-3">
         <IconButton label="Bot settings" round onClick={() => openBotPage(bot.id)}>
           <Settings className={ICON} />
         </IconButton>
         <div className="flex-1" />
         <IconButton label="Close details" round onClick={() => setDetailsOpen(false)}>
-          <X className={ICON} />
+          {/* Not an ✕ right beside the window's own. */}
+          {buttonsOnTop() ? <PanelRight className={ICON} /> : <X className={ICON} />}
         </IconButton>
       </div>
 

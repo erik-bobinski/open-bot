@@ -88,7 +88,7 @@ function ChatHeader({
   // Header: no rule, the bot as a centered pill (it opens the details), round
   // buttons on the right.
   return (
-    <header className="chat-header app-drag absolute inset-x-0 top-0 z-10 flex h-[60px] items-center gap-1.5 px-3">
+    <header className="chat-header app-drag @container absolute inset-x-0 top-0 z-10 flex h-[60px] items-center gap-1.5 pr-[calc(0.75rem+var(--beside))] pl-3">
       <IconButton
         label="Open sidebar"
         round
@@ -97,7 +97,8 @@ function ChatHeader({
       >
         <MenuIcon className={ICON} />
       </IconButton>
-      <div className="pointer-events-none absolute inset-x-0 flex justify-center px-28 max-md:px-14">
+      {/* In the middle, or of what the window buttons leave when that's tight. */}
+      <div className="pointer-events-none absolute inset-x-0 flex justify-center pr-[calc(7rem+var(--beside))] pl-28 max-md:px-14 @min-[760px]:pl-[calc(7rem+var(--beside))]">
         <button
           type="button"
           onClick={toggleDetails}

@@ -73,7 +73,7 @@ function ConnectAppsDialog() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-overlay sm:p-[4vh_4vw]"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-overlay dialog-frame"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) close();
       }}

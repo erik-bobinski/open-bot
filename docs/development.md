@@ -22,7 +22,7 @@ Then the real apps, a few seconds each (GitHub runs all of this on every push, `
 
 ```sh
 pnpm --filter @open-bot/web build && pnpm run verify                 # the web app, in a browser
-pnpm --filter @open-bot/desktop exec vp pack && pnpm run verify:desktop
+pnpm --filter @open-bot/desktop exec vp pack && pnpm run verify:desktop   # the desktop app (on Linux: needs `labwc`)
 pnpm run verify -- --live                                            # the gateway running here, after a deploy
 ```
 

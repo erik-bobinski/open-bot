@@ -1,5 +1,5 @@
 import { type Bot, type Group, MAX_GROUP_BOTS } from "@open-bot/contracts";
-import { Plus, Settings, Trash2, X } from "lucide-react";
+import { PanelRight, Plus, Settings, Trash2, X } from "lucide-react";
 import { useState } from "react";
 
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
@@ -34,6 +34,7 @@ import {
   setDetailsTab,
   useUi,
 } from "../../state/ui.ts";
+import { buttonsOnTop } from "../../platform.ts";
 import { LibraryTab } from "../details/LibraryTab.tsx";
 
 /** A group's details: who's in it, what it's for, its files. The gear opens its settings. */
@@ -42,13 +43,14 @@ export function GroupDetails({ group, visible }: { group: Group; visible: boolea
   const tab = useUi((s) => s.detailsTab);
   return (
     <aside aria-label={`${title} details`} className="flex h-full min-h-0 flex-col bg-panel">
-      <div className="app-drag flex h-[60px] shrink-0 items-center gap-1.5 px-3">
+      <div className="app-drag flex h-[60px] shrink-0 items-center gap-1.5 pr-[calc(0.75rem+var(--beside))] pl-3">
         <IconButton label="Group settings" round onClick={() => openGroupSettings(group.id)}>
           <Settings className={ICON} />
         </IconButton>
         <div className="flex-1" />
         <IconButton label="Close details" round onClick={() => setDetailsOpen(false)}>
-          <X className={ICON} />
+          {/* Not an ✕ right beside the window's own. */}
+          {buttonsOnTop() ? <PanelRight className={ICON} /> : <X className={ICON} />}
         </IconButton>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">

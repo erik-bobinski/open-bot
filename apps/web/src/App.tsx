@@ -62,17 +62,30 @@ export function App() {
         : showConnect;
   if (wantConnect !== showConnect) setShowConnect(wantConnect);
 
-  if (status === "loading" || (status === "connecting" && !showConnect && !hasClient)) {
-    return <Splash />;
-  }
-  if (
-    status === "unconfigured" ||
-    status === "failed" ||
-    (status === "connecting" && showConnect)
-  ) {
-    return <ConnectScreen />;
-  }
-  return <Shell />;
+  const screen =
+    status === "loading" || (status === "connecting" && !showConnect && !hasClient) ? (
+      <Splash />
+    ) : status === "unconfigured" ||
+      status === "failed" ||
+      (status === "connecting" && showConnect) ? (
+      <ConnectScreen />
+    ) : (
+      <Shell />
+    );
+  return (
+    <>
+      {window.openBot?.platform ? (
+        // Desktop app: the whole top edge drags the window. It MUST be the first element:
+        // Chromium applies drag / no-drag regions in document order, so only buttons and
+        // selects rendered *after* it can carve themselves out. Rendered last, it covered them.
+        <div
+          aria-hidden
+          className="app-drag pointer-events-none fixed inset-x-0 top-0 z-[1] h-11"
+        />
+      ) : null}
+      {screen}
+    </>
+  );
 }
 
 function Splash() {
@@ -138,16 +151,7 @@ function Shell() {
   useEscape(() => setDrawerOpen(false), drawerOpen && !desktop);
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-panel">
-      {window.openBot?.platform ? (
-        // Desktop app: the whole top edge drags the window. It MUST be the first element:
-        // Chromium applies drag / no-drag regions in document order, so only buttons and
-        // selects rendered *after* it can carve themselves out. Rendered last, it covered them.
-        <div
-          aria-hidden
-          className="app-drag pointer-events-none fixed inset-x-0 top-0 z-[1] h-11"
-        />
-      ) : null}
+    <div className="flex h-dvh w-full overflow-hidden bg-panel pt-[var(--strip)]">
       {desktop ? (
         <aside
           className={cx(
@@ -179,7 +183,7 @@ function Shell() {
           />
         </aside>
       ) : drawerOpen ? (
-        <div className="fixed inset-0 z-40 flex">
+        <div className="fixed inset-x-0 top-[var(--strip)] bottom-0 z-40 flex">
           <aside className="flex h-full w-[86vw] max-w-[340px] animate-slide-left shadow-pop">
             <Sidebar />
           </aside>
@@ -193,7 +197,12 @@ function Shell() {
         </div>
       ) : null}
 
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main
+        className={cx(
+          "flex min-w-0 flex-1 flex-col",
+          !(detailsShown && detailsMode === "column") && "window-edge",
+        )}
+      >
         {view.kind === "bot" ? (
           <BotPage botId={view.botId} tab={view.tab} />
         ) : threadId ? (
@@ -206,7 +215,7 @@ function Shell() {
       {threadId !== null && detailsMode === "column" ? (
         <div
           className={cx(
-            "relative shrink-0",
+            "window-edge relative shrink-0",
             // Animate open/close, but follow the pointer 1:1 while resizing.
             !resizingDetails &&
               "transition-[width] duration-200 ease-out motion-reduce:transition-none",
@@ -245,7 +254,7 @@ function Shell() {
             onClick={() => setDetailsOpen(false)}
           />
           <div
-            className="fixed top-0 right-0 bottom-0 z-30 animate-slide-right shadow-pop"
+            className="window-edge fixed top-0 right-0 bottom-0 z-30 animate-slide-right shadow-pop"
             style={{ width: DETAILS_WIDTH }}
           >
             <DetailsPane threadId={threadId} visible />
@@ -253,7 +262,7 @@ function Shell() {
         </>
       ) : null}
       {detailsShown && detailsMode === "sheet" ? (
-        <div className="fixed inset-0 z-40 animate-sheet-up">
+        <div className="fixed inset-x-0 top-[var(--strip)] bottom-0 z-40 animate-sheet-up">
           <DetailsPane threadId={threadId} visible sheet />
         </div>
       ) : null}

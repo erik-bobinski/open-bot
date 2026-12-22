@@ -157,6 +157,13 @@ function ComputerOverlay({ open }: { open: boolean }) {
     if (rest.length === 0) setShowTerminal(false);
   };
 
+  // Dark in the light theme too, and so must be what the window's own buttons are drawn for.
+  useEffect(() => {
+    if (!open) return;
+    void window.openBot?.setDarkCorner?.(true);
+    return () => void window.openBot?.setDarkCorner?.(false);
+  }, [open]);
+
   return (
     <div
       ref={root}
@@ -179,7 +186,7 @@ function ComputerOverlay({ open }: { open: boolean }) {
       {/* Top: which desktop, and the window controls (the screen itself stays clear). */}
       <div
         className={cx(
-          "app-drag flex h-14 shrink-0 items-center gap-2 pr-3",
+          "app-drag flex h-14 shrink-0 items-center gap-2 pr-[calc(0.75rem+var(--buttons-w))]",
           mac() ? "pl-[80px]" : "pl-4",
         )}
       >
