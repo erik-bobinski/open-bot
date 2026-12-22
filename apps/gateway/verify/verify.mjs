@@ -270,22 +270,29 @@ async function themeChecks(app, theme) {
   });
 
   await check(`${theme}: the chat fades out under its header`, async () => {
-    const { left, width } = await page.run(() => {
-      const r = document.querySelector(".chat-header").getBoundingClientRect();
-      return { left: r.left, width: r.width };
-    });
+    const left = await page.run(
+      () => document.querySelector(".chat-header").getBoundingClientRect().left,
+    );
     await page.run(`() => { const s = ${SCROLLER}; s.scrollTop = s.scrollHeight / 2; }`);
-    const x = left + width * 0.04; // beside the messages: just the pane
+    const x = left + 6; // the gutter beside the messages: just the pane
     const [top, middle, below] = await page.pixels([
       [x, 0],
       [x, 50],
       [x, 200],
     ]);
-    const end = theme === "dark" ? 0 : 255;
+    // Half black or half white at the top, over a pane that's 20 or 255.
+    const end = theme === "dark" ? 10 : 255;
     expect(
       top.every((c) => Math.abs(c - end) <= 2),
-      `the top is rgb(${top}), not ${end ? "white" : "black"}`,
+      `the top is rgb(${top}), not ${end}`,
     );
+    const strongest = await page.run(() => {
+      const fade = getComputedStyle(document.querySelector(".chat-header"), "::before");
+      return Math.max(
+        ...[...fade.backgroundImage.matchAll(/, ([\d.]+)\)/g)].map((m) => Number(m[1])),
+      );
+    });
+    expect(strongest === 0.5, `its strongest is ${strongest}, not 0.5`);
     if (theme === "dark")
       expect(
         middle[0] > top[0] && middle[0] < below[0],

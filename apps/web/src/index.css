@@ -380,7 +380,7 @@
   background: transparent;
 }
 
-/* A chat's header floats over it: messages scroll underneath and fade out toward the top. Only its
+/* A chat's header floats over it: messages scroll underneath and fade toward the top, to half at most. Only its
    buttons take the pointer, so the wheel works over it too. */
 .chat-header {
   pointer-events: none;
@@ -395,11 +395,11 @@
   inset: 0 0 auto;
   height: 108px;
   background: linear-gradient(
-    rgb(var(--shade)),
-    rgb(var(--shade) / 0.92) 22%,
-    rgb(var(--shade) / 0.68) 46%,
-    rgb(var(--shade) / 0.32) 70%,
-    rgb(var(--shade) / 0.1) 87%,
+    rgb(var(--shade) / 0.5),
+    rgb(var(--shade) / 0.46) 22%,
+    rgb(var(--shade) / 0.34) 46%,
+    rgb(var(--shade) / 0.16) 70%,
+    rgb(var(--shade) / 0.05) 87%,
     transparent
   );
 }

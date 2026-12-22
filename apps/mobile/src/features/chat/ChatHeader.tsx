@@ -31,11 +31,11 @@ export const useChatHeaderHeight = (): number => useSafeAreaInsets().top + ROW;
 
 /** The same fade as web's .chat-header (apps/web/src/index.css): offset, opacity. */
 const STOPS = [
-  [0, 1],
-  [0.22, 0.92],
-  [0.46, 0.68],
-  [0.7, 0.32],
-  [0.87, 0.1],
+  [0, 0.5],
+  [0.22, 0.46],
+  [0.46, 0.34],
+  [0.7, 0.16],
+  [0.87, 0.05],
   [1, 0],
 ] as const;
 
