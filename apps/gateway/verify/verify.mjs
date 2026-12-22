@@ -111,14 +111,18 @@ async function verifyBuild() {
   await up(gateway);
   const token = fs.readFileSync(path.join(dataDir, "token"), "utf8").trim();
   const app = { gateway, init: connected(gateway, token), seeded };
+  // The desktops bring a browser each. A small machine (GitHub's has 4 cores) takes them after the
+  // rest: everything at once, and browsers don't start in time.
+  const atOnce = os.availableParallelism() >= 8;
   await Promise.all([
     themeChecks(app, "dark"),
     themeChecks(app, "light"),
     layoutChecks(app),
     cardChecks(app),
     talkChecks(app),
-    keyboardChecks(app),
+    ...(atOnce ? [keyboardChecks(app)] : []),
   ]);
+  if (!atOnce) await keyboardChecks(app);
 }
 
 /**

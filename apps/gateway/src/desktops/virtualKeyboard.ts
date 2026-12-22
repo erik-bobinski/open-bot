@@ -44,6 +44,8 @@ const MS_PER_KEY = 2;
 
 /** How long a focused text field gets to say it takes text. */
 const FIELD_MS = 700;
+/** No news from it for this long: it has caught up with the keys before. */
+const QUIET_MS = 60;
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -134,41 +136,61 @@ export async function addVirtualKeyboard(conn: WaylandConnection): Promise<Virtu
   const methods = conn.bind("zwp_input_method_manager_v2", 1);
   let method = methods === null ? null : conn.newId();
   let serial = 0;
-  let announced = false;
-  let fieldFocused = false;
-  let onFocus = () => {};
+  let onDone = () => {};
+  // What the desktop says about the focused field. It's announced in parts, and holds from "done".
+  const announced = { focused: false, before: null as string | null };
+  let field = { ...announced };
   if (methods !== null && method !== null) {
-    conn.on(method, (op) => {
-      if (op === 0) announced = true; // activate
-      if (op === 1) announced = false; // deactivate
+    conn.on(method, (op, args) => {
+      if (op === 0) Object.assign(announced, { focused: true, before: null }); // activate
+      if (op === 1) announced.focused = false; // deactivate
+      if (op === 2) {
+        const around = Buffer.from(args.string()); // surrounding_text: with the cursor in bytes
+        announced.before = around.subarray(0, args.u32()).toString();
+      }
       if (op === 5) {
-        serial++; // done: what was announced holds from here
-        fieldFocused = announced;
-        if (fieldFocused) onFocus();
+        serial++;
+        field = { ...announced };
       }
       if (op === 6 && method !== null) {
         conn.send(method, 6, []); // unavailable: the desktop has an input method of its own
         method = null;
-        onFocus();
       }
+      if (op >= 5) onDone();
     });
     conn.send(methods, 0, [u32(seat), u32(method)]); // get_input_method
   }
+  /** The next news of the field, or `ms` without any (false). */
+  const news = (ms: number) =>
+    new Promise<boolean>((done) => {
+      const late = setTimeout(() => done(false), ms);
+      onDone = () => {
+        clearTimeout(late);
+        done(true);
+      };
+    });
+  const waitFor = async (ready: () => boolean, ms: number) => {
+    for (const end = Date.now() + ms; !ready() && Date.now() < end;)
+      await news(Math.max(1, end - Date.now()));
+    return ready();
+  };
   /** False when no field takes text, so its keys have to be pressed. */
   const handOver = async (text: string): Promise<boolean> => {
-    if (method !== null && !fieldFocused)
-      await new Promise<void>((done) => {
-        const late = setTimeout(done, FIELD_MS);
-        onFocus = () => {
-          clearTimeout(late);
-          done();
-        };
-      });
-    if (method === null || !fieldFocused) return false;
-    conn.send(method, 0, [str(text)]); // commit_string
-    conn.send(method, 3, [u32(serial)]); // commit
-    await conn.roundtrip();
-    alive();
+    await waitFor(() => method === null || field.focused, FIELD_MS);
+    if (method === null || !field.focused) return false;
+    let before: string | null = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      // Chromium drops text that comes while it's still telling about the keys before it.
+      for (let i = 0; i < 50 && (await news(QUIET_MS)); i++);
+      if (attempt > 0 && field.before !== before) return true; // it came after all, just late
+      before = field.before;
+      conn.send(method, 0, [str(text)]); // commit_string
+      conn.send(method, 3, [u32(serial)]); // commit
+      await conn.roundtrip();
+      alive();
+      // A field that says what's in it says so again once the text is there; if not, it was lost.
+      if (before === null || (await waitFor(() => field.before !== before, FIELD_MS))) return true;
+    }
     return true;
   };
 

@@ -160,7 +160,11 @@ export async function launch() {
     { stdio: "ignore" },
   );
   const portFile = path.join(profile, "DevToolsActivePort");
-  for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await sleep(100);
+  for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) await sleep(100);
+  if (!fs.existsSync(portFile)) {
+    child.kill();
+    throw new Error("The browser to look with didn't start in 30 s.");
+  }
   const port = fs.readFileSync(portFile, "utf8").split("\n")[0];
   return {
     /** A new tab. `init` runs before the page's own scripts, on every load. */
