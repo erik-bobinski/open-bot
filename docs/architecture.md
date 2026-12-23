@@ -128,8 +128,14 @@ Tooling follows T3 Code. **Vite+ (`vp`)** runs dev, build, pack (tsdown), test (
   notes about you, Rules are its own. `memory.list/save/update/forget`.
 - **Library:** the details pane lists every file attached in a bot's chats (`library.list`).
 - **Permission rules** (Settings → Permissions): Never ask / Always deny patterns, kept in
-  gateway settings and matched against an approval's title and detail before anyone is asked
-  (`packages/contracts/src/rules.ts`). A deny rule wins; `*` is a wildcard.
+  `GatewaySettings.rules` and matched in `contracts/rules.ts` before a card is shown. A deny rule
+  matches anywhere. An allow rule has to cover the whole command, and each one in a chain
+  (`git status` doesn't allow `git status; rm -rf ~`), going by what the agent will run
+  (`ApprovalRequest.asks`), never by the bot's own words. The gateway sends what "Always allow" would
+  add along with the card.
+- **A message arrives once**: apps give each one an id (`threads.send`). If the connection drops
+  halfway it still goes all the way to the bot, and the same id again isn't a second message. An app
+  that finds it in the chat after reconnecting empties the message box.
 - **Connect apps:** MCP servers (a command on the gateway, or an HTTP URL) that every bot, or
   the bots you pick, gets on all three providers (`apps/gateway/src/apps.ts`). `apps.check`
   test-starts one and lists its tools. A chat restarts onto a changed set of apps at its next

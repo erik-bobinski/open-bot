@@ -292,7 +292,7 @@ describe("group chats", () => {
     const { layer } = world({
       Alice: async ({ hooks }) => {
         answer = await hooks.requestApproval(
-          { kind: "command", title: "Run a command", detail: "ls" },
+          { kind: "command", title: "Run a command", detail: "ls", asks: { command: "ls" } },
           new AbortController().signal,
         );
         return "done";
@@ -317,6 +317,23 @@ describe("group chats", () => {
         yield* quiet;
         expect(answer).toBe("allow");
         expect((yield* log).at(-1)).toBe("Alice done");
+      }),
+    );
+  });
+
+  it("a message sent again with the same id arrives once", async () => {
+    const { layer, turns } = world({ Alice: () => "Booked." });
+    await test(
+      layer,
+      Effect.gen(function* () {
+        const { orchestrator, group, quiet, log } = yield* setup(["Alice"]);
+        const once = orchestrator.send(group.id, "Book it", [], [], { id: "from-the-app" });
+        yield* Effect.all([once, once], { concurrency: "unbounded" });
+        yield* quiet;
+        yield* once;
+        yield* quiet;
+        expect(yield* log).toEqual(["user Book it", "Alice Booked."]);
+        expect(turns).toHaveLength(1);
       }),
     );
   });

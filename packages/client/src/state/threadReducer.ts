@@ -64,6 +64,8 @@ export type ChatItem =
       readonly kind: ToolKind;
       readonly title: string;
       readonly detail: string;
+      /** What "Always allow" would add to the permission rules. */
+      readonly rules?: ReadonlyArray<string>;
       readonly decision: ApprovalDecision | null;
       /** The permission rule that answered it, when no one was asked. */
       readonly rule?: string;
@@ -251,6 +253,7 @@ function applyEnvelope(view: ThreadView, envelope: ThreadEventEnvelope): ThreadV
         kind: event.kind,
         title: event.title,
         detail: event.detail,
+        ...(event.rules ? { rules: event.rules } : {}),
         decision:
           (prev?.type === "approval" ? prev.decision : null) ??
           next.resolved[event.requestId] ??

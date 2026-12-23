@@ -421,6 +421,8 @@ export const makeRooms = (deps: RoomDeps) =>
       /** The seat a thread is, if it is one. */
       seatOf: (threadId: string): Seat | undefined => seats.get(threadId),
       isGroup: (id: string): boolean => db.get(id) !== undefined,
+      hasMessage: (groupId: string, itemId: string): boolean =>
+        db.messageOf(groupId, itemId) !== null,
       need,
 
       feed: Stream.unwrap(
@@ -514,6 +516,7 @@ export const makeRooms = (deps: RoomDeps) =>
         text: string,
         uploads: ReadonlyArray<AttachmentUpload>,
         citations: ReadonlyArray<Citation>,
+        id: string = NodeCrypto.randomUUID(),
       ) =>
         Effect.gen(function* () {
           const group = yield* need(groupId);
@@ -531,7 +534,7 @@ export const makeRooms = (deps: RoomDeps) =>
             null,
             {
               _tag: "UserMessage",
-              itemId: NodeCrypto.randomUUID(),
+              itemId: id,
               text,
               ...(files.length > 0
                 ? { attachments: files.map(({ path: _path, ...ref }) => ref) }

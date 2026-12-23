@@ -1,6 +1,7 @@
 import type { GatewaySettings } from "@open-bot/contracts";
 import { create } from "zustand";
 
+import { newId } from "../newId.ts";
 import { call } from "../rpc/gateway.ts";
 
 /** Gateway-wide settings (Settings → Chat), shared by every device. */
@@ -38,15 +39,20 @@ export const MID_TURN_INFO: Record<GatewaySettings["midTurn"], { label: string; 
   };
 
 /** Settings → Permissions: add a Never ask (`allow`) or Always deny (`deny`) rule. */
-export async function addPermissionRule(action: "allow" | "deny", pattern: string) {
+export async function addPermissionRules(
+  action: "allow" | "deny",
+  patterns: ReadonlyArray<string>,
+) {
   if (!useGatewaySettings.getState().settings) await loadGatewaySettings();
   const rules = useGatewaySettings.getState().settings?.rules ?? [];
-  const clean = pattern.trim();
-  if (!clean || rules.some((r) => r.action === action && r.pattern === clean)) return;
+  const added = patterns
+    .map((pattern) => pattern.trim())
+    .filter((p) => p && !rules.some((r) => r.action === action && r.pattern === p));
+  if (!added.length) return;
   await updateGatewaySettings({
     rules: [
       ...rules,
-      { id: globalThis.crypto.randomUUID(), action, pattern: clean, createdAt: Date.now() },
+      ...added.map((pattern) => ({ id: newId(), action, pattern, createdAt: Date.now() })),
     ],
   });
 }

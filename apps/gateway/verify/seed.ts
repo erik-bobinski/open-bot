@@ -137,6 +137,20 @@ const program = Effect.gen(function* () {
     { _tag: "AssistantMessage", itemId: "a1", text: "Hello!" },
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);
+  // One where the connection drops, and one where the bot wants to run things.
+  const emptyChat = (title: string) =>
+    Effect.gen(function* () {
+      const thread = yield* store.createThread(cody.id, title);
+      yield* add(thread.id, [
+        { _tag: "UserMessage", itemId: "u1", text: "Hi" },
+        { _tag: "TurnStarted", turnId: "t1" },
+        { _tag: "AssistantMessage", itemId: "a1", text: "Hello!" },
+        { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
+      ]);
+      return thread;
+    });
+  const drops = yield* emptyChat("Drops");
+  const rules = yield* emptyChat("Rules");
   // A bot that names others, and says their names' words without meaning them.
   const names = yield* store.createThread(alice.id, "Names");
   yield* add(names.id, [
@@ -189,6 +203,8 @@ const program = Effect.gen(function* () {
       short: second.id,
       talk: talk.id,
       watch: watch.id,
+      drops: drops.id,
+      rules: rules.id,
       cards: cards.id,
       names: names.id,
       computer: computer.id,

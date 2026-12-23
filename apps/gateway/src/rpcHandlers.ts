@@ -95,8 +95,8 @@ export const layer = GatewayRpcs.toLayer(
           })),
         ),
       "threads.react": ({ threadId, itemId, emoji }) => orchestrator.react(threadId, itemId, emoji),
-      "threads.send": ({ threadId, text, attachments, citations }) =>
-        orchestrator.send(threadId, text, attachments ?? [], citations ?? []),
+      "threads.send": ({ threadId, id, text, attachments, citations }) =>
+        orchestrator.send(threadId, text, attachments ?? [], citations ?? [], id ? { id } : {}),
       "threads.interrupt": ({ threadId }) => orchestrator.interrupt(threadId),
       "threads.provideSecret": ({ threadId, requestId, values }) =>
         orchestrator.provideSecret(threadId, requestId, values),

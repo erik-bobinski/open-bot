@@ -1,7 +1,13 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 
-import type { ApprovalDecision, ProviderStatus, ToolKind, ToolStatus } from "@open-bot/contracts";
+import type {
+  ApprovalDecision,
+  Asks,
+  ProviderStatus,
+  ToolKind,
+  ToolStatus,
+} from "@open-bot/contracts";
 
 import { attachmentNote, VISION_MIME } from "../attachments.ts";
 import {
@@ -36,6 +42,13 @@ const toolKind = (kind: string | undefined): ToolKind => {
     default:
       return "other";
   }
+};
+
+/** What permission rules go by. A command's title can be cut short, so only the command itself does. */
+const asksOf = (call: any): Asks | null => {
+  const command = call?.rawInput?.command ?? call?.rawInput?.CommandLine;
+  if (typeof command === "string") return { command };
+  return toolKind(call?.kind) === "command" || !call?.title ? null : { tool: String(call.title) };
 };
 
 const toolStatus = (s: string | undefined): ToolStatus =>
@@ -229,6 +242,7 @@ export const antigravityAdapter: AgentAdapter = {
                 params.toolCall?.rawInput !== undefined
                   ? summarize(params.toolCall.rawInput, 2000)
                   : "",
+              asks: asksOf(params.toolCall),
             },
             abort.signal,
           );

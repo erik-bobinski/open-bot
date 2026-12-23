@@ -156,6 +156,11 @@ export type AttachmentUpload = typeof AttachmentUpload.Type;
 export const ThreadsSend = Rpc.make("threads.send", {
   payload: {
     threadId: Schema.String,
+    /**
+     * The app's own id for the message, which becomes its `itemId`. Sent again with the same one
+     * (the connection dropped, so the app can't know), it arrives once.
+     */
+    id: Schema.optionalKey(Schema.String),
     text: Schema.String,
     attachments: Schema.optionalKey(Schema.Array(AttachmentUpload)),
     citations: Schema.optionalKey(Schema.Array(Citation)),

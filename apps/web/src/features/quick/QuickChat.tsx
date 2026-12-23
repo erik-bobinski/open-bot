@@ -6,6 +6,7 @@ import { BlobAvatar } from "../../components/BlobAvatar.tsx";
 import { cx, Spinner } from "../../components/ui.tsx";
 import { useGatewayStream } from "@open-bot/client/rpc/hooks";
 import { call } from "@open-bot/client/rpc/gateway";
+import { sendMessage } from "@open-bot/client/state/sending";
 import { errorText } from "@open-bot/client/state/actions";
 import { applyActivity, latestThreadOfBot, useActivity } from "@open-bot/client/state/activity";
 import { rosterOrder, usePinned } from "@open-bot/client/state/roster";
@@ -70,7 +71,7 @@ export function QuickChat() {
       const threadId =
         latestThreadOfBot(useActivity.getState().threads, bot.id)?.id ??
         (await call((c) => c["threads.create"]({ botId: bot.id, title: null }))).id;
-      await call((c) => c["threads.send"]({ threadId, text: body }));
+      await sendMessage(threadId, [body], { text: body });
       setText("");
       await window.openBot?.quickDone?.(threadId);
     } catch (e) {

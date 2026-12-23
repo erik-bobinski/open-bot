@@ -11,6 +11,15 @@ const notify = (method, params) => send({ method, params });
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 let n = 0;
 
+/** Asks the gateway something; its answer comes back. */
+const asked = new Map();
+const ask = (method, params) =>
+  new Promise((done) => {
+    const id = `ask-${++n}`;
+    asked.set(id, done);
+    send({ id, method, params });
+  });
+
 const answer = (text) => {
   // An offer accepted: some work, then the reply. Any other reaction needs nothing.
   if (/reacted 👍/.test(text))
@@ -19,15 +28,25 @@ const answer = (text) => {
   if (/take your time/i.test(text))
     return { think: 10_000, work: "sleep", works: 2000, say: "That was worth the wait." };
   if (/That's all: they didn't write/.test(text)) return { say: "NO_REPLY" };
+  const wants = /^Run: (.+)$/m.exec(text)?.[1];
+  if (wants) return { wants };
   return { say: `You said: ${text.split("\n").at(-1)}` };
 };
 
 const takeTurn = (threadId, text) => {
   const turnId = `turn-${process.pid}-${++n}`;
-  const { think = 0, work, works = 0, say } = answer(text);
+  const { think = 0, work, works = 0, wants, ...reply } = answer(text);
   setTimeout(async () => {
     notify("turn/started", { threadId, turn: { id: turnId } });
     if (think) await sleep(think);
+    let { say } = reply;
+    if (wants) {
+      // As Codex asks: the command inside a shell, and why.
+      const command = `/usr/bin/bash -lc '${wants}'`;
+      const params = { threadId, turnId, itemId: `${turnId}-ask`, command, reason: "git status" };
+      const { decision } = await ask("item/commandExecution/requestApproval", params);
+      say = decision === "decline" ? `Didn't run ${wants}` : `Ran ${wants}`;
+    }
     if (work) {
       const item = { type: "commandExecution", id: `${turnId}-work`, command: work };
       notify("item/started", { item: { ...item, status: "inProgress" } });
@@ -51,6 +70,7 @@ const methods = {
     takeTurn(threadId, input.map((part) => part.text ?? "").join("\n")),
 };
 readline.createInterface({ input: process.stdin }).on("line", (line) => {
-  const { id, method, params } = JSON.parse(line);
-  if (id !== undefined && method) send({ id, result: methods[method]?.(params) ?? {} });
+  const { id, method, params, result } = JSON.parse(line);
+  if (!method) return asked.get(id)?.(result);
+  if (id !== undefined) send({ id, result: methods[method]?.(params) ?? {} });
 });

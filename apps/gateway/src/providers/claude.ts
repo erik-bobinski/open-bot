@@ -12,7 +12,7 @@ import {
   type SDKUserMessage,
   query,
 } from "@anthropic-ai/claude-agent-sdk";
-import type { ProviderModel, ProviderStatus, ToolKind } from "@open-bot/contracts";
+import type { Asks, ProviderModel, ProviderStatus, ToolKind } from "@open-bot/contracts";
 
 import { attachmentNote, type SavedAttachment, VISION_MIME } from "../attachments.ts";
 import {
@@ -62,6 +62,15 @@ const toolInputSummary = (name: string, input: Record<string, unknown>): string 
   if (typeof input.query === "string") return input.query;
   if (typeof input.description === "string") return input.description;
   return summarize(input, 1500);
+};
+
+/** What permission rules go by. */
+const asksOf = (tool: string, input: Record<string, unknown>): Asks | null => {
+  if (tool === "Bash") return typeof input.command === "string" ? { command: input.command } : null;
+  const file = input.file_path ?? input.notebook_path;
+  // Normalized, so a rule for `notes/*` isn't one for `notes/../../.ssh/config`.
+  if (typeof file === "string") return { tool, target: NodePath.normalize(file) };
+  return typeof input.url === "string" ? { tool, target: input.url } : { tool };
 };
 
 const toolResultText = (content: unknown): string => {
@@ -297,6 +306,7 @@ export const claudeAdapter: AgentAdapter = {
           kind: toolKind(toolName),
           title: `Use ${toolName}`,
           detail: toolInputSummary(toolName, toolInput),
+          asks: asksOf(toolName, toolInput),
         },
         signal,
       );

@@ -3,6 +3,7 @@ import type {
   AgentUsage,
   AppConnection,
   ApprovalDecision,
+  Asks,
   Bot,
   ProviderKind,
   ProviderStatus,
@@ -19,6 +20,8 @@ export interface ApprovalRequest {
   readonly kind: ToolKind;
   readonly title: string;
   readonly detail: string;
+  /** What permission rules go by, or null for a request only a person can answer. */
+  readonly asks: Asks | null;
 }
 
 export interface AgentHooks {

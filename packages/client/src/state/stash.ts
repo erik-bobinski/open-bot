@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { newId } from "../newId.ts";
+
 /**
  * Per-bot prompt stash (T3 Code's ⌘S stash, scoped to each bot): set the composer aside —
  * text and attachments — and bring it back later. Lives in localStorage on this device.
@@ -95,7 +97,7 @@ export function stashFor(
   botId: string,
   fields: Pick<StashEntry, "text" | "files" | "droppedNames">,
 ): boolean {
-  const entry: StashEntry = { id: crypto.randomUUID(), createdAt: Date.now(), ...fields };
+  const entry: StashEntry = { id: newId(), createdAt: Date.now(), ...fields };
   const current = useStash.getState();
   const nextEntries = [entry, ...(current[botId] ?? [])].slice(0, MAX_STASH_ENTRIES);
   const next = { ...current, [botId]: nextEntries };

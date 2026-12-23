@@ -1,8 +1,6 @@
 import {
   type AvatarColor,
   mentionParts,
-  suggestRule,
-  VAULT_APPROVAL_TITLE,
   type ApprovalDecision,
   type Bot,
   type ToolKind,
@@ -28,7 +26,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { memo, useState, type ComponentType, type ReactNode } from "react";
+import { Fragment, memo, useState, type ComponentType, type ReactNode } from "react";
 
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
 import { GroupAvatar } from "../../components/GroupAvatar.tsx";
@@ -37,7 +35,7 @@ import { BUBBLE_COLORS } from "@open-bot/client/avatar";
 import { call } from "@open-bot/client/rpc/gateway";
 import { errorText, openBot } from "@open-bot/client/state/actions";
 import { useActivity, useOtherBots } from "@open-bot/client/state/activity";
-import { addPermissionRule } from "@open-bot/client/state/gatewaySettings";
+import { addPermissionRules } from "@open-bot/client/state/gatewaySettings";
 import { replyTo } from "@open-bot/client/state/citations";
 import { toast } from "@open-bot/client/state/toast";
 import type { ChatItem } from "@open-bot/client/state/threadReducer";
@@ -670,6 +668,7 @@ function ApprovalCard({
   const [sending, setSending] = useState<ApprovalDecision | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { sentence, detail, warning } = approvalPresentation(item, botName);
+  const rules = item.rules ?? [];
 
   const respond = async (decision: ApprovalDecision) => {
     setSending(decision);
@@ -687,13 +686,12 @@ function ApprovalCard({
   const always = async () => {
     setSending("allow");
     setError(null);
-    const pattern = suggestRule(item.detail, item.title);
     try {
-      await addPermissionRule("allow", pattern);
+      await addPermissionRules("allow", rules);
       await call((c) =>
         c["threads.respondApproval"]({ threadId, requestId: item.requestId, decision: "allow" }),
       );
-      toast(`From now on bots won't ask for "${pattern}". Change it in Settings → Permissions.`);
+      toast("Bots won't ask for that again. Change it in Settings → Permissions.");
     } catch (e) {
       setError(errorText(e));
       setSending(null);
@@ -754,17 +752,11 @@ function ApprovalCard({
         >
           Allow for this chat
         </Button>
-        {/* The vault has its own "Bots can use without asking" switch (Settings → Vault). */}
-        {item.title.startsWith(VAULT_APPROVAL_TITLE) ? null : (
-          <Button
-            variant="tonal"
-            disabled={sending !== null}
-            title={`Never ask again for "${suggestRule(item.detail, item.title)}"`}
-            onClick={() => void always()}
-          >
+        {rules.length ? (
+          <Button variant="tonal" disabled={sending !== null} onClick={() => void always()}>
             Always allow
           </Button>
-        )}
+        ) : null}
         <Button
           variant="ghost"
           loading={sending === "deny"}
@@ -774,6 +766,17 @@ function ApprovalCard({
           Deny
         </Button>
       </div>
+      {rules.length ? (
+        <p className="mt-2 text-[13px] leading-[18px] break-words text-ink-60">
+          Always allow covers{" "}
+          {rules.map((rule, i) => (
+            <Fragment key={rule}>
+              {i ? ", " : null}
+              <code className="text-ink">{rule}</code>
+            </Fragment>
+          ))}
+        </p>
+      ) : null}
     </section>
   );
 }

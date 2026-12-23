@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button, cx, GroupLabel, IconButton, inputClass, Spinner } from "../../components/ui.tsx";
 import { errorText } from "@open-bot/client/state/actions";
 import {
-  addPermissionRule,
+  addPermissionRules,
   loadGatewaySettings,
   removePermissionRule,
   useGatewaySettings,
@@ -56,10 +56,11 @@ export function PermissionsSection() {
         </>
       )}
       <p className="pr-1 pl-3.5 text-[14px] leading-[20px] text-ink-60">
-        When a bot asks to run a command or change a file, these rules answer for you. A rule
-        matches anywhere in the request, ignoring case; <code className="text-ink">*</code> matches
-        anything (<code className="text-ink">npm run *</code>). Always deny wins. Bots with Full
-        access never ask, so rules don't apply to them.
+        When a bot asks to run a command or change a file, these rules answer for you.{" "}
+        <code className="text-ink">*</code> stands for anything (
+        <code className="text-ink">npm run *</code>). Never ask has to cover the whole request, and
+        every command in it. Always deny works on any part of it, and wins. Bots with Full access
+        never ask, so rules don't apply to them.
       </p>
     </>
   );
@@ -82,7 +83,7 @@ function RuleGroup({
   const add = () => {
     if (!draft.trim() || saving) return;
     setSaving(true);
-    addPermissionRule(action, draft)
+    addPermissionRules(action, [draft])
       .then(() => setDraft(""))
       .catch((e: unknown) => toast(errorText(e)))
       .finally(() => setSaving(false));

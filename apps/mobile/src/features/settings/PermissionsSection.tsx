@@ -1,7 +1,7 @@
 import type { PermissionRule } from "@open-bot/contracts";
 import { errorText } from "@open-bot/client/state/actions";
 import {
-  addPermissionRule,
+  addPermissionRules,
   loadGatewaySettings,
   removePermissionRule,
   useGatewaySettings,
@@ -26,9 +26,9 @@ export function PermissionsSection() {
   return (
     <SettingsPage title="Permissions">
       <Text className="mt-1 mb-5 px-1 text-[15px] leading-[22px] text-ink-60">
-        When a bot asks to run a command or change a file, these rules answer for you. A rule
-        matches anywhere in the request, ignoring case; * matches anything (npm run *). Always deny
-        wins. Bots with Full access never ask.
+        When a bot asks to run a command or change a file, these rules answer for you. * stands for
+        anything (npm run *). Never ask has to cover the whole request, and every command in it.
+        Always deny works on any part of it, and wins. Bots with Full access never ask.
       </Text>
       {error ? <Text className="mb-3 px-1 text-[14px] text-red">{error}</Text> : null}
       {!settings ? (
@@ -66,7 +66,7 @@ function Group({
   const add = () => {
     if (!draft.trim() || saving) return;
     setSaving(true);
-    addPermissionRule(action, draft)
+    addPermissionRules(action, [draft])
       .then(() => setDraft(""))
       .catch((e: unknown) => toast(errorText(e)))
       .finally(() => setSaving(false));

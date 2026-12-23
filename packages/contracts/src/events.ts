@@ -118,6 +118,8 @@ export const ApprovalRequested = Schema.TaggedStruct("ApprovalRequested", {
   kind: ToolKind,
   title: Schema.String,
   detail: Schema.String,
+  /** What "Always allow" would add to the permission rules. Absent or empty: it isn't offered. */
+  rules: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 
 export const ApprovalResolved = Schema.TaggedStruct("ApprovalResolved", {

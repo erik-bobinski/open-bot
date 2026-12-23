@@ -1,13 +1,11 @@
 import {
   type AvatarColor,
   mentionParts,
-  suggestRule,
-  VAULT_APPROVAL_TITLE,
   type ApprovalDecision,
   type Bot,
   type ToolKind,
 } from "@open-bot/contracts";
-import { addPermissionRule } from "@open-bot/client/state/gatewaySettings";
+import { addPermissionRules } from "@open-bot/client/state/gatewaySettings";
 import { toast } from "@open-bot/client/state/toast";
 import { markdownPreview } from "@open-bot/client/lib/preview";
 import { stampTime } from "@open-bot/client/lib/time";
@@ -727,6 +725,7 @@ function ApprovalCard({
   const [sending, setSending] = useState<ApprovalDecision | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { sentence, detail, warning } = approvalPresentation(item, botName);
+  const rules = item.rules ?? [];
 
   const respond = async (decision: ApprovalDecision) => {
     setSending(decision);
@@ -745,13 +744,12 @@ function ApprovalCard({
   const always = async () => {
     setSending("allow");
     setError(null);
-    const pattern = suggestRule(item.detail, item.title);
     try {
-      await addPermissionRule("allow", pattern);
+      await addPermissionRules("allow", rules);
       await call((c) =>
         c["threads.respondApproval"]({ threadId, requestId: item.requestId, decision: "allow" }),
       );
-      toast(`Bots won't ask for "${pattern}" again. Change it in Settings → Permissions.`);
+      toast("Bots won't ask for that again. Change it in Settings → Permissions.");
     } catch (e) {
       setError(errorText(e));
       setSending(null);
@@ -819,12 +817,11 @@ function ApprovalCard({
         >
           Allow for this chat
         </Button>
-        {/* The vault has its own "Bots can use without asking" switch (Settings → Vault). */}
-        {item.title.startsWith(VAULT_APPROVAL_TITLE) ? null : (
+        {rules.length ? (
           <Button variant="tonal" disabled={sending !== null} onPress={() => void always()}>
             Always allow
           </Button>
-        )}
+        ) : null}
         <Button
           variant="ghost"
           loading={sending === "deny"}
@@ -834,6 +831,12 @@ function ApprovalCard({
           Deny
         </Button>
       </View>
+      {rules.length ? (
+        <Text className="mt-2 text-[13px] leading-[18px] text-ink-60">
+          Always allow covers{" "}
+          <Text className="font-mono text-[13px] leading-[18px] text-ink">{rules.join(", ")}</Text>
+        </Text>
+      ) : null}
     </Animated.View>
   );
 }

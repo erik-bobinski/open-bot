@@ -137,6 +137,8 @@ async function verifyBuild() {
     workingChecks(app).then(() => fileChecks(app)), // in the same chat
     nameChecks(app),
     deviceChecks(app),
+    sendChecks(app),
+    ruleChecks(app),
     ...(atOnce ? [keyboardChecks(app)] : []),
   ]);
   if (!atOnce) await keyboardChecks(app);
@@ -743,6 +745,105 @@ async function fileChecks(app) {
     expect(!page.errors.length, page.errors.join("\n"));
     page.close();
   });
+}
+
+/** Writes in the message box and presses Enter. */
+async function say(page, text) {
+  await page.run(() => document.querySelector("textarea").focus());
+  await page.send("Input.insertText", { text });
+  await page.key("Enter", "Enter", 13);
+}
+/** How many of your messages say this. */
+function sentTimes(page, text) {
+  return page.run(
+    (words) =>
+      [...document.querySelectorAll(".bg-bubble-user")].filter((b) => b.innerText.trim() === words)
+        .length,
+    text,
+  );
+}
+function until(page, text) {
+  return page.until(`"${text}" is there`, (words) => document.body.innerText.includes(words), text);
+}
+
+/** The connection goes just as a message does: it may have arrived, and the app can't know. */
+async function sendChecks(app) {
+  const page = await openChat(await newBrowser(), app, app.seeded.drops, { theme: "dark" });
+  await until(page, "Hello!");
+  const dropOnSend = (arrives) =>
+    page.run((through) => {
+      const send = WebSocket.prototype.send;
+      WebSocket.prototype.send = function (data) {
+        if (!String(data).includes("threads.send")) return send.call(this, data);
+        WebSocket.prototype.send = send;
+        if (through) send.call(this, data);
+        this.close();
+      };
+    }, arrives);
+  const boxIs = (what, text) =>
+    page.until(what, (words) => document.querySelector("textarea").value === words, text);
+  await check(
+    "a message that arrived as the connection dropped isn't left to send again",
+    async () => {
+      await dropOnSend(true);
+      await say(page, "Order one lamp");
+      await until(page, "You said: Order one lamp");
+      await boxIs("the message box empties by itself", "");
+      const times = await sentTimes(page, "Order one lamp");
+      expect(times === 1, `it's in the chat ${times} times`);
+    },
+  );
+  await check("one that didn't arrive waits in the box, and sending it again works", async () => {
+    await dropOnSend(false);
+    await say(page, "Order one chair");
+    await until(page, "The connection dropped");
+    await page.until(
+      "it's connected again",
+      () => !document.body.innerText.includes("Reconnecting"),
+    );
+    await sleep(1500);
+    await boxIs("the message is still in the box", "Order one chair");
+    await page.key("Enter", "Enter", 13);
+    await until(page, "You said: Order one chair");
+    await boxIs("the message box is empty", "");
+    const times = await sentTimes(page, "Order one chair");
+    expect(times === 1, `it's in the chat ${times} times`);
+  });
+  page.close();
+}
+
+/** "Always allow" is for the command on the card, not for whatever else comes along with it. */
+async function ruleChecks(app) {
+  const page = await openChat(await newBrowser(), app, app.seeded.rules, { theme: "light" });
+  await until(page, "Hello!");
+  const press = (label) =>
+    page.until(
+      `"${label}" is there`,
+      (l) => {
+        const button = [...document.querySelectorAll("button")].find(
+          (b) => b.innerText.trim() === l,
+        );
+        button?.click();
+        return Boolean(button);
+      },
+      label,
+    );
+  await check("Always allow covers that command, not one chained to it", async () => {
+    await say(page, "Run: git status");
+    await until(page, "Always allow covers git status");
+    await page.screenshot(path.join(out, "always-allow.png"));
+    await press("Always allow");
+    await until(page, "Ran git status");
+    await say(page, "Run: git status; rm -rf notes");
+    await until(page, "Always allow covers rm -rf notes");
+    await press("Deny");
+    await until(page, "Didn't run git status; rm -rf notes");
+    // The rule itself still works: no card this time.
+    await say(page, "Run: cd /tmp && git status");
+    await until(page, "Ran cd /tmp && git status");
+    expect(!page.errors.length, page.errors.join("\n"));
+  });
+  page.close();
 }
 
 async function deviceChecks(app) {

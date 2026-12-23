@@ -44,7 +44,7 @@ import {
 } from "@open-bot/client/state/citations";
 
 const EMPTY_CITATIONS: ReadonlyArray<PendingCitation> = [];
-import { useSending } from "@open-bot/client/state/sending";
+import { sendMessage, useArrived, useSending } from "@open-bot/client/state/sending";
 import {
   encodeBase64,
   fileSize,
@@ -164,6 +164,18 @@ export function Composer({
     }
   };
 
+  // What's about to be sent. The files only by themselves: an empty list is a new one every time.
+  const box = [text.trim(), citations, ...files];
+  const empty = () => {
+    setDraft(threadId, "");
+    setFiles([]);
+    clearCitations(threadId);
+  };
+  useArrived(threadId, box, () => {
+    empty();
+    setError(null);
+  });
+
   const send = async (invited = false) => {
     const value = text.trim();
     const cited = useCitations.getState()[threadId] ?? [];
@@ -195,18 +207,13 @@ export function Composer({
         });
       }
       stopGuard.current = performance.now() + 400;
-      await call((c) =>
-        c["threads.send"]({
-          threadId,
-          text: value,
-          ...(attachments.length ? { attachments } : {}),
-          ...(cited.length ? { citations: citationsToSend(cited) } : {}),
-        }),
-      );
+      await sendMessage(threadId, box, {
+        text: value,
+        ...(attachments.length ? { attachments } : {}),
+        ...(cited.length ? { citations: citationsToSend(cited) } : {}),
+      });
       stopGuard.current = performance.now() + 400;
-      setDraft(threadId, "");
-      setFiles([]);
-      clearCitations(threadId);
+      empty();
     } catch (e) {
       setError(errorText(e));
     } finally {

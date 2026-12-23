@@ -24,6 +24,7 @@ import {
   type GroupInput,
   type GroupsEvent,
   matchRule,
+  suggestRules,
   NotFoundError,
   type ProviderKind,
   reactionFor,
@@ -35,11 +36,11 @@ import {
   type ThreadStatus,
   type ThreadStreamItem,
   sameAvatar,
-  type ToolKind,
   unusedAvatar,
   VAULT_APPROVAL_TITLE,
 } from "@open-bot/contracts";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FiberSet from "effect/FiberSet";
 import * as Layer from "effect/Layer";
@@ -72,7 +73,7 @@ import {
   withoutSilence,
 } from "./groups/groupTalk.ts";
 import { makeRooms, type Rooms, type SeatResult } from "./groups/rooms.ts";
-import type { AgentHooks, AgentSession } from "./providers/adapter.ts";
+import type { AgentHooks, AgentSession, ApprovalRequest } from "./providers/adapter.ts";
 import { ProviderRegistry } from "./providers/registry.ts";
 import { plainText, Push } from "./push.ts";
 import {
@@ -140,8 +141,12 @@ export interface OrchestratorShape {
     text: string,
     uploads: ReadonlyArray<AttachmentUpload>,
     citations?: ReadonlyArray<Citation>,
-    /** Sent by a cron: marked as such, and always queued (never steered into another task). */
-    cron?: { readonly id: string; readonly name: string },
+    from?: {
+      /** The app's id for it. The same one again isn't sent twice. */
+      readonly id?: string;
+      /** Sent by a cron: marked as such, and always queued (never steered into another task). */
+      readonly cron?: { readonly id: string; readonly name: string };
+    },
   ) => Effect.Effect<void, GatewayError | NotFoundError>;
   /**
    * threads.react: the user's reaction to a bot's message; null takes it back. The bot hears of it a
@@ -727,11 +732,11 @@ export const make = Effect.gen(function* () {
   /**
    * Shows an approval card in a chat (unless a permission rule answers first) and resolves with
    * the answer. Aborting `signal` denies it. `useRules: false` always asks (the vault has its own
-   * per-item switch; a broad rule like `git` must not hand out a GITHUB_TOKEN).
+   * per-item switch; a broad rule like `git *` must not hand out a GITHUB_TOKEN).
    */
   const askApproval = (
     threadId: string,
-    request: { readonly kind: ToolKind; readonly title: string; readonly detail: string },
+    { asks, ...request }: ApprovalRequest,
     signal: AbortSignal,
     useRules = true,
   ): Promise<ApprovalDecision> =>
@@ -752,8 +757,16 @@ export const make = Effect.gen(function* () {
       } catch {
         rules = [];
       }
-      const rule = matchRule(rules, `${request.title}\n${request.detail}`);
-      runSync(record(threadId, { _tag: "ApprovalRequested", requestId, ...request }));
+      const rule = matchRule(rules, { ...request, asks });
+      const offered = suggestRules(asks, rules);
+      runSync(
+        record(threadId, {
+          _tag: "ApprovalRequested",
+          requestId,
+          ...request,
+          ...(offered.length ? { rules: offered } : {}),
+        }),
+      );
       if (rule) {
         settled = true;
         const decision = rule.action === "allow" ? "allow" : "deny";
@@ -772,11 +785,13 @@ export const make = Effect.gen(function* () {
     });
 
   /** An approval card for a tool call of the bot's. It goes when the bot gives the call up. */
-  const askInTurn = (threadId: string, request: Parameters<typeof askApproval>[1]) =>
+  const askInTurn = (threadId: string, request: Omit<ApprovalRequest, "asks">) =>
     Effect.suspend(() => {
       const timeout = new AbortController();
       const timer = setTimeout(() => timeout.abort(), WAIT_MS);
-      return Effect.promise(() => askApproval(threadId, request, timeout.signal, false)).pipe(
+      return Effect.promise(() =>
+        askApproval(threadId, { ...request, asks: null }, timeout.signal, false),
+      ).pipe(
         Effect.onInterrupt(() => Effect.sync(() => timeout.abort())),
         Effect.ensuring(Effect.sync(() => clearTimeout(timer))),
       );
@@ -1081,9 +1096,11 @@ export const make = Effect.gen(function* () {
     uploads: ReadonlyArray<AttachmentUpload>,
     citations: ReadonlyArray<Citation>,
     {
+      id = NodeCrypto.randomUUID(),
       cron,
       ask,
     }: {
+      readonly id?: string;
       readonly cron?: { readonly id: string; readonly name: string };
       readonly ask?: { readonly id: string; readonly from: BotRef; readonly chain: AskChain };
     },
@@ -1095,7 +1112,7 @@ export const make = Effect.gen(function* () {
       const files = uploads.length > 0 ? yield* attachments.save(threadId, uploads) : [];
       const userMessage = {
         _tag: "UserMessage" as const,
-        itemId: NodeCrypto.randomUUID(),
+        itemId: id,
         text,
         ...(files.length > 0 ? { attachments: files.map(({ path: _path, ...ref }) => ref) } : {}),
         ...(citations.length > 0 ? { citations } : {}),
@@ -1151,6 +1168,47 @@ export const make = Effect.gen(function* () {
       yield* record(threadId, userMessage);
       yield* FiberSet.run(turns, drive(threadId, message));
     });
+
+  /** Messages on their way in, by the id their app gave them. */
+  const arriving = new Map<string, Deferred.Deferred<void, GatewayError | NotFoundError>>();
+
+  /**
+   * Takes a message in once and whole, whatever becomes of the connection it came over. If that
+   * drops halfway, the message still goes all the way to the bot, and the app's second try with the
+   * same id gets the first one's answer.
+   */
+  const takeIn = (
+    threadId: string,
+    id: string | undefined,
+    delivery: Effect.Effect<void, GatewayError | NotFoundError>,
+  ) =>
+    Effect.uninterruptibleMask((restore) =>
+      Effect.gen(function* () {
+        const key = id && `${threadId} ${id}`;
+        const first = key ? arriving.get(key) : undefined;
+        if (first) return yield* restore(Deferred.await(first));
+        if (id) {
+          const here = rooms.isGroup(threadId)
+            ? rooms.hasMessage(threadId, id)
+            : (yield* store.messageOf(threadId, id)) !== null;
+          if (here) return;
+        }
+        const done = yield* Deferred.make<void, GatewayError | NotFoundError>();
+        if (key) arriving.set(key, done);
+        yield* FiberSet.run(
+          turns,
+          delivery.pipe(
+            Effect.onExit((exit) => {
+              if (key) arriving.delete(key);
+              return Deferred.done(done, exit);
+            }),
+            Effect.exit,
+            Effect.asVoid,
+          ),
+        );
+        return yield* restore(Deferred.await(done));
+      }),
+    );
 
   const interruptThread = (threadId: string) =>
     Effect.gen(function* () {
@@ -1444,12 +1502,16 @@ export const make = Effect.gen(function* () {
         }),
       ),
 
-    send: (threadId, text, uploads, citations = [], cron) =>
-      rooms.isGroup(threadId)
-        ? checkMessage(text, uploads, citations).pipe(
-            Effect.andThen(rooms.send(threadId, text, uploads, citations)),
-          )
-        : deliver(threadId, text, uploads, citations, cron ? { cron } : {}),
+    send: (threadId, text, uploads, citations = [], from = {}) =>
+      takeIn(
+        threadId,
+        from.id,
+        rooms.isGroup(threadId)
+          ? checkMessage(text, uploads, citations).pipe(
+              Effect.andThen(rooms.send(threadId, text, uploads, citations, from.id)),
+            )
+          : deliver(threadId, text, uploads, citations, from),
+      ),
 
     listTeammates: (botId) =>
       Effect.gen(function* () {
@@ -1909,7 +1971,7 @@ export const make = Effect.gen(function* () {
       runs.push({ runId, started: false, name: cron.name });
       cronRuns.set(thread.id, runs);
       yield* service
-        .send(thread.id, cron.instruction, [], [], { id: cron.id, name: cron.name })
+        .send(thread.id, cron.instruction, [], [], { cron: { id: cron.id, name: cron.name } })
         .pipe(
           Effect.catch((e) =>
             Effect.gen(function* () {

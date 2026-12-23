@@ -1,4 +1,10 @@
-import type { AgentUsage, ApprovalDecision, ProviderStatus, ToolStatus } from "@open-bot/contracts";
+import type {
+  AgentUsage,
+  ApprovalDecision,
+  Asks,
+  ProviderStatus,
+  ToolStatus,
+} from "@open-bot/contracts";
 
 import {
   type AgentAdapter,
@@ -109,7 +115,12 @@ const startPeer = (
             .filter(Boolean)
             .join("\n");
           const d = await hooks.requestApproval(
-            { kind: "command", title: "Run a command", detail },
+            {
+              kind: "command",
+              title: "Run a command",
+              detail,
+              asks: params.command ? { command: String(params.command) } : null,
+            },
             abort.signal,
           );
           return { decision: decisionFor(d) };
@@ -122,7 +133,14 @@ const startPeer = (
             .filter(Boolean)
             .join("\n");
           const d = await hooks.requestApproval(
-            { kind: "file", title: "Apply file changes", detail: detail || "Edit files" },
+            {
+              kind: "file",
+              title: "Apply file changes",
+              detail: detail || "Edit files",
+              asks: params.grantRoot
+                ? { tool: "Write under", target: String(params.grantRoot) }
+                : { tool: "Apply file changes" },
+            },
             abort.signal,
           );
           return { decision: decisionFor(d) };
@@ -145,6 +163,7 @@ const startPeer = (
               kind: "mcp",
               title: `Allow ${params.serverName ?? "MCP"} tool`,
               detail: String(params.message ?? ""),
+              asks: params.message ? { tool: String(params.message) } : null,
             },
             abort.signal,
           );
@@ -154,7 +173,12 @@ const startPeer = (
         }
         case "execCommandApproval": {
           const d = await hooks.requestApproval(
-            { kind: "command", title: "Run a command", detail: summarize(params.command) },
+            {
+              kind: "command",
+              title: "Run a command",
+              detail: summarize(params.command),
+              asks: commandOf(params.command),
+            },
             abort.signal,
           );
           return { decision: legacyDecisionFor(d) };
@@ -165,6 +189,7 @@ const startPeer = (
               kind: "file",
               title: "Apply a patch",
               detail: summarize(Object.keys(params.fileChanges ?? {})),
+              asks: { tool: "Apply a patch" },
             },
             abort.signal,
           );
@@ -176,6 +201,15 @@ const startPeer = (
     },
   });
   return { peer, abort };
+};
+
+/** An older Codex gives a command as its words. Null when they don't read back as one line. */
+const commandOf = (words: unknown): Asks | null => {
+  if (!Array.isArray(words)) return null;
+  const [shell, flag, script] = words;
+  if (words.length === 3 && /^(\/usr)?(\/bin\/)?(ba|z)?sh$/.test(shell) && /^-l?c$/.test(flag))
+    return { command: String(script) };
+  return words.every((word) => /^[\w@%+=:,./-]+$/.test(word)) ? { command: words.join(" ") } : null;
 };
 
 /** MCP tool results: keep text, replace images (screenshots) with a placeholder. */
