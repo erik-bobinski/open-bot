@@ -225,7 +225,12 @@ function Shell() {
           <Stack.Screen
             name="Computer"
             component={ComputerScreen}
-            options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }}
+            options={{
+              presentation: "fullScreenModal",
+              animation: "slide_from_bottom",
+              // Dark in both themes. iOS asks the screen on top, whatever <StatusBar> says.
+              statusBarStyle: "light",
+            }}
           />
         </Stack.Navigator>
       </NavigationContainer>
