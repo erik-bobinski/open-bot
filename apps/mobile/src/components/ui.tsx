@@ -10,7 +10,9 @@ import {
   Switch,
   Text as RNText,
   TextInput as RNTextInput,
+  useWindowDimensions,
   View,
+  type ModalProps,
   type PressableProps,
   type TextInputProps,
   type TextProps,
@@ -429,6 +431,17 @@ export const PANE_CARD = "overflow-hidden rounded-xl border border-line bg-card"
 
 // ── sheets & menus ───────────────────────────────────────────────────────────
 /**
+ * For every Modal. iOS shows one in portrait only unless told otherwise, and turned the whole app
+ * back to portrait with it.
+ */
+export const ANY_WAY_UP: ModalProps["supportedOrientations"] = [
+  "portrait",
+  "portrait-upside-down",
+  "landscape-left",
+  "landscape-right",
+];
+
+/**
  * Runs `fn` once the keyboard is down (right away if it isn't up). For opening a Modal from a
  * screen with a focused input: blurring in the same tick races the presentation, and iOS then
  * refocuses that input (keyboard and all) when the Modal closes.
@@ -578,6 +591,7 @@ export function Sheet({
     <Modal
       visible={mounted}
       transparent
+      supportedOrientations={ANY_WAY_UP}
       animationType="none"
       onRequestClose={onClose}
       onDismiss={Platform.OS === "ios" ? onDismissed : undefined}
@@ -691,6 +705,8 @@ export function MenuSheet({
   items: ReadonlyArray<MenuItem>;
 }) {
   const colors = useColors();
+  // A phone on its side is too low for a long menu: it scrolls there.
+  const low = useWindowDimensions().height < 500;
   // The picked action runs once the sheet is gone (see Sheet's onDismissed).
   const pending = useRef<(() => void) | null>(null);
   return (
@@ -698,8 +714,8 @@ export function MenuSheet({
       visible={visible}
       onClose={onClose}
       title={title}
-      scroll={false}
-      dragAnywhere
+      scroll={low}
+      dragAnywhere={!low}
       onDismissed={() => {
         const action = pending.current;
         pending.current = null;

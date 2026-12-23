@@ -12,7 +12,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { Icon } from "../../components/ui.tsx";
+import { ANY_WAY_UP, Icon } from "../../components/ui.tsx";
 import { Text } from "./Text.tsx";
 
 /**
@@ -122,6 +122,7 @@ export function ImagePreview({
     <Modal
       visible={uri !== null}
       transparent
+      supportedOrientations={ANY_WAY_UP}
       animationType="fade"
       statusBarTranslucent
       onRequestClose={close}
