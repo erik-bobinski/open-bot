@@ -3,8 +3,16 @@ import { errorText } from "@open-bot/client/state/actions";
 import { useBotMemory } from "@open-bot/client/state/knowledge";
 import { toast } from "@open-bot/client/state/toast";
 import { Pencil, Plus, Trash2 } from "lucide-react-native";
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import {
+  createContext,
+  use,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type RefObject,
+} from "react";
+import { Keyboard, Platform, Pressable, ScrollView, View } from "react-native";
 
 import {
   Button,
@@ -20,40 +28,51 @@ import { useColors } from "../../theme.ts";
 
 const MAX_BODY = 500;
 
+/** What the tab scrolls in. */
+const Scroller = createContext<RefObject<ComponentRef<typeof ScrollView> | null> | null>(null);
+
 /**
  * Web's Knowledge tab: Profile is what every bot knows about you, Rules are this bot's own notes.
  * Bots keep both up to date as you chat; add, edit and remove notes here.
  */
-export function KnowledgeTab({ bot }: { bot: Bot }) {
+export function KnowledgeTab({
+  bot,
+  scroll,
+}: {
+  bot: Bot;
+  scroll: RefObject<ComponentRef<typeof ScrollView> | null>;
+}) {
   const memory = useBotMemory(bot.id);
   return (
-    <View className="gap-6">
-      <Text className="px-1 text-[15px] leading-[22px] text-ink-60">
-        {bot.name} remembers what matters across chats and saves notes here as you talk. Ask it
-        "what do you remember?" or "forget that", or change them below.
-      </Text>
-      {memory.error ? <Text className="px-1 text-[14px] text-red">{memory.error}</Text> : null}
-      <Notes
-        title="Profile"
-        hint="About you. Every bot sees these."
-        empty="Nothing about you yet"
-        placeholder="e.g. I live in Lisbon"
-        notes={memory.profile}
-        onAdd={(body) => memory.save(body, true)}
-        onUpdate={memory.update}
-        onForget={memory.forget}
-      />
-      <Notes
-        title="Rules"
-        hint={`${bot.name}'s own notes.`}
-        empty="No rules yet"
-        placeholder="e.g. Always reply in short bullet points"
-        notes={memory.rules}
-        onAdd={(body) => memory.save(body, false)}
-        onUpdate={memory.update}
-        onForget={memory.forget}
-      />
-    </View>
+    <Scroller value={scroll}>
+      <View className="gap-6">
+        <Text className="px-1 text-[15px] leading-[22px] text-ink-60">
+          {bot.name} remembers what matters across chats and saves notes here as you talk. Ask it
+          "what do you remember?" or "forget that", or change them below.
+        </Text>
+        {memory.error ? <Text className="px-1 text-[14px] text-red">{memory.error}</Text> : null}
+        <Notes
+          title="Profile"
+          hint="About you. Every bot sees these."
+          empty="Nothing about you yet"
+          placeholder="e.g. I live in Lisbon"
+          notes={memory.profile}
+          onAdd={(body) => memory.save(body, true)}
+          onUpdate={memory.update}
+          onForget={memory.forget}
+        />
+        <Notes
+          title="Rules"
+          hint={`${bot.name}'s own notes.`}
+          empty="No rules yet"
+          placeholder="e.g. Always reply in short bullet points"
+          notes={memory.rules}
+          onAdd={(body) => memory.save(body, false)}
+          onUpdate={memory.update}
+          onForget={memory.forget}
+        />
+      </View>
+    </Scroller>
   );
 }
 
@@ -190,6 +209,25 @@ function Editor({
   onCancel: () => void;
   onSave: (body: string) => Promise<void>;
 }) {
+  const scroll = use(Scroller);
+  const box = useRef<ComponentRef<typeof View>>(null);
+  // iOS brings the line you type on above the keyboard, but not Save under it. Measured from the
+  // bottom, which the list shares with the screen: where a sheet's top is, it doesn't say.
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    const sub = Keyboard.addListener("keyboardDidShow", ({ endCoordinates }) => {
+      const list = scroll?.current;
+      const inside = list?.getInnerViewRef();
+      if (!list || !inside) return;
+      list.getNativeScrollRef()?.measure((_x, _y, _width, visible) =>
+        box.current?.measureLayout(inside, (_left, top, _w, height) => {
+          const hidden = top + height - (visible - endCoordinates.height);
+          if (hidden > 0) list.scrollTo({ y: hidden, animated: true });
+        }),
+      );
+    });
+    return () => sub.remove();
+  }, [scroll]);
   const [text, setText] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -202,7 +240,7 @@ function Editor({
       .finally(() => setSaving(false));
   };
   return (
-    <View className="gap-2 p-3">
+    <View ref={box} className="gap-2 p-3">
       <TextField
         autoFocus
         multiline
