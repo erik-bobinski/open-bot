@@ -1,4 +1,5 @@
-import type { ActivityEvent, Bot, Thread, ThreadStatus } from "@open-bot/contracts";
+import type { ActivityEvent, Bot, Mentionable, Thread, ThreadStatus } from "@open-bot/contracts";
+import { useMemo } from "react";
 import { create } from "zustand";
 
 export interface ActivityState {
@@ -42,6 +43,19 @@ export const useActivity = create<ActivityState>(() => initialActivity);
 
 export const applyActivity = (event: ActivityEvent): void =>
   useActivity.setState((s) => reduceActivity(s, event));
+
+/**
+ * The bots a bot's message can name: all but itself. The same list until a name changes, so
+ * messages don't draw again whenever a bot does something.
+ */
+export function useOtherBots(ownId: string | undefined): ReadonlyArray<Mentionable> {
+  const names = useActivity((s) =>
+    JSON.stringify(
+      Object.values(s.bots).flatMap((b) => (b.id === ownId ? [] : [{ id: b.id, name: b.name }])),
+    ),
+  );
+  return useMemo(() => JSON.parse(names) as Mentionable[], [names]);
+}
 
 const STATUS_RANK: Record<ThreadStatus, number> = { waiting: 3, error: 2, running: 1, idle: 0 };
 

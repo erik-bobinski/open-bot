@@ -131,7 +131,7 @@ function SettingsDialog({ section }: { section: SettingsSection }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-overlay sm:p-[max(4vh,env(titlebar-area-height,0px))_4vw]"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-overlay dialog-frame"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeSettings();
       }}

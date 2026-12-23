@@ -36,7 +36,7 @@ import { Button, cx, ICON, Spinner, stampTime } from "../../components/ui.tsx";
 import { BUBBLE_COLORS } from "@open-bot/client/avatar";
 import { call } from "@open-bot/client/rpc/gateway";
 import { errorText, openBot } from "@open-bot/client/state/actions";
-import { useActivity } from "@open-bot/client/state/activity";
+import { useActivity, useOtherBots } from "@open-bot/client/state/activity";
 import { addPermissionRule } from "@open-bot/client/state/gatewaySettings";
 import { replyTo } from "@open-bot/client/state/citations";
 import { toast } from "@open-bot/client/state/toast";
@@ -82,7 +82,7 @@ export const BlockView = memo(function BlockView({
   threadId: string;
   /** The chat's bot; in a group, whoever the block is from (none: the user, or a former member). */
   bot: Bot | undefined;
-  /** Group chats: the bots an @mention can mean. */
+  /** Group chats: the bots your @mentions can mean. */
   bots?: ReadonlyArray<Bot> | undefined;
   queued: boolean;
   waiting: boolean;
@@ -128,7 +128,7 @@ export const BlockView = memo(function BlockView({
             />
           );
         case "assistant":
-          return <AssistantBubble item={block.item} threadId={threadId} bots={bots} />;
+          return <AssistantBubble item={block.item} threadId={threadId} botId={bot?.id} />;
         case "approval":
           return <ApprovalCard item={block.item} threadId={threadId} botName={name} />;
         case "secret":
@@ -271,6 +271,7 @@ function AskRow({ block, bot }: { block: Extract<Block, { type: "ask" }>; bot: B
   const canGroup = useGroups((s) => s.ready);
   const [open, setOpen] = useState(false);
   const target = useBotByName(block.botName);
+  const named = useOtherBots(target?.id);
   const name = target?.name ?? block.botName;
   const question = firstLine(block.question);
   return (
@@ -318,7 +319,7 @@ function AskRow({ block, bot }: { block: Extract<Block, { type: "ask" }>; bot: B
             <p className="break-words whitespace-pre-wrap text-ink-40">{block.question}</p>
           ) : null}
           {block.reply ? (
-            <Markdown text={block.reply} />
+            <Markdown text={block.reply} bots={named} />
           ) : (
             <span className="text-ink-40">Waiting for {name}…</span>
           )}
@@ -378,12 +379,14 @@ function GroupToolRow({ block }: { block: Extract<Block, { type: "group" }> }) {
 function AssistantBubble({
   item,
   threadId,
-  bots,
+  botId,
 }: {
   item: Item<"assistant">;
   threadId: string;
-  bots?: ReadonlyArray<Bot> | undefined;
+  /** Who said it. */
+  botId: string | undefined;
 }) {
+  const named = useOtherBots(botId);
   const [copied, setCopied] = useState(false);
   const copy = () => {
     void navigator.clipboard
@@ -416,7 +419,7 @@ function AssistantBubble({
           {...(item.streaming ? {} : { "data-cite-item": item.id })}
           className="max-w-full min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2 text-[16px] leading-6"
         >
-          <Markdown text={item.text} bots={bots} />
+          <Markdown text={item.text} bots={named} />
         </div>
         <ReactionChips threadId={threadId} itemId={item.id} yours={false} />
       </div>

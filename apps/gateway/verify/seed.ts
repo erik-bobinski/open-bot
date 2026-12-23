@@ -137,6 +137,18 @@ const program = Effect.gen(function* () {
     { _tag: "AssistantMessage", itemId: "a1", text: "Hello!" },
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);
+  // A bot that names others, and says their names' words without meaning them.
+  const names = yield* store.createThread(alice.id, "Names");
+  yield* add(names.id, [
+    { _tag: "UserMessage", itemId: "u1", text: "Who can help with the lamp?" },
+    { _tag: "TurnStarted", turnId: "t1" },
+    {
+      _tag: "AssistantMessage",
+      itemId: "a1",
+      text: "**Cody** ordered it, and I'd loop in Bob or @Typist.\n\nBob jokes aside, `Bob` is no typist, and I'm Alice. Bob's [notes on Bob](https://example.com) help too.",
+    },
+    { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
+  ]);
   // Cards, as show_card leaves them: one that arrived, one on its way, one stuck, and the other parts.
   const cards = yield* store.createThread(bob.id, "Cards");
   yield* add(cards.id, [
@@ -178,6 +190,7 @@ const program = Effect.gen(function* () {
       talk: talk.id,
       watch: watch.id,
       cards: cards.id,
+      names: names.id,
       computer: computer.id,
     }),
   );

@@ -129,7 +129,7 @@ const registerAppProtocol = () => {
 };
 
 /**
- * The app's own Light / Dark / System setting. The window bar is drawn by the OS, which goes by its
+ * The app's own Light / Dark / System setting. Menus and dialogs are drawn by the OS, which goes by its
  * own theme unless told otherwise, so the UI passes the setting on. It's kept in a file for the next
  * launch: the window is there before the UI has loaded.
  */
@@ -176,7 +176,25 @@ const placeLights = (win: BrowserWindow) => {
   if (mac) win.setWindowButtonPosition(lightsAt(win.webContents.getZoomFactor()));
 };
 
+/**
+ * No title bar: the app runs to the top edge, and the OS draws its window buttons over the top right
+ * corner, see-through. The web UI keeps that corner free (`--buttons-w` in apps/web/src/index.css) and
+ * marks what drags the window. macOS has its own way, below.
+ */
+const drawsButtons = !mac;
+/** The page there is dark whatever the theme (the computer view). */
+let darkCorner = false;
+const windowButtons = () => ({
+  color: "#00000000",
+  symbolColor: darkCorner || nativeTheme.shouldUseDarkColors ? "#f0f0f0" : "#1e1e1e",
+  height: 50,
+});
+const paintButtons = () => {
+  if (drawsButtons) mainWindow?.setTitleBarOverlay(windowButtons());
+};
+
 const createWindow = () => {
+  darkCorner = false;
   const place = readPlace();
   const win = new BrowserWindow({
     ...(place
@@ -193,7 +211,7 @@ const createWindow = () => {
           titleBarOverlay: true,
           trafficLightPosition: lightsAt(1),
         }
-      : {}),
+      : { titleBarStyle: "hidden" as const, titleBarOverlay: windowButtons() }),
     backgroundColor: windowColor(),
     autoHideMenuBar: true,
     webPreferences: {
@@ -568,7 +586,15 @@ const start = () => {
   if (mac) setMacMenu();
 
   nativeTheme.themeSource = readTheme();
-  nativeTheme.on("updated", () => mainWindow?.setBackgroundColor(windowColor()));
+  nativeTheme.on("updated", () => {
+    mainWindow?.setBackgroundColor(windowColor());
+    paintButtons();
+  });
+  ipcMain.handle("openbot:setDarkCorner", (event, dark: unknown) => {
+    if (!isFromApp(event.senderFrame?.url)) return;
+    darkCorner = dark === true;
+    paintButtons();
+  });
   ipcMain.handle("openbot:setTheme", (event, value: unknown) => {
     const theme = THEMES.find((t) => t === value);
     if (!isFromApp(event.senderFrame?.url) || !theme || theme === readTheme()) return;

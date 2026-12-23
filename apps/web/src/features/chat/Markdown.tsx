@@ -1,5 +1,5 @@
 import { Check, Copy } from "lucide-react";
-import { mentionParts, type Mentionable } from "@open-bot/contracts";
+import { namedParts, type Mentionable } from "@open-bot/contracts";
 import { memo, useMemo, useRef, useState, type ComponentProps } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -77,16 +77,18 @@ interface MdNode {
   data?: { hName: string; hProperties: Record<string, unknown> };
 }
 
-/** Marks @mentions in a group's messages: plain text only, so code keeps its @s. */
+/** Marks the bots a message names. Not in code, nor in links, which already go somewhere. */
 const remarkMentions = (bots: ReadonlyArray<Mentionable>) => () => (tree: unknown) => {
   const walk = (node: MdNode) => {
-    if (!node.children) return;
+    if (!node.children || node.type === "link" || node.type === "linkReference") return;
+    const whole =
+      (node.type === "strong" || node.type === "emphasis") && node.children.length === 1;
     node.children = node.children.flatMap((child) => {
-      if (child.type !== "text" || !child.value?.includes("@")) {
+      if (child.type !== "text" || !child.value) {
         walk(child);
         return [child];
       }
-      return mentionParts(child.value, bots).map((part): MdNode =>
+      return namedParts(child.value, bots, whole).map((part): MdNode =>
         part.type === "text"
           ? { type: "text", value: part.text }
           : {
@@ -105,7 +107,7 @@ export const Markdown = memo(function Markdown({
   bots,
 }: {
   text: string;
-  /** Group chats: the bots an @mention can mean. */
+  /** The bots it can name, each a link to that bot's chat (useOtherBots). */
   bots?: ReadonlyArray<Mentionable> | undefined;
 }) {
   const plugins = useMemo(() => (bots ? [remarkGfm, remarkMentions(bots)] : [remarkGfm]), [bots]);

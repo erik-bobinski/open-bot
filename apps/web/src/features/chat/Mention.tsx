@@ -12,7 +12,7 @@ export const nameColor = (avatar: Avatar | undefined): string => {
   return ink ? `light-dark(${ink.light}, ${ink.dark})` : "var(--ink-60)";
 };
 
-/** An @mention in a message: the bot's avatar and name, opening its chat. */
+/** A bot named in a message: its avatar and name in its color, opening its chat. */
 export function Mention({ id, text }: { id: string | null; text: string }) {
   const bot = useActivity((s) => (id ? s.bots[id] : undefined));
   if (!bot) return <span className="font-medium">{text}</span>;

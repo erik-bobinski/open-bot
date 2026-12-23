@@ -1,4 +1,4 @@
-import { mentionParts, type Mentionable } from "@open-bot/contracts";
+import { namedParts, type Mentionable } from "@open-bot/contracts";
 import * as Clipboard from "expo-clipboard";
 import { Check, Copy } from "lucide-react-native";
 import type {
@@ -36,8 +36,10 @@ interface Ctx {
   readonly size: number;
   readonly lineHeight: number;
   readonly defs: ReadonlyMap<string, Definition>;
-  /** Group chats: the bots an @mention can mean. */
+  /** The bots it can name, each a link to that bot's chat. */
   readonly bots: ReadonlyArray<Mentionable> | undefined;
+  /** It names one: its text has pictures and things to tap (SelectableText's `rich`). */
+  readonly rich: boolean;
   readonly key: string;
 }
 
@@ -53,7 +55,7 @@ export const Markdown = memo(function Markdown({
 }: {
   text: string;
   tone?: keyof typeof tones;
-  /** Group chats: the bots an @mention can mean. */
+  /** The bots it can name, each a link to that bot's chat (useOtherBots). */
   bots?: ReadonlyArray<Mentionable> | undefined;
 }) {
   const tree = useMemo(() => processor.parse(text) as Root, [text]);
@@ -63,7 +65,8 @@ export const Markdown = memo(function Markdown({
       if (node.type === "definition") map.set(node.identifier.toLowerCase(), node);
     return map;
   }, [tree]);
-  const ctx: Ctx = { ...tones[tone], defs, bots, key: "md" };
+  const rich = useMemo(() => bots !== undefined && namesBot(tree, bots), [tree, bots]);
+  const ctx: Ctx = { ...tones[tone], defs, bots, rich, key: "md" };
   return <View className="min-w-0">{segments(tree.children, ctx)}</View>;
 });
 
@@ -104,7 +107,11 @@ function segments(nodes: ReadonlyArray<RootContent>, ctx: Ctx): ReactNode[] {
   };
   const flush = () => {
     if (!runs.length) return;
-    push(<SelectableText className={base(ctx)}>{runs}</SelectableText>);
+    push(
+      <SelectableText className={base(ctx)} rich={ctx.rich}>
+        {runs}
+      </SelectableText>,
+    );
     runs = [];
     prev = undefined;
   };
@@ -281,6 +288,7 @@ function TableView({ table, ctx }: { table: Table; ctx: Ctx }) {
                       r === 0 && "font-semibold",
                     )}
                     style={{ textAlign: align(c) }}
+                    rich={ctx.rich}
                   >
                     {cell ? inlines(cell.children, ctx) : null}
                   </SelectableText>
@@ -301,35 +309,59 @@ const open = (url: string) => {
 };
 
 /**
- * A link. On iOS the text sits in a native text view where a run can't have its own tap handler,
+ * A link. On iOS, unless the text is `rich`, the text sits in a native text view where a run can't have its own tap handler,
  * so a named link shows its address after it ("docs (https://…)"), which the text view detects
  * and opens; a bare address is detected as it is.
  */
-function link(url: string, label: ReactNode, text: string, key: number): ReactNode {
+function link(url: string, label: ReactNode, text: string, key: number, rich: boolean): ReactNode {
   const named = text.replace(/^mailto:/, "") !== url.replace(/^mailto:/, "");
   return (
     <Span key={key} className="text-link" accessibilityRole="link" onPress={() => open(url)}>
       {label}
-      {Platform.OS === "ios" && named && openable(url) ? ` (${url})` : null}
+      {Platform.OS === "ios" && !rich && named && openable(url) ? ` (${url})` : null}
     </Span>
   );
 }
 
-const mentions = (text: string, bots: ReadonlyArray<Mentionable>): ReactNode[] =>
-  mentionParts(text, bots).map((part, i) =>
-    part.type === "mention" ? <Mention key={i} id={part.id} text={part.text} /> : part.text,
-  );
+/** Text on its own in bold or italics: a bot's name there is that bot. */
+const isWhole = (node: { type: string; children?: unknown[] }): boolean =>
+  (node.type === "strong" || node.type === "emphasis") && node.children?.length === 1;
 
-function inlines(nodes: ReadonlyArray<PhrasingContent>, ctx: Ctx): ReactNode[] {
-  return nodes.map((node, i) => inline(node, ctx, i));
+/** Whether a message names a bot anywhere it's shown as one: not in code, nor in links. */
+function namesBot(
+  node: { type: string; value?: unknown; children?: unknown[] },
+  bots: ReadonlyArray<Mentionable>,
+  whole = false,
+): boolean {
+  if (node.type === "text")
+    return namedParts(String(node.value), bots, whole).some((p) => p.type === "mention" && p.id);
+  if (node.type === "link" || node.type === "linkReference") return false;
+  return (node.children ?? []).some((child) =>
+    namesBot(child as { type: string }, bots, isWhole(node)),
+  );
 }
 
-function inline(node: PhrasingContent, ctx: Ctx, key: number): ReactNode {
+function inlines(
+  nodes: ReadonlyArray<PhrasingContent>,
+  ctx: Ctx,
+  parent?: PhrasingContent,
+): ReactNode[] {
+  return nodes.map((node, i) => inline(node, ctx, i, parent !== undefined && isWhole(parent)));
+}
+
+function inline(node: PhrasingContent, ctx: Ctx, key: number, whole: boolean): ReactNode {
   switch (node.type) {
     case "text":
-      // Plain text only, so code keeps its @s.
-      return ctx.bots && node.value.includes("@") ? (
-        <Span key={key}>{mentions(node.value, ctx.bots)}</Span>
+      return ctx.bots && ctx.rich ? (
+        <Span key={key}>
+          {namedParts(node.value, ctx.bots, whole).map((part, i) =>
+            part.type === "mention" ? (
+              <Mention key={i} id={part.id} text={part.text} avatar />
+            ) : (
+              part.text
+            ),
+          )}
+        </Span>
       ) : (
         node.value
       );
@@ -338,13 +370,13 @@ function inline(node: PhrasingContent, ctx: Ctx, key: number): ReactNode {
     case "strong":
       return (
         <Span key={key} className="font-semibold">
-          {inlines(node.children, ctx)}
+          {inlines(node.children, ctx, node)}
         </Span>
       );
     case "emphasis":
       return (
         <Span key={key} className="italic">
-          {inlines(node.children, ctx)}
+          {inlines(node.children, ctx, node)}
         </Span>
       );
     case "delete":
@@ -364,11 +396,23 @@ function inline(node: PhrasingContent, ctx: Ctx, key: number): ReactNode {
         </Span>
       );
     case "link":
-      return link(node.url, inlines(node.children, ctx), plain(node), key);
+      return link(
+        node.url,
+        inlines(node.children, { ...ctx, bots: undefined }),
+        plain(node),
+        key,
+        ctx.rich,
+      );
     case "linkReference": {
       const def = ctx.defs.get(node.identifier.toLowerCase());
       return def ? (
-        link(def.url, inlines(node.children, ctx), plain(node), key)
+        link(
+          def.url,
+          inlines(node.children, { ...ctx, bots: undefined }),
+          plain(node),
+          key,
+          ctx.rich,
+        )
       ) : (
         <Span key={key}>{inlines(node.children, ctx)}</Span>
       );
@@ -378,7 +422,7 @@ function inline(node: PhrasingContent, ctx: Ctx, key: number): ReactNode {
       const url =
         node.type === "image" ? node.url : ctx.defs.get(node.identifier.toLowerCase())?.url;
       const label = node.alt || url || "image";
-      return url ? link(url, label, label, key) : label;
+      return url ? link(url, label, label, key, ctx.rich) : label;
     }
     case "footnoteReference":
       return (

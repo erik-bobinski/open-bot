@@ -404,7 +404,40 @@
   );
 }
 
-/* Electron (macOS hiddenInset): header rows and a full-width top strip drag the window. */
+/* Desktop app on Windows and Linux: there's no title bar, and the OS draws the window buttons over the
+   top right corner. Whatever reaches that corner keeps clear of them: rows inside `.window-edge` by
+   `--beside`, big dialogs by `--buttons-h`. In a narrow window there's no room beside them, so the
+   app starts below (`--strip`). All zero in a browser and on macOS, whose traffic lights are on the
+   other side (`pl-lights`). */
+:root {
+  --buttons-w: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  /* A Mac has a height for this too, but nothing on the right. */
+  --buttons-h: min(env(titlebar-area-height, 0px), max(0px, (var(--buttons-w) - 4px) * 100));
+  --strip: 0px;
+  --beside: 0px;
+}
+.window-edge {
+  --beside: var(--buttons-w);
+}
+@media (width < 768px) {
+  :root {
+    --strip: var(--buttons-h);
+  }
+  .window-edge {
+    --beside: 0px;
+  }
+}
+/* Around the big dialogs (Settings, Connect apps), which fill a small window. */
+.dialog-frame {
+  padding-top: var(--strip);
+}
+@media (width >= 640px) {
+  .dialog-frame {
+    padding: max(4vh, var(--buttons-h) + 8px, env(titlebar-area-height, 0px)) 4vw 4vh;
+  }
+}
+
+/* The desktop app: header rows and a full-width top strip drag the window. */
 .app-drag {
   -webkit-app-region: drag;
   app-region: drag;
@@ -894,12 +927,14 @@ summary,
   animation: cite-flash 1.6s ease-out;
 }
 
-/* @mentions in group chats (features/chat/Mention.tsx): the bot's avatar and name, in its color. */
+/* A bot named in a message (features/chat/Mention.tsx): its avatar and name, in its color. */
 .mention {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  /* Room for the hover's fill, without a gap before a period or an 's. */
   padding: 0 3px;
+  margin: 0 -3px;
   border-radius: 6px;
   font-weight: 500;
   color: var(--mention);

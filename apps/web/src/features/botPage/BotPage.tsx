@@ -44,7 +44,7 @@ function BotPageBody({ bot, tab }: { bot: Bot; tab: BotPageTab }) {
   const summary = useBotModelSummary(bot);
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-panel">
-      <div className="app-drag absolute inset-x-0 top-0 z-10 flex h-[60px] items-center gap-1.5 px-3 max-md:pl-lights">
+      <div className="app-drag absolute inset-x-0 top-0 z-10 flex h-[60px] items-center gap-1.5 pr-[calc(0.75rem+var(--beside))] pl-3 max-md:pl-lights">
         <IconButton
           label="Open sidebar"
           round
