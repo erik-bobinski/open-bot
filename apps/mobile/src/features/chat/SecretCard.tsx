@@ -73,7 +73,6 @@ export function SecretCard({ item, threadId }: { item: SecretItem; threadId: str
               autoCapitalize="none"
               autoComplete="off"
               textContentType="none"
-              autoFocus={i === 0}
               accessibilityLabel={f.label}
               value={values[f.name] ?? ""}
               onChangeText={(v) => setValues({ ...values, [f.name]: v })}

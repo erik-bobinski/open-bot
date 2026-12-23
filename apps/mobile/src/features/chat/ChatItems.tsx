@@ -243,6 +243,7 @@ function UserBubble({
             <SelectableText
               className="text-[16px] leading-[23px] text-bubble-user-fg"
               style={bubble ? { color: bubble.text } : undefined}
+              linkColor={bubble?.text}
             >
               {bots
                 ? mentionParts(item.text, bots).map((part, i) =>

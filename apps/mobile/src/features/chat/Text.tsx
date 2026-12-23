@@ -10,6 +10,7 @@ import {
 } from "react-native";
 
 import { cx, TEXT_GROWS } from "../../components/ui.tsx";
+import { useColors } from "../../theme.ts";
 
 const SIZE = /(?:^|\s)text-\[\d/;
 const COLOR = /(?:^|\s)text-(?!\[\d|center|left|right|justify)[a-z[#]/;
@@ -54,6 +55,7 @@ export function SelectableText({
   accessibilityRole,
   rich = false,
   onHold,
+  linkColor,
 }: {
   className?: string;
   style?: StyleProp<TextStyle>;
@@ -61,7 +63,10 @@ export function SelectableText({
   accessibilityRole?: "header";
   rich?: boolean;
   onHold?: (() => void) | undefined;
+  /** What it's on isn't the pane or a bot's bubble: its links' color, on iOS. */
+  linkColor?: string | undefined;
 }) {
+  const colors = useColors();
   const classes = cx(
     !SIZE.test(className) && "text-[15px]",
     !COLOR.test(className) && "text-ink",
@@ -92,6 +97,8 @@ export function SelectableText({
       multiline
       scrollEnabled={false}
       dataDetectorTypes="link"
+      // The view's tint: the links it finds are in it, whatever their run's color.
+      selectionColor={linkColor ?? colors.link}
       className={classes}
       style={[style, { padding: 0, paddingTop: 0 }]}
       {...(accessibilityRole ? { accessibilityRole } : {})}
