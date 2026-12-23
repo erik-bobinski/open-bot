@@ -1,5 +1,8 @@
 import * as NodeCrypto from "node:crypto";
+import * as NodeFS from "node:fs";
+import * as NodeModule from "node:module";
 import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
 
 import {
   GatewayError,
@@ -32,10 +35,23 @@ export interface TerminalsShape {
 
 export class Terminals extends Context.Service<Terminals, TerminalsShape>()("open-bot/Terminals") {}
 
+/** On a Mac shells start through a helper, which node-pty 1.1.0 ships without the right to run. */
+const letHelperRun = () => {
+  if (process.platform !== "darwin") return;
+  const pty = NodeModule.createRequire(import.meta.url).resolve("node-pty/package.json");
+  const built = `prebuilds/darwin-${process.arch}/spawn-helper`;
+  try {
+    NodeFS.chmodSync(NodePath.join(NodePath.dirname(pty), built), 0o755);
+  } catch {
+    // Built on this machine instead, where it's fine.
+  }
+};
+
 export const make = Effect.gen(function* () {
   const config = yield* GatewayConfig;
   const ptys = new Map<string, Pty.IPty>();
   const shell = process.env.SHELL ?? "/bin/bash";
+  letHelperRun();
 
   const lookup = (terminalId: string): Effect.Effect<Pty.IPty, NotFoundError> => {
     const pty = ptys.get(terminalId);

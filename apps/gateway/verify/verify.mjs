@@ -413,6 +413,26 @@ async function layoutChecks(app) {
       () => document.querySelectorAll("[aria-label=Creatures] [role=radio]").length >= 16,
     );
     await page.screenshot(path.join(out, "new-bot.png"));
+    await press("Cancel");
+    await press("New");
+    await page.until("the menu shows", () => document.querySelector("[role=menu]") !== null);
+    await page.key("KeyK", "k", 75, { mod: true });
+    await page.until(
+      "a shortcut closes the menu and does its own thing",
+      () =>
+        !document.querySelector("[role=menu]") && Boolean(document.querySelector("[role=dialog]")),
+    );
+    await page.key("Escape", "Escape", 27);
+    await page.until("the search closes", () => !document.querySelector("[role=dialog]"));
+    for (const name of ["Settings", "Connect apps"]) {
+      await page.run((n) => document.querySelector(`button[aria-label="${n}"]`).focus(), name);
+      await page.key("Space", " ", 32);
+      await page.until(`${name} opens`, () => document.querySelector("[role=dialog]") !== null);
+      await page.key("Escape", "Escape", 27);
+      await page.until(`${name} closes`, () => !document.querySelector("[role=dialog]"));
+      const focused = await page.run(() => document.activeElement.ariaLabel);
+      expect(focused === name, `after ${name} the keyboard is on ${focused}`);
+    }
     expect(!page.errors.length, page.errors.join("\n"));
     page.close();
   });
@@ -578,8 +598,12 @@ async function workingChecks(app) {
     const first = await line("thinking");
     witty("thinking", first);
     await sleep(1500); // it waits a second before it shows
-    const beside = await page.run(() => document.querySelector("nav").innerText);
-    expect(beside.includes(first), `the sidebar doesn't say "${first}"`);
+    // Both at once: on a slow machine the next line may be here already.
+    const [says, beside] = await page.run(() => [
+      document.querySelector(".shimmer").textContent,
+      document.querySelector("nav").innerText,
+    ]);
+    expect(beside.includes(says), `the sidebar doesn't say "${says}"`);
     await page.screenshot(path.join(out, "working.png"));
 
     // Stop the light in the middle: the words there are bright, and those at the edges dim.

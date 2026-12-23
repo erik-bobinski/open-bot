@@ -94,10 +94,12 @@ export async function attach(target) {
       await mouse("mouseReleased", x, y, left);
     },
     /** A key press as a person's keyboard makes it: which key, and the character it types. */
-    key: async (code, key, keyCode, { shift = false, ctrl = false } = {}) => {
-      const modifiers = (shift ? 8 : 0) + (ctrl ? 2 : 0);
+    key: async (code, key, keyCode, { shift = false, ctrl = false, mod = false } = {}) => {
+      // `mod`: the one the app's shortcuts use, Cmd on a Mac.
+      const mac = process.platform === "darwin";
+      const modifiers = (shift ? 8 : 0) + (ctrl || (mod && !mac) ? 2 : 0) + (mod && mac ? 4 : 0);
       const event = { code, key, windowsVirtualKeyCode: keyCode, modifiers };
-      const text = key.length === 1 && !ctrl ? { text: key } : {};
+      const text = key.length === 1 && !ctrl && !mod ? { text: key } : {};
       await send("Input.dispatchKeyEvent", { type: "keyDown", ...event, ...text });
       await send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
     },

@@ -68,7 +68,9 @@ export function Menu({
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") {
-      if (e.key === "Tab") onClose();
+      // Also for a shortcut, which may open something else (this menu shows some).
+      const shortcut = (e.metaKey || e.ctrlKey) && !["Meta", "Control", "Shift"].includes(e.key);
+      if (e.key === "Tab" || shortcut) onClose();
       return;
     }
     e.preventDefault();

@@ -486,14 +486,17 @@ export function computerActive(view: ThreadView | undefined): boolean {
   );
 }
 
-/** When the current turn began: its first message's time, or 0 when that isn't known. */
-export function turnStartedAt(view: ThreadView | undefined): number {
+/** What the current turn began with, when it's loaded. */
+function turnStart(view: ThreadView | undefined): ChatItem | undefined {
   const start = view?.order.findLast((id) => {
     const item = view.items[id];
     return item !== undefined && startsTurn(item, view);
   });
-  return (start && view?.items[start]?.at) || 0;
+  return start === undefined ? undefined : view?.items[start];
 }
+
+/** When the current turn began: its first message's time, or 0 when that isn't known. */
+export const turnStartedAt = (view: ThreadView | undefined): number => turnStart(view)?.at ?? 0;
 
 export interface WorkingPhrase {
   readonly work: Work;
@@ -533,7 +536,8 @@ export function workingPhrase(view: ThreadView | undefined, step?: number): Work
       ? "writing"
       : "thinking";
   const plain = PLAIN[work];
-  const seed = view?.activeTurnId ?? view?.threadId ?? "";
+  // Not the turn's id: that comes a moment after the message, and would change the line.
+  const seed = turnStart(view)?.id ?? view?.threadId ?? "";
   return {
     work,
     text: step === undefined ? plain : wittyPhrase(work, seed, step),

@@ -140,6 +140,11 @@ export async function call<A, E>(f: (client: GatewayClient) => Effect.Effect<A, 
   const client = currentClient();
   const exit = await Effect.runPromiseExit(f(client));
   if (Exit.isSuccess(exit)) return exit.value;
+  // The connection went while waiting. What was asked may well have been done.
+  if (Cause.hasInterruptsOnly(exit.cause))
+    throw new Error(
+      "The connection dropped before the gateway answered, so this may have gone through.",
+    );
   throw new Error(describeError(Cause.squash(exit.cause)));
 }
 
