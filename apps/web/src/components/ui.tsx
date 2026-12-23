@@ -379,11 +379,14 @@ const FOCUSABLE =
 
 /** Keeps Tab inside `ref`, focuses it on mount and restores focus on unmount. */
 export function useFocusTrap(ref: RefObject<HTMLElement | null>, active = true): void {
+  // A field with autoFocus has the focus before the effect runs: what had it is only known here.
+  const [opener] = useState(() => document.activeElement);
   useEffect(() => {
     if (!active) return;
     const el = ref.current;
     if (!el) return;
-    const previous = document.activeElement as HTMLElement | null;
+    const focused = document.activeElement;
+    const previous = (el.contains(focused) ? opener : focused) as HTMLElement | null;
     if (!el.contains(document.activeElement)) {
       const auto = el.querySelector<HTMLElement>("[autofocus], [data-autofocus]");
       (auto ?? el).focus({ preventScroll: true });
@@ -409,7 +412,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active = true):
       el.removeEventListener("keydown", onKey);
       if (previous && document.contains(previous)) previous.focus({ preventScroll: true });
     };
-  }, [ref, active]);
+  }, [ref, active, opener]);
 }
 
 /** Esc closes the topmost overlay only: one window listener calls the latest registered layer. */
