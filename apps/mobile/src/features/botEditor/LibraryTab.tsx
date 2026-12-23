@@ -1,6 +1,7 @@
 import type { LibraryItem } from "@open-bot/contracts";
 import { fileSize } from "@open-bot/client/lib/attachments";
 import { normalizeUrl } from "@open-bot/client/rpc/settings";
+import { errorText } from "@open-bot/client/state/actions";
 import { useConnection } from "@open-bot/client/state/connection";
 import {
   isMedia,
@@ -8,12 +9,14 @@ import {
   useBotLibrary,
   type LibraryFilter,
 } from "@open-bot/client/state/knowledge";
+import { toast } from "@open-bot/client/state/toast";
 import { Image } from "expo-image";
 import { FileText, Music, Search, Video } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Linking, Pressable, TextInput, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 
 import { cx, PANE_CARD, Spinner, Text, TEXT_GROWS } from "../../components/ui.tsx";
+import { saveFile } from "../../saveFile.ts";
 import { useColors } from "../../theme.ts";
 import { ImagePreview } from "../chat/ImagePreview.tsx";
 
@@ -33,6 +36,7 @@ export function LibraryTab({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const [preview, setPreview] = useState<LibraryItem | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -49,6 +53,13 @@ export function LibraryTab({
     settings
       ? `${normalizeUrl(settings.url)}/attachments/${encodeURIComponent(item.threadId)}/${encodeURIComponent(item.id)}?token=${encodeURIComponent(settings.token)}`
       : "";
+
+  const save = (item: LibraryItem) => {
+    setSaving(item.id);
+    saveFile(url(item), item.name, item.mimeType)
+      .catch((e: unknown) => toast(`Couldn't get ${item.name}: ${errorText(e)}`))
+      .finally(() => setSaving(null));
+  };
 
   return (
     <View className="gap-3">
@@ -123,9 +134,9 @@ export function LibraryTab({
                   key={item.id}
                   accessibilityRole="button"
                   accessibilityLabel={item.name}
-                  onPress={() =>
-                    item.kind === "image" ? setPreview(item) : void Linking.openURL(url(item))
-                  }
+                  accessibilityState={{ busy: saving === item.id }}
+                  disabled={saving !== null}
+                  onPress={() => (item.kind === "image" ? setPreview(item) : save(item))}
                   className="min-h-11 flex-row items-center gap-3 rounded-xl px-2.5 py-1.5 active:bg-pressed"
                 >
                   {item.kind === "image" ? (
@@ -142,7 +153,11 @@ export function LibraryTab({
                   <Text className="flex-1 text-[15px]" numberOfLines={1}>
                     {item.name}
                   </Text>
-                  <Text className="text-[13px] text-ink-40">{fileSize(item.size)}</Text>
+                  {saving === item.id ? (
+                    <Spinner />
+                  ) : (
+                    <Text className="text-[13px] text-ink-40">{fileSize(item.size)}</Text>
+                  )}
                 </Pressable>
               );
             })}

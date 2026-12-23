@@ -5,9 +5,10 @@ import { useConnection } from "@open-bot/client/state/connection";
 import { Image } from "expo-image";
 import { Download, FileText } from "lucide-react-native";
 import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 
-import { cx, Icon } from "../../components/ui.tsx";
+import { cx, Icon, Spinner } from "../../components/ui.tsx";
+import { saveFile } from "../../saveFile.ts";
 import { useColors } from "../../theme.ts";
 import { ImagePreview } from "./ImagePreview.tsx";
 import { Text } from "./Text.tsx";
@@ -123,18 +124,24 @@ function SingleImage({
   );
 }
 
-/** Opens the file in the system browser / viewer (web downloads it in place). */
+/** Fetches the file and hands it to the phone (web downloads it in place). */
 function FileDownload({ file, url }: { file: AttachmentRef; url: string }) {
   const colors = useColors();
   const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
   return (
     <View className="min-w-0">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Download ${file.name}`}
+        accessibilityState={{ busy }}
+        disabled={busy}
         onPress={() => {
           setError(false);
-          Linking.openURL(url).catch(() => setError(true));
+          setBusy(true);
+          saveFile(url, file.name, file.mimeType)
+            .catch(() => setError(true))
+            .finally(() => setBusy(false));
         }}
         className="min-w-0 flex-row items-center gap-2.5 rounded-xl border border-ink-15 bg-panel px-3 py-2 active:bg-inset"
       >
@@ -145,7 +152,7 @@ function FileDownload({ file, url }: { file: AttachmentRef; url: string }) {
           </Text>
           <Text className="text-[13px] text-ink-60">{fileSize(file.size)}</Text>
         </View>
-        <Icon icon={Download} size={16} color={colors.ink60} />
+        {busy ? <Spinner /> : <Icon icon={Download} size={16} color={colors.ink60} />}
       </Pressable>
       {error ? (
         <Text accessibilityRole="alert" className="mt-1 text-[13px] text-ink-60">
