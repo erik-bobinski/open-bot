@@ -119,7 +119,9 @@ const checkStdio = async (app: AppConnection, env: Record<string, string>): Prom
     onNotification: () => {},
     onRequest: (method) => Promise.reject(methodNotFound(method)),
     onExit: (code, stderr) => {
-      exitNote = `exited (${code}): ${stderr.trim().split("\n").slice(-3).join(" ").slice(0, 400)}`;
+      exitNote = /ENOENT/.test(stderr)
+        ? `the gateway has no command "${app.command}"`
+        : `exited (${code}): ${stderr.trim().split("\n").slice(-3).join(" ").slice(0, 400)}`;
     },
   });
   try {
