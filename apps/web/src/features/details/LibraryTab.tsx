@@ -3,9 +3,11 @@ import { FileText, Music, Search, Video } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { cx, Dialog, PANE_CARD, Spinner } from "../../components/ui.tsx";
+import { saveFile } from "../../lib/saveFile.ts";
 import { fileSize } from "@open-bot/client/lib/attachments";
 import { normalizeUrl } from "@open-bot/client/rpc/settings";
 import { useConnection } from "@open-bot/client/state/connection";
+import { toast } from "@open-bot/client/state/toast";
 import {
   isMedia,
   libraryGroups,
@@ -104,7 +106,14 @@ export function LibraryTab({
                 <LibraryRow
                   item={item}
                   url={url(item)}
-                  onPreview={item.kind === "image" ? () => setPreview(item) : undefined}
+                  onOpen={
+                    item.kind === "image"
+                      ? () => setPreview(item)
+                      : () =>
+                          void saveFile(url(item), item.name).catch(() =>
+                            toast(`Couldn't download ${item.name}.`),
+                          )
+                  }
                 />
               </li>
             ))}
@@ -125,22 +134,19 @@ export function LibraryTab({
   );
 }
 
-function LibraryRow({
-  item,
-  url,
-  onPreview,
-}: {
-  item: LibraryItem;
-  url: string;
-  onPreview: (() => void) | undefined;
-}) {
+function LibraryRow({ item, url, onOpen }: { item: LibraryItem; url: string; onOpen: () => void }) {
   const Icon = item.mimeType.startsWith("audio/")
     ? Music
     : item.mimeType.startsWith("video/")
       ? Video
       : FileText;
-  const body = (
-    <>
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex min-h-9 w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-hover"
+      title={item.name}
+    >
       {item.kind === "image" ? (
         <img
           src={url}
@@ -156,17 +162,6 @@ function LibraryRow({
       )}
       <span className="min-w-0 flex-1 truncate text-[14px] leading-[20px]">{item.name}</span>
       <span className="shrink-0 text-[13px] text-ink-40">{fileSize(item.size)}</span>
-    </>
-  );
-  const className =
-    "flex min-h-9 w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-hover";
-  return onPreview ? (
-    <button type="button" onClick={onPreview} className={className} title={item.name}>
-      {body}
     </button>
-  ) : (
-    <a href={url} download={item.name} className={className} title={item.name}>
-      {body}
-    </a>
   );
 }

@@ -150,7 +150,8 @@ export interface StoreShape {
   readonly forgetMemory: (botId: string, id: string) => Effect.Effect<void, GatewayError>;
   readonly listDevices: Effect.Effect<ReadonlyArray<PairedDevice>>;
   readonly createDevice: (name: string, tokenHash: string) => Effect.Effect<PairedDevice>;
-  readonly deleteDevice: (id: string) => Effect.Effect<void>;
+  /** Its token's hash, or null when there's no such device. */
+  readonly deleteDevice: (id: string) => Effect.Effect<string | null>;
   /** True (and records last-seen) when a device token hash is known. */
   readonly touchDeviceByTokenHash: (tokenHash: string) => Effect.Effect<boolean>;
   /**
@@ -896,7 +897,12 @@ export const make = Effect.gen(function* () {
         );
         return rowToDevice(one("SELECT * FROM devices WHERE id = ?", id)!);
       }),
-    deleteDevice: (id) => Effect.sync(() => void run("DELETE FROM devices WHERE id = ?", id)),
+    deleteDevice: (id) =>
+      Effect.sync(() => {
+        const row = db.prepare("SELECT token_hash FROM devices WHERE id = ?").get(id);
+        run("DELETE FROM devices WHERE id = ?", id);
+        return row ? String(row["token_hash"]) : null;
+      }),
     touchDeviceByTokenHash: (tokenHash) =>
       Effect.sync(
         () =>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { encodeBase64, validateAttachments } from "./attachments.ts";
+import { encodeBase64, pastedFiles, validateAttachments } from "./attachments.ts";
 
 describe("attachments", () => {
   it("encodes bytes across chunk boundaries without interior padding", () => {
@@ -27,5 +27,20 @@ describe("attachments", () => {
       accepted: [first],
       error: "Attach up to 10 files per message.",
     });
+  });
+});
+
+describe("pastedFiles", () => {
+  const picture = { name: "image.png" };
+  const pdf = { name: "plan.pdf" };
+  it("takes files of any kind, and pictures", () => {
+    expect(pastedFiles([pdf], "")).toEqual([pdf]);
+    expect(pastedFiles([picture], "")).toEqual([picture]);
+  });
+  it("leaves copied cells as text, though a picture of them comes along", () => {
+    expect(pastedFiles([picture], "Total 42")).toEqual([]);
+  });
+  it("takes files that come with their names as text", () => {
+    expect(pastedFiles([pdf], "plan.pdf")).toEqual([pdf]);
   });
 });

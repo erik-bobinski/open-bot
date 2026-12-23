@@ -130,7 +130,7 @@ function RuleGroup({
             placeholder={
               action === "allow" ? "Add rule, e.g. git status" : "Add rule, e.g. git push --force*"
             }
-            aria-label={`Add a ${title} rule`}
+            aria-label={`Add to ${title}`}
             className={cx(
               inputClass,
               "h-8 bg-transparent px-0 font-mono text-[14px] shadow-none placeholder:font-sans placeholder:text-[15px] focus:shadow-none",
