@@ -2,9 +2,9 @@ import * as Effect from "effect/Effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { useConnection } from "../state/connection.ts";
-import { connect, disconnect, retryNow } from "./gateway.ts";
+import { call, connect, disconnect, retryNow } from "./gateway.ts";
 import type { ProbeResult } from "./probe.ts";
-import { SessionError } from "./session.ts";
+import { type GatewayClient, SessionError } from "./session.ts";
 
 /** What the gateway does with the next connection: opens it until `drop`, or not at all. */
 let up = true;
@@ -60,5 +60,10 @@ describe("the connection", () => {
     answer = { kind: "unauthorized" };
     await wait(60_000);
     expect(status()).toBe("failed");
+  });
+
+  it("says so when it drops before an answer comes", async () => {
+    useConnection.setState({ client: {} as GatewayClient });
+    await expect(call(() => Effect.interrupt)).rejects.toThrow(/^The connection dropped/);
   });
 });

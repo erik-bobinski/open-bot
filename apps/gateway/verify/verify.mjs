@@ -422,6 +422,17 @@ async function layoutChecks(app) {
       () =>
         !document.querySelector("[role=menu]") && Boolean(document.querySelector("[role=dialog]")),
     );
+    await page.key("Escape", "Escape", 27);
+    await page.until("the search closes", () => !document.querySelector("[role=dialog]"));
+    for (const name of ["Settings", "Connect apps"]) {
+      await page.run((n) => document.querySelector(`button[aria-label="${n}"]`).focus(), name);
+      await page.key("Space", " ", 32);
+      await page.until(`${name} opens`, () => document.querySelector("[role=dialog]") !== null);
+      await page.key("Escape", "Escape", 27);
+      await page.until(`${name} closes`, () => !document.querySelector("[role=dialog]"));
+      const focused = await page.run(() => document.activeElement.ariaLabel);
+      expect(focused === name, `after ${name} the keyboard is on ${focused}`);
+    }
     expect(!page.errors.length, page.errors.join("\n"));
     page.close();
   });
