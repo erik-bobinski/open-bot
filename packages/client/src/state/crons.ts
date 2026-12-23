@@ -2,9 +2,11 @@ import type { CronWithRuns } from "@open-bot/contracts";
 import { useCallback, useEffect, useState } from "react";
 
 import { call } from "../rpc/gateway.ts";
+import { useChatNews } from "./chatNews.ts";
 
 /**
- * A bot's crons for its details: loaded on open and every 30 s while shown.
+ * A bot's crons for its details: loaded on open, whenever something happens in its chat (it set one
+ * up, or one ran) and every 30 s while shown.
  * Bots create them when asked in chat; people pause, test, edit (by asking) or delete them.
  */
 export function useBotCrons(botId: string, visible = true) {
@@ -20,12 +22,13 @@ export function useBotCrons(botId: string, visible = true) {
         .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))),
     [botId],
   );
+  const news = useChatNews(botId);
   useEffect(() => {
     if (!visible) return;
     void refresh();
     const timer = setInterval(() => void refresh(), 30_000);
     return () => clearInterval(timer);
-  }, [refresh, visible]);
+  }, [refresh, visible, news]);
   const act = (f: () => Promise<unknown>) => f().finally(() => void refresh());
   return {
     crons,

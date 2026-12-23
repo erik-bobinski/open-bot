@@ -3,6 +3,7 @@ import { Download, FileText } from "lucide-react";
 import { useState } from "react";
 
 import { cx, Dialog } from "../../components/ui.tsx";
+import { saveFile } from "../../lib/saveFile.ts";
 import { normalizeUrl } from "@open-bot/client/rpc/settings";
 import { useConnection } from "@open-bot/client/state/connection";
 import { fileSize } from "@open-bot/client/lib/attachments";
@@ -84,15 +85,7 @@ function FileDownload({ file, url }: { file: AttachmentRef; url: string }) {
           setBusy(true);
           setError(false);
           try {
-            // Cross-origin PDF responses can be inline. A blob URL keeps the download in this window.
-            const response = await fetch(url, { referrerPolicy: "no-referrer" });
-            if (!response.ok) throw new Error("Download failed");
-            const objectUrl = URL.createObjectURL(await response.blob());
-            const link = document.createElement("a");
-            link.href = objectUrl;
-            link.download = file.name;
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+            await saveFile(url, file.name);
           } catch {
             setError(true);
           } finally {
