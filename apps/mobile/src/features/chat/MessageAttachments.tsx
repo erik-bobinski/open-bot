@@ -47,7 +47,11 @@ export function MessageAttachments({
                 accessibilityLabel={`View ${file.name}`}
                 onPress={() => setPreview(file)}
                 className="overflow-hidden rounded-xl bg-card active:opacity-85"
-                style={{ width: gridWidth > 6 ? (gridWidth - 6) / 2 : "48%", aspectRatio: 1 }}
+                // Whole points: half a point rounds up to the next pixel, and two no longer fit a row.
+                style={{
+                  width: gridWidth > 6 ? Math.floor((gridWidth - 6) / 2) : "48%",
+                  aspectRatio: 1,
+                }}
               >
                 <Image
                   source={{ uri: url(file) }}
