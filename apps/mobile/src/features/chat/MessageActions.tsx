@@ -25,7 +25,7 @@ import { cx, Icon, MenuSheet, Sheet } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
 import { Text } from "./Text.tsx";
 
-const tick = () => void Haptics.selectionAsync().catch(() => {});
+export const tick = () => void Haptics.selectionAsync().catch(() => {});
 
 /** The emojis on a message, on its lower edge (web's Reactions.tsx). Yours goes with a tap. */
 export function ReactionChips({
@@ -62,7 +62,9 @@ export function ReactionChips({
             }}
             className="h-[26px] min-w-[30px] items-center justify-center rounded-full border-2 border-panel bg-elevated px-1.5 active:bg-elevated-hover"
           >
-            <RNText style={{ fontSize: 13, lineHeight: 17 }}>{emoji}</RNText>
+            <RNText style={{ fontSize: 13, lineHeight: 17 }} allowFontScaling={false}>
+              {emoji}
+            </RNText>
           </Pressable>
         </Animated.View>
       ))}
@@ -75,13 +77,16 @@ export function MessageActions({
   threadId,
   itemId,
   text,
+  open,
+  setOpen,
 }: {
   threadId: string;
   itemId: string;
   text: string;
+  open: boolean;
+  setOpen: (open: boolean) => void;
 }) {
   const colors = useColors();
-  const [open, setOpen] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const mine = useThreadViews((s) => s[threadId]?.reactions[itemId]?.user);
   const parts = open || quoting ? messageParts(text) : [];
@@ -117,7 +122,9 @@ export function MessageActions({
                   mine === emoji && "bg-selected",
                 )}
               >
-                <RNText style={{ fontSize: 25, lineHeight: 32 }}>{emoji}</RNText>
+                <RNText style={{ fontSize: 25, lineHeight: 32 }} allowFontScaling={false}>
+                  {emoji}
+                </RNText>
               </Pressable>
             ))}
           </View>

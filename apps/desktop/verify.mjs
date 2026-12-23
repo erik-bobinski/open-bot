@@ -227,7 +227,7 @@ async function underButtons(page) {
     // Computers have longer names than this one's, maybe. (Once it has the real one.)
     await page.until("its name shows", () => {
       const name = document.querySelector('[aria-label^="Desktop:"] span');
-      if (!name || /· gateway$/.test(name.textContent)) return false;
+      if (!name || name.textContent.endsWith("· gateway")) return false;
       name.textContent = "My desktop · a-computer-with-quite-a-long-name";
       return true;
     });

@@ -47,7 +47,7 @@ import {
   Wrench,
   X,
 } from "lucide-react-native";
-import { memo, useState, type ReactNode } from "react";
+import { memo, useCallback, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 
@@ -59,7 +59,7 @@ import { useColors } from "../../theme.ts";
 import { CardView } from "./CardView.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { Mention } from "./Mention.tsx";
-import { MessageActions, ReactionChips } from "./MessageActions.tsx";
+import { MessageActions, ReactionChips, tick } from "./MessageActions.tsx";
 import { MessageAttachments } from "./MessageAttachments.tsx";
 import { SecretCard } from "./SecretCard.tsx";
 import { SelectableText, Text } from "./Text.tsx";
@@ -243,6 +243,7 @@ function UserBubble({
             <SelectableText
               className="text-[16px] leading-[23px] text-bubble-user-fg"
               style={bubble ? { color: bubble.text } : undefined}
+              linkColor={bubble?.text}
             >
               {bots
                 ? mentionParts(item.text, bots).map((part, i) =>
@@ -451,7 +452,10 @@ function GroupToolRow({ block }: { block: Extract<Block, { type: "group" }> }) {
   );
 }
 
-/** The text is natively selectable (see SelectableText): long-press, drag the handles, Copy. */
+/**
+ * The text is natively selectable (see SelectableText): long-press, drag the handles, Copy. With
+ * bots named in it, a long press on iOS opens the message's menu instead.
+ */
 function AssistantBubble({
   item,
   threadId,
@@ -463,17 +467,28 @@ function AssistantBubble({
   botId: string | undefined;
 }) {
   const named = useOtherBots(botId);
+  const [menu, setMenu] = useState(false);
+  const hold = useCallback(() => {
+    tick();
+    setMenu(true);
+  }, []);
   if (!item.text.trim()) return null;
   return (
     <View className="flex-row items-end gap-1">
       <View className="max-w-[85%] min-w-0 shrink items-start">
         <View className="max-w-full min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2">
-          <Markdown text={item.text} bots={named} />
+          <Markdown text={item.text} bots={named} {...(item.streaming ? {} : { onHold: hold })} />
         </View>
         <ReactionChips threadId={threadId} itemId={item.id} yours={false} />
       </View>
       {item.streaming ? null : (
-        <MessageActions threadId={threadId} itemId={item.id} text={item.text} />
+        <MessageActions
+          threadId={threadId}
+          itemId={item.id}
+          text={item.text}
+          open={menu}
+          setOpen={setMenu}
+        />
       )}
     </View>
   );
