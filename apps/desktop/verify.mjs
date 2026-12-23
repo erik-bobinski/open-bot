@@ -2,7 +2,10 @@
 // - the window follows the app's Light / Dark setting, not the system's: the OS draws its window
 //   buttons and menus from Electron's native theme, and pages see that same theme as
 //   prefers-color-scheme;
-// - nothing in the app ends up under those buttons, which sit on top of it (there's no title bar).
+// - nothing in the app ends up under those buttons, which sit on top of it (there's no title bar): at
+//   the top right on Windows and Linux, at the top left on a Mac;
+// - on a Mac, closing the window only puts it away, opening the app again brings it back rather than
+//   starting a second one, and it remembers where it was.
 //
 //   pnpm run verify:desktop         build first: the web app, then `vp pack` here
 import { execFileSync, spawn } from "node:child_process";
@@ -17,6 +20,8 @@ const here = import.meta.dirname;
 const electron = createRequire(import.meta.url)("electron");
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), "open-bot-verify-desktop-"));
 const PORT = 9333;
+const INSPECT = 9335;
+const mac = process.platform === "darwin";
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // Its own gateway, with sample chats.
@@ -84,8 +89,8 @@ const startScreen = async () => {
 };
 const screen = process.platform === "linux" ? await startScreen() : { env: {}, stop: () => {} };
 
-const start = async () => {
-  const child = spawn(
+const launch = (...args) =>
+  spawn(
     electron,
     [
       here,
@@ -93,8 +98,7 @@ const start = async () => {
       ...(process.platform === "linux" ? ["--ozone-platform=wayland"] : []),
       "--disable-gpu",
       `--user-data-dir=${userData}`,
-      `--remote-debugging-port=${PORT}`,
-      "--remote-allow-origins=*",
+      ...args,
     ],
     {
       stdio: "ignore",
@@ -106,6 +110,12 @@ const start = async () => {
       },
     },
   );
+const start = async () => {
+  const child = launch(
+    `--remote-debugging-port=${PORT}`,
+    "--remote-allow-origins=*",
+    `--inspect=${INSPECT}`,
+  );
   const page = await attach((await pagesOn(PORT))[0]);
   await page.until("the app loads", () => typeof window.openBot?.setTheme === "function");
   const stop = async () => {
@@ -116,16 +126,30 @@ const start = async () => {
   };
   return { page, stop };
 };
+const place = () => [screenX, screenY, outerWidth, outerHeight].join(" ");
 const native = () => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 
-/** The window's theme once it's `theme`, or what it's stuck on. How long it takes depends on the machine. */
-const follows = async (page, theme) => {
+/** What `read` gives once it's `wanted`, or what it's stuck on. How long it takes depends on the machine. */
+const becomes = async (read, wanted) => {
   let now = null;
-  for (let i = 0; i < 100 && now !== theme; i++) {
+  for (let i = 0; i < 100 && now !== wanted; i++) {
     await sleep(100);
-    now = await page.run(native).catch(() => null); // between two pages
+    now = await read().catch(() => null); // between two pages
   }
   return now;
+};
+/** Runs a function in Electron's main process, which is given the app's window. */
+const inMain = async (fn) => {
+  const [target] = await (await fetch(`http://127.0.0.1:${INSPECT}/json`)).json();
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  const next = (event) => new Promise((done) => ws.addEventListener(event, done, { once: true }));
+  await next("open");
+  const window = `process.mainModule.require("electron").BrowserWindow.getAllWindows()[0]`;
+  const params = { expression: `(${fn})(${window})`, returnByValue: true };
+  ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params }));
+  const { data } = await next("message");
+  ws.close();
+  return JSON.parse(data).result.result.value;
 };
 
 let failed = 0;
@@ -133,7 +157,7 @@ const is = (what, actual, wanted) => {
   if (actual !== wanted) failed++;
   console.log(`  ${actual === wanted ? "ok   " : "FAIL "} ${what}: ${actual}`);
 };
-/** Opens everything that reaches the top right corner, in wide and narrow windows. */
+/** Opens everything that reaches the top corners, in wide and narrow windows. */
 async function underButtons(page) {
   const press = (label) =>
     page.until(
@@ -154,14 +178,21 @@ async function underButtons(page) {
       if (!navigator.windowControlsOverlay.visible || !free.height) return ["(no window buttons)"];
       return [...document.querySelectorAll("button, a, input, [role=tab]")].flatMap((el) => {
         const r = el.getBoundingClientRect();
-        const [x, y] = [Math.max(r.left, free.right), Math.max(r.top, 0)];
-        if (r.right <= x + 1 || y >= free.height - 1 || r.width >= innerWidth) return [];
-        // In the way of what's shown there, or itself behind something else?
-        const top = document.elementFromPoint(
-          (x + r.right) / 2,
-          (y + Math.min(r.bottom, free.height)) / 2,
-        );
-        return el.contains(top) ? [el.getAttribute("aria-label") ?? el.textContent.trim()] : [];
+        const y = Math.max(r.top, 0);
+        if (y >= free.height - 1 || r.bottom <= 1 || r.width >= innerWidth) return [];
+        const under = [
+          [Math.max(r.left, 0), Math.min(r.right, free.left)],
+          [Math.max(r.left, free.right), Math.min(r.right, innerWidth)],
+        ].some(([from, to]) => {
+          if (to <= from + 1) return false;
+          // In the way of what's shown there, or itself behind something else?
+          const top = document.elementFromPoint(
+            (from + to) / 2,
+            (y + Math.min(r.bottom, free.height)) / 2,
+          );
+          return el.contains(top);
+        });
+        return under ? [el.getAttribute("aria-label") ?? el.textContent.trim()] : [];
       });
     });
   for (const width of [1200, 900, 700, 400]) {
@@ -219,7 +250,20 @@ try {
       localStorage.setItem("open-bot.theme", JSON.stringify(t));
       setTimeout(() => location.reload(), 0);
     }, theme);
-    is(`set to ${theme}, the window is`, await follows(app.page, theme), theme);
+    is(`set to ${theme}, the window is`, await becomes(() => app.page.run(native), theme), theme);
+  }
+  const wanted = "140 90 900 640";
+  if (mac) {
+    const seen = async () => ((await inMain((w) => w?.isVisible())) ? "on screen" : "put away");
+    await app.page.run(() => (resizeTo(900, 640), moveTo(140, 90)));
+    is("moved, the window is at", await becomes(() => app.page.run(place), wanted), wanted);
+    await inMain((w) => w.close());
+    is("closed, it's only", await becomes(seen, "put away"), "put away");
+    const second = launch();
+    const gone = new Promise((done) => second.once("exit", () => done("gone")));
+    is("a second app is soon", await Promise.race([gone, sleep(10_000)]), "gone");
+    second.kill();
+    is("and the window is", await becomes(seen, "on screen"), "on screen");
   }
   await sleep(1000); // the setting is on its way to the disk
   await app.stop();
@@ -227,7 +271,8 @@ try {
   is("after a restart, the window is still", await app.page.run(native), "dark");
   await sleep(1000);
   is("and once the app has loaded", await app.page.run(native), "dark");
-  if (process.platform !== "darwin") await underButtons(app.page);
+  if (mac) is("at the same place", await becomes(() => app.page.run(place), wanted), wanted);
+  await underButtons(app.page);
 } finally {
   await app.stop();
   gateway.kill();

@@ -38,7 +38,7 @@ function Header({ group }: { group: Group }) {
   const detailsOpen = useUi((s) => s.detailsOpen);
   const title = useActivity((s) => groupTitle(group, s.bots));
   return (
-    <header className="chat-header app-drag @container absolute inset-x-0 top-0 z-10 flex h-[60px] items-center gap-1.5 pr-[calc(0.75rem+var(--beside))] pl-3">
+    <header className="chat-header app-drag @container absolute inset-x-0 top-0 z-10 flex h-[60px] items-center gap-1.5 pr-[calc(0.75rem+var(--beside))] pl-3 max-md:pl-lights">
       <IconButton
         label="Open sidebar"
         round

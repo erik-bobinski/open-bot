@@ -13,7 +13,15 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { ErrorBoundary } from "../../components/ErrorBoundary.tsx";
-import { ConfirmDialog, cx, ICON, Spinner, useEscape, useFocusTrap } from "../../components/ui.tsx";
+import {
+  ConfirmDialog,
+  cx,
+  ICON,
+  keyName,
+  Spinner,
+  useEscape,
+  useFocusTrap,
+} from "../../components/ui.tsx";
 import { Select } from "../../components/Select.tsx";
 import type { LaunchApp } from "@open-bot/contracts";
 import { call } from "@open-bot/client/rpc/gateway";
@@ -57,14 +65,6 @@ export function ComputerHost() {
     </ErrorBoundary>
   ) : null;
 }
-
-const mac = (): boolean => {
-  try {
-    return window.openBot?.platform === "darwin";
-  } catch {
-    return false;
-  }
-};
 
 function ComputerOverlay({ open }: { open: boolean }) {
   const client = useClient();
@@ -184,12 +184,7 @@ function ComputerOverlay({ open }: { open: boolean }) {
       )}
     >
       {/* Top: which desktop, and the window controls (the screen itself stays clear). */}
-      <div
-        className={cx(
-          "app-drag flex h-14 shrink-0 items-center gap-2 pr-[calc(0.75rem+var(--beside))]",
-          mac() ? "pl-[80px]" : "pl-4",
-        )}
-      >
+      <div className="app-drag pl-lights flex h-14 shrink-0 items-center gap-2 pr-[calc(0.75rem+var(--beside))]">
         {ownDesktops.length ? (
           <Select
             variant="bar"
@@ -261,8 +256,8 @@ function ComputerOverlay({ open }: { open: boolean }) {
                 <span className="font-medium">You're in control</span>
                 <span className="text-white/60">
                   {" "}
-                  · your mouse and keyboard go to {info?.hostname ?? "the computer"}· Ctrl+Alt+Esc
-                  releases control
+                  · your mouse and keyboard go to {info?.hostname ?? "the computer"} ·{" "}
+                  {keyName("Ctrl")}+{keyName("Alt")}+Esc releases control
                 </span>
               </span>
             </div>
@@ -354,19 +349,20 @@ function ComputerOverlay({ open }: { open: boolean }) {
               <span className="size-2 rounded-full bg-purple" />
               <span className="ml-1.5 text-[15px] font-medium">In control</span>
               <span className="mx-2.5 h-4 w-px bg-white/15" />
-              <Kbd>Ctrl</Kbd>
-              <Kbd>Alt</Kbd>
+              <Kbd>{keyName("Ctrl")}</Kbd>
+              <Kbd>{keyName("Alt")}</Kbd>
               <Kbd>Esc</Kbd>
               <span className="mr-2 ml-1.5 text-[14px] text-white/55 max-sm:hidden">release</span>
               <PillButton onClick={releaseControl}>I'm done</PillButton>
             </>
           ) : (
             <>
-              <Eye className="size-4 text-white/70 [stroke-width:1.75]" />
+              <Eye className="size-4 shrink-0 text-white/70 [stroke-width:1.75]" />
               <span className="ml-1.5 text-[15px] font-medium">Watching</span>
               <span className="mx-2.5 h-4 w-px bg-white/15" />
-              <Kbd>Esc</Kbd>
-              <span className="mr-2 ml-1.5 text-[14px] text-white/55">exit</span>
+              <span className="mr-2 text-[14px] text-white/55 max-sm:hidden">
+                <Kbd>Esc</Kbd> exit
+              </span>
               <PillButton
                 takeControlButton
                 onClick={takeControl}
@@ -430,7 +426,7 @@ function PillButton({
       disabled={disabled}
       title={title}
       data-take-control={takeControlButton ? true : undefined}
-      className="inline-flex h-9 items-center rounded-full bg-white px-4 text-[15px] font-medium text-[#141414] transition-colors hover:bg-white/85 disabled:opacity-40"
+      className="inline-flex h-9 shrink-0 items-center rounded-full bg-white px-4 text-[15px] font-medium whitespace-nowrap text-[#141414] transition-colors hover:bg-white/85 disabled:opacity-40"
     >
       {children}
     </button>

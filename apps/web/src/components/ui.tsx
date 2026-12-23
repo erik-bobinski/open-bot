@@ -630,5 +630,9 @@ export const isMac = (): boolean => {
   }
 };
 
+/** A key as this computer's keyboard has it: Ctrl and Alt are ⌃ and ⌥ on a Mac. */
+export const keyName = (key: "Ctrl" | "Alt"): string =>
+  isMac() ? { Ctrl: "⌃", Alt: "⌥" }[key] : key;
+
 /** "⌘K" on macOS, "Ctrl+K" elsewhere. */
 export const shortcut = (key: string): string => (isMac() ? `⌘${key}` : `Ctrl+${key}`);

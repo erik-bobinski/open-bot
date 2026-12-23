@@ -88,7 +88,7 @@ function ChatHeader({
   // Header: no rule, the bot as a centered pill (it opens the details), round
   // buttons on the right.
   return (
-    <header className="chat-header app-drag @container absolute inset-x-0 top-0 z-10 flex h-[60px] items-center gap-1.5 pr-[calc(0.75rem+var(--beside))] pl-3">
+    <header className="chat-header app-drag @container absolute inset-x-0 top-0 z-10 flex h-[60px] items-center gap-1.5 pr-[calc(0.75rem+var(--beside))] pl-3 max-md:pl-lights">
       <IconButton
         label="Open sidebar"
         round
@@ -253,7 +253,7 @@ function EmptyChat({ bot }: { bot: Bot }) {
 /** Header strip for narrow screens when there is no chat header. */
 export function MobileBar({ title }: { title?: string }) {
   return (
-    <div className="flex h-11 shrink-0 items-center gap-2 px-2 md:hidden">
+    <div className="pl-lights flex h-11 shrink-0 items-center gap-2 pr-2 md:hidden">
       <IconButton label="Open sidebar" onClick={() => setDrawerOpen(true)}>
         <MenuIcon className={ICON} />
       </IconButton>

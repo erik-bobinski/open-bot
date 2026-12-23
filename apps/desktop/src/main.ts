@@ -5,6 +5,7 @@ import * as NodeURL from "node:url";
 
 import {
   BrowserWindow,
+  Menu,
   Notification,
   app,
   globalShortcut,
@@ -17,6 +18,8 @@ import {
   shell,
 } from "electron";
 import { autoUpdater } from "electron-updater";
+
+import { parsePlace, placeOn } from "./windowPlace.ts";
 
 /**
  * Thin Electron shell around the web UI. The renderer is sandboxed and talks to the gateway
@@ -144,12 +147,41 @@ const readTheme = (): Theme => {
 /** The page's own background, for the moments before it's painted. */
 const windowColor = () => (nativeTheme.shouldUseDarkColors ? "#141414" : "#ffffff");
 
+/** The window's size and place, kept for the next launch. */
+const placeFile = () => NodePath.join(app.getPath("userData"), "window.json");
+const readPlace = () => {
+  try {
+    const screens = screen.getAllDisplays().map((display) => display.workArea);
+    return placeOn(parsePlace(NodeFS.readFileSync(placeFile(), "utf8")), screens);
+  } catch {
+    return null; // never saved
+  }
+};
+const savePlace = (win: BrowserWindow) => {
+  try {
+    const place = { ...win.getNormalBounds(), maximized: win.isMaximized() };
+    NodeFS.writeFileSync(placeFile(), JSON.stringify(place));
+  } catch {
+    // It opens in the usual place next time.
+  }
+};
+
+const mac = process.platform === "darwin";
+/** Set once the app is on its way out: until then, closing the window on a Mac only hides it. */
+let quitting = false;
+
+/** The traffic lights sit in the UI's top row (60px), level with its buttons at any zoom. */
+const lightsAt = (zoom: number) => ({ x: 16, y: Math.max(6, Math.round(30 * zoom - 7)) });
+const placeLights = (win: BrowserWindow) => {
+  if (mac) win.setWindowButtonPosition(lightsAt(win.webContents.getZoomFactor()));
+};
+
 /**
  * No title bar: the app runs to the top edge, and the OS draws its window buttons over the top right
  * corner, see-through. The web UI keeps that corner free (`--buttons-w` in apps/web/src/index.css) and
  * marks what drags the window. macOS has its own way, below.
  */
-const drawsButtons = process.platform !== "darwin";
+const drawsButtons = !mac;
 /** The page there is dark whatever the theme (the computer view). */
 let darkCorner = false;
 const windowButtons = () => ({
@@ -163,16 +195,22 @@ const paintButtons = () => {
 
 const createWindow = () => {
   darkCorner = false;
+  const place = readPlace();
   const win = new BrowserWindow({
-    width: 1360,
-    height: 880,
+    ...(place
+      ? { x: place.x, y: place.y, width: place.width, height: place.height }
+      : { width: 1360, height: 880 }),
     minWidth: 380,
     minHeight: 500,
     title: "Open Bot",
-    // On macOS the traffic lights sit inside the sidebar's top row
-    // (the web UI reserves space for them and marks that row as a drag region).
-    ...(process.platform === "darwin"
-      ? { titleBarStyle: "hiddenInset" as const, trafficLightPosition: { x: 16, y: 15 } }
+    // On macOS the traffic lights sit inside the UI's top row, which it marks as a drag region.
+    // With the overlay the page knows how much room they take (env(titlebar-area-x) in index.css).
+    ...(mac
+      ? {
+          titleBarStyle: "hiddenInset" as const,
+          titleBarOverlay: true,
+          trafficLightPosition: lightsAt(1),
+        }
       : { titleBarStyle: "hidden" as const, titleBarOverlay: windowButtons() }),
     backgroundColor: windowColor(),
     autoHideMenuBar: true,
@@ -196,6 +234,24 @@ const createWindow = () => {
       event.preventDefault();
       if (/^https?:/.test(url)) void shell.openExternal(url);
     }
+  });
+
+  if (place?.maximized) win.maximize();
+  // The zoom is remembered too, and comes back with the page.
+  win.webContents.on("did-finish-load", () => placeLights(win));
+  win.on("close", (event) => {
+    savePlace(win);
+    // As Mac apps do, it stays in the Dock; the page lives on, so news still gets through.
+    if (!mac || quitting) return;
+    event.preventDefault();
+    if (!win.isFullScreen()) return win.hide();
+    win.once("leave-full-screen", () => win.hide());
+    win.setFullScreen(false);
+  });
+  win.on("closed", () => {
+    if (mainWindow === win) mainWindow = null;
+    // The hidden quick bar must not keep the app alive once its window is gone.
+    if (!mac) quickWindow?.destroy();
   });
 
   void win.loadURL(appUrl());
@@ -282,6 +338,68 @@ const showMain = () => {
   mainWindow.show();
   mainWindow.focus();
   return mainWindow;
+};
+
+/** Tells the main window's page something, once it can hear it. */
+const tellMain = (channel: string, ...args: ReadonlyArray<unknown>) => {
+  const { webContents } = showMain();
+  const send = () => webContents.send(channel, ...args);
+  if (webContents.isLoading()) webContents.once("did-finish-load", send);
+  else send();
+};
+
+/** Shown notifications, until they're dealt with: one that's garbage collected can't be clicked. */
+const notifications = new Set<Notification>();
+
+/** The Mac menu bar: Electron's own, plus Settings, and a zoom that keeps the traffic lights level. */
+const setMacMenu = () => {
+  const zoom = (by: number) => () => {
+    if (!mainWindow) return;
+    const { webContents } = mainWindow;
+    webContents.setZoomLevel(by === 0 ? 0 : webContents.getZoomLevel() + by);
+    placeLights(mainWindow);
+  };
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      {
+        role: "appMenu",
+        submenu: [
+          { role: "about" },
+          { type: "separator" },
+          {
+            label: "Settings…",
+            accelerator: "Command+,",
+            click: () => tellMain("openbot:openSettings"),
+          },
+          { type: "separator" },
+          { role: "services" },
+          { type: "separator" },
+          { role: "hide" },
+          { role: "hideOthers" },
+          { role: "unhide" },
+          { type: "separator" },
+          { role: "quit" },
+        ],
+      },
+      { role: "fileMenu" },
+      { role: "editMenu" },
+      {
+        label: "View",
+        submenu: [
+          { role: "reload" },
+          { role: "forceReload" },
+          { role: "toggleDevTools" },
+          { type: "separator" },
+          { label: "Actual Size", accelerator: "Command+0", click: zoom(0) },
+          { label: "Zoom In", accelerator: "Command+Plus", click: zoom(0.5) },
+          { label: "Zoom Out", accelerator: "Command+-", click: zoom(-0.5) },
+          { type: "separator" },
+          { role: "togglefullscreen" },
+        ],
+      },
+      { role: "windowMenu" },
+    ]),
+  );
 };
 
 const registerQuickShortcut = () => {
@@ -463,8 +581,9 @@ const setUpWindowsUpdater = () => {
   });
 };
 
-app.whenReady().then(() => {
+const start = () => {
   registerAppProtocol();
+  if (mac) setMacMenu();
 
   nativeTheme.themeSource = readTheme();
   nativeTheme.on("updated", () => {
@@ -503,11 +622,7 @@ app.whenReady().then(() => {
   ipcMain.handle("openbot:quickDone", (event, threadId: unknown) => {
     if (!isFromApp(event.senderFrame?.url)) return;
     quickWindow?.hide();
-    if (typeof threadId !== "string") return;
-    const win = showMain();
-    const send = () => win.webContents.send("openbot:openThread", threadId);
-    if (win.webContents.isLoading()) win.webContents.once("did-finish-load", send);
-    else send();
+    if (typeof threadId === "string") tellMain("openbot:openThread", threadId);
   });
   ipcMain.handle("openbot:quickHide", (event) => {
     if (isFromApp(event.senderFrame?.url)) quickWindow?.hide();
@@ -546,33 +661,40 @@ app.whenReady().then(() => {
       typeof count === "number" && Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;
     app.setBadgeCount(n); // Dock badge on macOS, launcher count on Linux (Unity API)
   });
-  ipcMain.handle("openbot:notify", (event, n: { title: string; body: string }) => {
+  ipcMain.handle("openbot:notify", (event, n: Record<"title" | "body" | "threadId", unknown>) => {
     if (!isFromApp(event.senderFrame?.url) || !Notification.isSupported()) return;
     const win = BrowserWindow.fromWebContents(event.sender);
     if (win?.isFocused() && win.isVisible() && !win.isMinimized()) return; // only nag when you're elsewhere
     const notification = new Notification({ title: String(n.title), body: String(n.body) });
+    notifications.add(notification);
+    notification.on("close", () => notifications.delete(notification));
     notification.on("click", () => {
-      win?.show();
-      win?.focus();
+      notifications.delete(notification);
+      if (typeof n.threadId === "string") tellMain("openbot:openThread", n.threadId);
+      else showMain();
     });
     notification.show();
   });
 
-  mainWindow = createWindow();
-  // The hidden quick bar must not keep the app alive once its window is gone.
-  mainWindow.on("closed", () => {
-    mainWindow = null;
-    if (process.platform !== "darwin") quickWindow?.destroy();
-  });
+  showMain();
   registerQuickShortcut();
   startUpdates();
+  app.on("second-instance", showMain);
+  // The Dock icon. The quick bar activates the app as well: that isn't asking for the window.
   app.on("activate", () => {
-    if (!mainWindow || mainWindow.isDestroyed()) mainWindow = createWindow();
+    if (!quickWindow?.isVisible()) showMain();
   });
-});
+};
 
+// One app per data folder: starting it again brings the window up. (`--dev` can run beside it.)
+if (isDev || app.requestSingleInstanceLock()) void app.whenReady().then(start);
+else app.quit();
+
+app.on("before-quit", () => {
+  quitting = true;
+});
 app.on("will-quit", () => globalShortcut.unregisterAll());
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+  if (!mac) app.quit();
 });

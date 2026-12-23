@@ -28,6 +28,7 @@ import {
   ICON,
   IconButton,
   Kbd,
+  keyName,
   Row,
   RowCard,
   Spinner,
@@ -145,7 +146,7 @@ function SettingsDialog({ section }: { section: SettingsSection }) {
       >
         <nav
           aria-label="Settings sections"
-          className="flex shrink-0 gap-0.5 p-2 sm:w-[216px] sm:flex-col sm:border-r sm:border-line sm:p-3 max-sm:overflow-x-auto max-sm:pr-12"
+          className="flex shrink-0 gap-0.5 p-2 sm:w-[216px] sm:flex-col sm:border-r sm:border-line sm:p-3 max-sm:pl-lights max-sm:overflow-x-auto max-sm:pr-12"
         >
           {SECTIONS.map((s) => (
             <button
@@ -164,7 +165,7 @@ function SettingsDialog({ section }: { section: SettingsSection }) {
           ))}
         </nav>
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="absolute top-2.5 right-2.5 z-20 max-sm:-top-[46px]">
+          <div className="absolute top-2.5 right-2.5 z-20 max-sm:-top-[46px] max-sm:rounded-full max-sm:bg-panel">
             <IconButton label="Close settings" className="size-8" onClick={closeSettings}>
               <X className="size-5 [stroke-width:1.5]" />
             </IconButton>
@@ -573,17 +574,16 @@ function GeneralSection() {
               description={
                 quickShortcut
                   ? "Press it anywhere to message a bot without switching windows."
-                  : "Alt+Space and Ctrl+Alt+Space are both taken by other apps, so quick chat is off."
+                  : `${keyName("Alt")}+Space and ${keyName("Ctrl")}+${keyName("Alt")}+Space are both taken by other apps, so quick chat is off.`
               }
             >
               {quickShortcut ? (
                 <span className="flex gap-1 rounded-full bg-field px-1.5 py-1.5">
-                  {quickShortcut
-                    .replace("Control", "Ctrl")
-                    .split("+")
-                    .map((k) => (
-                      <Kbd key={k}>{k}</Kbd>
-                    ))}
+                  {quickShortcut.split("+").map((k) => (
+                    <Kbd key={k}>
+                      {k === "Control" ? keyName("Ctrl") : k === "Alt" ? keyName("Alt") : k}
+                    </Kbd>
+                  ))}
                 </span>
               ) : null}
             </Row>

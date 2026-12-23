@@ -17,7 +17,7 @@ contextBridge.exposeInMainWorld("openBot", {
     ipcRenderer.invoke("openbot:setDarkCorner", dark),
   /** Unread count on the Dock / taskbar icon (0 clears it). */
   setBadge: (count: number): Promise<void> => ipcRenderer.invoke("openbot:setBadge", count),
-  notify: (notification: { title: string; body: string }): Promise<void> =>
+  notify: (notification: { title: string; body: string; threadId: string }): Promise<void> =>
     ipcRenderer.invoke("openbot:notify", notification),
   /** This build's version and the updater's state (Windows builds update; others say "unsupported"). */
   getAppInfo: (): Promise<{ version: string; update: unknown; track: string | null } | null> =>
@@ -45,7 +45,13 @@ contextBridge.exposeInMainWorld("openBot", {
     ipcRenderer.on("openbot:quickShown", handler);
     return () => ipcRenderer.off("openbot:quickShown", handler);
   },
-  /** The main window should open a chat (sent from the quick bar). */
+  /** Settings… in the Mac menu bar. */
+  onOpenSettings: (listener: () => void): (() => void) => {
+    const handler = () => listener();
+    ipcRenderer.on("openbot:openSettings", handler);
+    return () => ipcRenderer.off("openbot:openSettings", handler);
+  },
+  /** The main window should open a chat (sent from the quick bar, or a notification clicked). */
   onOpenThread: (listener: (threadId: string) => void): (() => void) => {
     const handler = (_event: unknown, threadId: string) => listener(threadId);
     ipcRenderer.on("openbot:openThread", handler);
