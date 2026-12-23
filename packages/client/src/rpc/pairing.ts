@@ -56,7 +56,9 @@ export async function requestPairing(url: string, deviceName: string): Promise<P
   // Any other web server at that address answers too, with a page of its own.
   const ticket: unknown = await response.json().catch(() => null);
   if (!isTicket(ticket))
-    throw new Error("Something answered, but it isn't an open-bot gateway. Check the URL and port.");
+    throw new Error(
+      "Something answered, but it isn't an open-bot gateway. Check the URL and port.",
+    );
   return ticket;
 }
 
