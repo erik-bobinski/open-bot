@@ -193,6 +193,13 @@ async function underButtons(page) {
     await press("Close settings");
     if (width < 768) await page.key("Escape", "Escape", 27);
     await press("Open computer");
+    // Computers have longer names than this one's, maybe. (Once it has the real one.)
+    await page.until("its name shows", () => {
+      const name = document.querySelector('[aria-label^="Desktop:"] span');
+      if (!name || /· gateway$/.test(name.textContent)) return false;
+      name.textContent = "My desktop · a-computer-with-quite-a-long-name";
+      return true;
+    });
     await look("computer");
     await press("Close computer");
     is(

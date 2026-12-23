@@ -153,7 +153,7 @@ export function Select<T extends string>({
             "h-8 max-w-full rounded-lg pr-2 pl-2.5 text-[14px] text-ink shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors hover:bg-hover focus-visible:shadow-[inset_0_0_0_1px_var(--ink-30)]",
           variant === "chip" && open && "bg-hover",
           variant === "bar" &&
-            "h-9 max-w-[280px] shrink-0 rounded-full bg-white/10 pr-2.5 pl-3 text-[14px] text-white/85 transition-colors hover:bg-white/15 focus-visible:bg-white/15",
+            "h-9 max-w-[280px] rounded-full bg-white/10 pr-2.5 pl-3 text-[14px] text-white/85 transition-colors hover:bg-white/15 focus-visible:bg-white/15",
           variant === "bar" && open && "bg-white/15",
           className,
         )}
