@@ -45,7 +45,12 @@ import {
 
 const EMPTY_CITATIONS: ReadonlyArray<PendingCitation> = [];
 import { useSending } from "@open-bot/client/state/sending";
-import { encodeBase64, fileSize, validateAttachments } from "@open-bot/client/lib/attachments";
+import {
+  encodeBase64,
+  fileSize,
+  pastedFiles,
+  validateAttachments,
+} from "@open-bot/client/lib/attachments";
 
 const actionClass =
   "inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-fg hover:bg-primary-hover disabled:opacity-40";
@@ -410,12 +415,13 @@ export function Composer({
             onSelect={menu.track}
             onBlur={menu.close}
             onPaste={(e) => {
-              const images = Array.from(e.clipboardData.files).filter((file) =>
-                file.type.startsWith("image/"),
+              const pasted = pastedFiles(
+                Array.from(e.clipboardData.files),
+                e.clipboardData.getData("text/plain"),
               );
-              if (images.length) {
+              if (pasted.length) {
                 e.preventDefault();
-                add(images);
+                add(pasted);
               }
             }}
             aria-label={`Message ${botName}`}
