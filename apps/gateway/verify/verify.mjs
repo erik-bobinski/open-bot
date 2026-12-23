@@ -598,8 +598,12 @@ async function workingChecks(app) {
     const first = await line("thinking");
     witty("thinking", first);
     await sleep(1500); // it waits a second before it shows
-    const beside = await page.run(() => document.querySelector("nav").innerText);
-    expect(beside.includes(first), `the sidebar doesn't say "${first}"`);
+    // Both at once: on a slow machine the next line may be here already.
+    const [says, beside] = await page.run(() => [
+      document.querySelector(".shimmer").textContent,
+      document.querySelector("nav").innerText,
+    ]);
+    expect(beside.includes(says), `the sidebar doesn't say "${says}"`);
     await page.screenshot(path.join(out, "working.png"));
 
     // Stop the light in the middle: the words there are bright, and those at the edges dim.

@@ -283,6 +283,16 @@ describe("status phrases", () => {
     expect(workingPhrase(secret, 3).text).toBe("Waiting for you");
   });
 
+  it("keeps its line when the turn starts, a moment after the message", () => {
+    for (let i = 0; i < 20; i++) {
+      const sent = reduceThreadAll(emptyThreadView("t1"), [
+        ev(1, { _tag: "UserMessage", itemId: `u${i}`, text: "go" }),
+      ]);
+      const started = reduceThreadAll(sent, [ev(2, { _tag: "TurnStarted", turnId: `x${i}` })]);
+      expect(workingPhrase(started, 0).text).toBe(workingPhrase(sent, 0).text);
+    }
+  });
+
   it("counts a turn from the message it answers", () => {
     const first = reduceThreadAll(emptyThreadView("t1"), [
       ev(1, { _tag: "UserMessage", itemId: "u1", text: "go" }),
