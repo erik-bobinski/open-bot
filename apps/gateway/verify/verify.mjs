@@ -413,6 +413,15 @@ async function layoutChecks(app) {
       () => document.querySelectorAll("[aria-label=Creatures] [role=radio]").length >= 16,
     );
     await page.screenshot(path.join(out, "new-bot.png"));
+    await press("Cancel");
+    await press("New");
+    await page.until("the menu shows", () => document.querySelector("[role=menu]") !== null);
+    await page.key("KeyK", "k", 75, { mod: true });
+    await page.until(
+      "a shortcut closes the menu and does its own thing",
+      () =>
+        !document.querySelector("[role=menu]") && Boolean(document.querySelector("[role=dialog]")),
+    );
     expect(!page.errors.length, page.errors.join("\n"));
     page.close();
   });
