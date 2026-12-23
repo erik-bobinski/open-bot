@@ -167,6 +167,18 @@ async function shortcuts(send: Send, page: Page) {
   ]);
 }
 
+/** One of the browsers takes its time to close, as on a slow machine: it stands still for a while. */
+function slowBrowser() {
+  const homes = NodePath.join(dataDir, "desktops");
+  const [lock] = NodeFS.readdirSync(homes)
+    .map((id) => NodePath.join(homes, id, "home/.config/chromium/SingletonLock"))
+    .filter((file) => NodeFS.lstatSync(file, { throwIfNoEntry: false }));
+  if (!lock) return; // another browser
+  const pid = Number(NodeFS.readlinkSync(lock).split("-").at(-1));
+  process.kill(pid, "SIGSTOP");
+  setTimeout(() => process.kill(pid, "SIGCONT"), 3500);
+}
+
 const problem = await Effect.runPromise(
   Effect.gen(function* () {
     const desktops = yield* Desktops;
@@ -255,6 +267,7 @@ const problem = await Effect.runPromise(
       ],
       { concurrency: "unbounded" },
     );
+    yield* Effect.sync(slowBrowser);
     return null;
   }).pipe(
     Effect.scoped,

@@ -44,6 +44,8 @@ export const WIDTH = 1920;
 export const HEIGHT = 1080;
 export const OUTPUT = "HEADLESS-1";
 const IDLE_MS = 15 * 60_000;
+/** How long apps get to close when their desktop does. (waitStopped waits longer.) */
+const CLOSE_TIMEOUT_MS = 7000;
 const START_TIMEOUT_MS = 15_000;
 /** Parts of the desktop itself, not windows a bot would use. */
 const SHELL_APPS = new Set(["xfce4-panel", "xfdesktop", "wrapper-2.0"]);
@@ -101,6 +103,20 @@ const waitForPaint = async (grim: string, env: Record<string, string>, until: nu
     await new Promise((done) => setTimeout(done, 150));
   }
 };
+
+/** Where Chromium and its relatives keep a profile, in a home's .config. */
+const PROFILES = ["chromium", "google-chrome", "BraveSoftware/Brave-Browser"];
+/** Whether a browser has a profile in this home open: its lock names the process, "<host>-<pid>". */
+const browserRunning = (home: string): boolean =>
+  PROFILES.some((profile) => {
+    try {
+      const lock = NodeFS.readlinkSync(NodePath.join(home, ".config", profile, "SingletonLock"));
+      process.kill(Number(lock.slice(lock.lastIndexOf("-") + 1)), 0);
+      return true;
+    } catch {
+      return false; // no lock, or one left by a browser that's gone
+    }
+  });
 
 const waitFor = async (check: () => boolean, until: number, alive: () => boolean) => {
   while (Date.now() < until && alive()) {
@@ -368,38 +384,35 @@ export const make = Effect.gen(function* () {
   /** The windows of apps, not the desktop's own. */
   const openWindows = (s: Session) => s.toplevels.list().filter((t) => !SHELL_APPS.has(t.appId));
 
+  /**
+   * Closes the apps' windows and waits for the apps to be done: a browser saves its sign-ins after its
+   * window is gone, and crashes instead if it loses the screen meanwhile. How long that takes depends on
+   * the machine; one that's stuck doesn't get forever.
+   */
+  const closeWindows = async (s: Session) => {
+    for (const t of openWindows(s)) s.toplevels.close(t.id);
+    const done = () => openWindows(s).length === 0 && !browserRunning(s.env.HOME!);
+    await waitFor(done, Date.now() + CLOSE_TIMEOUT_MS, () => s.process.exitCode === null);
+  };
+
   const stopNow = (botId: string) => {
     const s = sessions.get(botId);
     if (!s) return;
     sessions.delete(botId);
     stopping.set(botId, s.process);
-    // Close the windows first, so apps exit cleanly (a browser killed with its screen asks to
-    // restore its tabs next time), then the compositor; kill it if it doesn't exit.
-    const open = openWindows(s);
-    for (const t of open) s.toplevels.close(t.id);
-    const finish = () => {
+    // The apps first, then the compositor; kill it if it doesn't exit.
+    void closeWindows(s).then(() => {
       s.client.close();
       s.process.kill("SIGTERM");
-      setTimeout(() => s.process.exitCode === null && s.process.kill("SIGKILL"), 3000).unref();
-    };
-    if (open.length) setTimeout(finish, 2000);
-    else finish();
+      setTimeout(() => s.process.exitCode === null && s.process.kill("SIGKILL"), 2000).unref();
+    });
   };
 
-  /**
-   * The gateway is exiting: every desktop, now. Windows first, then the apps, each with a moment to
-   * go, so a browser saves its sign-ins; one that loses its screen crashes instead.
-   */
+  /** The gateway is exiting: every desktop, now, and nothing left running. */
   const stopAll = async () => {
     const all = [...sessions.values()];
     sessions.clear();
-    if (!all.length) return;
-    for (const s of all) for (const t of openWindows(s)) s.toplevels.close(t.id);
-    await waitFor(
-      () => all.every((s) => openWindows(s).length === 0),
-      Date.now() + 1500,
-      () => true,
-    );
+    await Promise.all(all.map(closeWindows));
     const apps = all.flatMap((s) => [...s.children]);
     for (const s of all) endApps(s);
     const gone = () => apps.every((app) => app.exitCode !== null || app.signalCode !== null);
