@@ -88,6 +88,10 @@ export function SettingsPage({
     <View className="flex-1 bg-panel">
       <SettingsHeader title={title} back={back} />
       <ScrollView
+        // Some pages have forms: they scroll clear of the keyboard, and a drag puts it away.
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
         contentContainerClassName="w-full max-w-[640px] self-center px-4 pt-2"
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
         refreshControl={

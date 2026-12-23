@@ -103,6 +103,7 @@ export function BotDetailsScreen() {
             ref={scroll}
             className="flex-1"
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
             automaticallyAdjustKeyboardInsets
             contentContainerClassName="gap-4 px-4 pb-10"
           >
