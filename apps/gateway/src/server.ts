@@ -64,15 +64,21 @@ const protocolOk = (params: URLSearchParams) =>
 
 /**
  * Every websocket upgrade must carry a valid token (the owner token or a paired device's;
- * `?token=` because browsers can't set headers on WebSocket) and a compatible protocol version.
+ * `?token=` because browsers can't set headers on WebSocket) and a compatible protocol version. Both
+ * sockets, this one and the screen's video, close when their device is removed.
  */
 const AuthMiddleware = HttpRouter.middleware(
   (httpEffect) =>
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
       const params = queryOf(request);
-      if (new URL(request.url, "http://gateway.local").pathname !== "/ws") return yield* httpEffect;
+      const { pathname } = new URL(request.url, "http://gateway.local");
       const pairing = yield* Pairing.Pairing;
+      const connection = pairing
+        .untilRevoked(params.get("token"), httpEffect)
+        .pipe(Effect.map((response) => response ?? json({ error: "unauthorized" }, 401)));
+      if (pathname === "/stream/screen") return yield* connection; // checks the token itself
+      if (pathname !== "/ws") return yield* httpEffect;
       if (!(yield* pairing.isAuthorized(params.get("token"))))
         return HttpServerResponse.jsonUnsafe({ error: "unauthorized" }, { status: 401 });
       if (!protocolOk(params))
@@ -80,7 +86,7 @@ const AuthMiddleware = HttpRouter.middleware(
           { error: "protocol_mismatch", protocolVersion: PROTOCOL_VERSION },
           { status: 426 },
         );
-      return yield* httpEffect;
+      return yield* connection;
     }),
   { global: true },
 );
