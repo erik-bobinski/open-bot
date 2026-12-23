@@ -303,6 +303,7 @@ function Browse({
                     <button
                       type="button"
                       onClick={() => onPick(entry)}
+                      aria-label={`Connect ${entry.name}`}
                       className="h-6 shrink-0 rounded-full bg-field px-2 text-[13px] leading-[18px] transition-colors hover:bg-pressed"
                     >
                       Connect
@@ -398,6 +399,7 @@ function Connected({
                     variant="ghost"
                     loading={check === "checking"}
                     onClick={() => void checkApp(app.id)}
+                    aria-label={`Check ${app.name}`}
                   >
                     Check
                   </Button>
