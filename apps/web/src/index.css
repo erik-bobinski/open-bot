@@ -404,7 +404,40 @@
   );
 }
 
-/* Electron (macOS hiddenInset): header rows and a full-width top strip drag the window. */
+/* Desktop app on Windows and Linux: there's no title bar, and the OS draws the window buttons over the
+   top right corner. Whatever reaches that corner keeps clear of them: rows inside `.window-edge` by
+   `--beside`, big dialogs by `--buttons-h`. In a narrow window there's no room beside them, so the
+   app starts below (`--strip`). All zero in a browser and on macOS, whose traffic lights are on the
+   other side (`pl-lights`). */
+:root {
+  --buttons-w: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  /* A Mac has a height for this too, but nothing on the right. */
+  --buttons-h: min(env(titlebar-area-height, 0px), max(0px, (var(--buttons-w) - 4px) * 100));
+  --strip: 0px;
+  --beside: 0px;
+}
+.window-edge {
+  --beside: var(--buttons-w);
+}
+@media (width < 768px) {
+  :root {
+    --strip: var(--buttons-h);
+  }
+  .window-edge {
+    --beside: 0px;
+  }
+}
+/* Around the big dialogs (Settings, Connect apps), which fill a small window. */
+.dialog-frame {
+  padding-top: var(--strip);
+}
+@media (width >= 640px) {
+  .dialog-frame {
+    padding: max(4vh, var(--buttons-h) + 8px, env(titlebar-area-height, 0px)) 4vw 4vh;
+  }
+}
+
+/* The desktop app: header rows and a full-width top strip drag the window. */
 .app-drag {
   -webkit-app-region: drag;
   app-region: drag;
@@ -430,6 +463,12 @@ summary,
 .app-no-drag {
   -webkit-app-region: no-drag;
   app-region: no-drag;
+}
+
+/* A row at the window's top left starts beside macOS's traffic lights. The window says how much room
+   they take, so it follows the zoom, and there's none to leave in full screen or without them. */
+@utility pl-lights {
+  padding-left: max(12px, env(titlebar-area-x, 0px));
 }
 
 .hairline-b {
@@ -802,6 +841,14 @@ summary,
   padding: 4px 8px;
   text-align: left;
 }
+/* Words stay whole, and a table that's too wide scrolls; addresses and code may still break. */
+.md th,
+.md td {
+  overflow-wrap: break-word;
+}
+.md td :is(a, code) {
+  overflow-wrap: anywhere;
+}
 .md th {
   font-weight: 600;
 }
@@ -809,6 +856,13 @@ summary,
   border: 0;
   border-top: 0.5px solid var(--ink-15);
   margin: 12px 0;
+}
+/* A checkbox stands in for the bullet. */
+.md .contains-task-list {
+  list-style: none;
+}
+.md > .contains-task-list {
+  padding-left: 0;
 }
 .md input[type="checkbox"] {
   margin-right: 0.4em;

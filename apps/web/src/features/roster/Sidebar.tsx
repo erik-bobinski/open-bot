@@ -503,25 +503,25 @@ function NewButton({ rail = false }: { rail?: boolean }) {
 const RAIL_BUTTON = "size-9";
 
 function TopRow({ compact }: { compact: boolean }) {
-  const mac = macChrome();
   // The rail keeps its buttons at the bottom; on macOS the traffic lights need the title row.
-  if (compact) return <div className={cx("app-drag shrink-0", mac ? "h-[52px]" : "h-3")} />;
+  if (compact) return <div className={cx("app-drag shrink-0", macChrome() ? "h-[52px]" : "h-3")} />;
   return (
     <div
       className={cx(
         // Collapse on the left (where the sidebar folds to), search and new on the right.
-        "app-drag flex h-[60px] shrink-0 items-center justify-between gap-2.5 pr-4",
-        mac ? "pl-[92px]" : "pl-3",
+        "app-drag pl-lights flex h-[60px] shrink-0 items-center justify-between gap-2.5 pr-4",
       )}
     >
-      <IconButton
-        label="Collapse sidebar"
-        shortcut={shortcut("B")}
-        onClick={() => setSidebarMode("compact")}
-      >
-        <PanelLeftClose className={ICON} />
-      </IconButton>
-      <span className="flex-1" />
+      {/* The first to give way when the traffic lights take more room (zoomed out). */}
+      <span className="flex min-w-0 flex-1 overflow-clip [overflow-clip-margin:4px]">
+        <IconButton
+          label="Collapse sidebar"
+          shortcut={shortcut("B")}
+          onClick={() => setSidebarMode("compact")}
+        >
+          <PanelLeftClose className={ICON} />
+        </IconButton>
+      </span>
       <IconButton
         label="Search"
         shortcut={shortcut("K")}

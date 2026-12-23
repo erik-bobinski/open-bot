@@ -526,7 +526,7 @@ export function Dialog({
         aria-label={typeof title === "string" ? title : undefined}
         tabIndex={-1}
         className={cx(
-          "flex max-h-[92dvh] w-full animate-sheet-up flex-col overflow-hidden rounded-t-[20px] bg-panel shadow-modal outline-none sm:max-w-[440px] sm:animate-pop-in sm:rounded-[20px]",
+          "flex max-h-[min(92dvh,calc(100dvh-2*var(--buttons-h)-16px))] w-full animate-sheet-up flex-col overflow-hidden rounded-t-[20px] bg-panel shadow-modal outline-none sm:max-w-[440px] sm:animate-pop-in sm:rounded-[20px]",
           className,
         )}
       >
@@ -629,6 +629,10 @@ export const isMac = (): boolean => {
     return false;
   }
 };
+
+/** A key as this computer's keyboard has it: Ctrl and Alt are ⌃ and ⌥ on a Mac. */
+export const keyName = (key: "Ctrl" | "Alt"): string =>
+  isMac() ? { Ctrl: "⌃", Alt: "⌥" }[key] : key;
 
 /** "⌘K" on macOS, "Ctrl+K" elsewhere. */
 export const shortcut = (key: string): string => (isMac() ? `⌘${key}` : `Ctrl+${key}`);
