@@ -17,6 +17,16 @@ export function validateAttachments<T extends Pick<File, "name" | "size">>(
   return { accepted, error };
 }
 
+/**
+ * The files to attach from a paste. A spreadsheet or document puts a picture of what's copied beside
+ * its text, and there it's the text that's wanted; a picture without a file of its own is always
+ * called "image.png".
+ */
+export const pastedFiles = <T extends Pick<File, "name">>(
+  files: readonly T[],
+  text: string,
+): T[] => (text && files.every((file) => file.name === "image.png") ? [] : [...files]);
+
 export function encodeBase64(bytes: Uint8Array): string {
   const chunks: string[] = [];
   for (let offset = 0; offset < bytes.length; offset += BASE64_CHUNK) {

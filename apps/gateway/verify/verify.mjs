@@ -124,7 +124,7 @@ async function verifyBuild() {
   });
   await up(gateway);
   const token = fs.readFileSync(path.join(dataDir, "token"), "utf8").trim();
-  const app = { gateway, init: connected(gateway, token), seeded };
+  const app = { gateway, token, init: connected(gateway, token), seeded };
   // The desktops bring a browser each. A small machine (GitHub's has 4 cores) takes them after the
   // rest: everything at once, and browsers don't start in time.
   const atOnce = os.availableParallelism() >= 8;
@@ -134,8 +134,9 @@ async function verifyBuild() {
     layoutChecks(app),
     cardChecks(app),
     talkChecks(app),
-    workingChecks(app),
+    workingChecks(app).then(() => fileChecks(app)), // in the same chat
     nameChecks(app),
+    deviceChecks(app),
     ...(atOnce ? [keyboardChecks(app)] : []),
   ]);
   if (!atOnce) await keyboardChecks(app);
@@ -667,6 +668,96 @@ async function nameChecks(app) {
       expect(!page.errors.length, page.errors.join("\n"));
       page.close();
     });
+}
+
+async function fileChecks(app) {
+  const browser = await newBrowser();
+  await check("a file you paste goes along, and is in the library at once", async () => {
+    const page = await openChat(browser, app, app.seeded.watch, { theme: "dark", width: 1400 });
+    const press = (name) =>
+      page.until(
+        `"${name}" is there`,
+        (n) => {
+          const button = [...document.querySelectorAll("button")].find(
+            (b) => (b.ariaLabel ?? b.textContent) === n && b.getClientRects().length,
+          );
+          button?.click();
+          return Boolean(button);
+        },
+        name,
+      );
+    const library = () => document.querySelector("section[aria-label=Library]")?.innerText ?? "";
+    if (await page.run(() => !document.querySelector("aside[aria-label$=details]")))
+      await press("Show details");
+    await press("Library");
+    await page.until("the library is empty", () =>
+      document
+        .querySelector("section[aria-label=Library]")
+        ?.innerText.includes("Files you send Cody show up here."),
+    );
+    await page.run(() => {
+      const clipboardData = new DataTransfer();
+      clipboardData.items.add(new File(["%PDF-1.4"], "plan.pdf", { type: "application/pdf" }));
+      const box = document.querySelector("textarea[data-composer]");
+      box.focus();
+      box.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true }));
+    });
+    await page.until("it's waiting to be sent", () =>
+      document
+        .querySelector("ul[aria-label='Attachments to send']")
+        ?.innerText.includes("plan.pdf"),
+    );
+    await page.key("Enter", "Enter", 13);
+    await page.until("the library has it", () =>
+      document.querySelector("section[aria-label=Library]")?.innerText.includes("plan.pdf"),
+    );
+    // A link would show the token to whatever opens it.
+    const links = await page.run(
+      () => document.querySelectorAll("section[aria-label=Library] a").length,
+    );
+    expect(!links, `the library has ${links} links: ${await page.run(library)}`);
+    expect(!page.errors.length, page.errors.join("\n"));
+    page.close();
+  });
+}
+
+async function deviceChecks(app) {
+  const browser = await newBrowser();
+  await check("a device that's removed is cut off while it's connected", async () => {
+    const post = (what, body) =>
+      fetch(`${app.gateway}/api/pair/${what}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${app.token}` },
+        body: JSON.stringify(body),
+      }).then((r) => r.json());
+    const { requestId, secret, code } = await post("request", { name: "Lost phone" });
+    await post("approve", { code });
+    const status = `${app.gateway}/api/pair/status?requestId=${requestId}&secret=${secret}`;
+    const { token } = await fetch(status).then((r) => r.json());
+    const socket = new WebSocket(`${app.gateway.replace("http", "ws")}/ws?token=${token}`);
+    const event = (name) => new Promise((done) => socket.addEventListener(name, () => done(name)));
+    const closed = event("close");
+    const opened = await Promise.race([event("open"), closed]);
+    expect(opened === "open", "the paired device can't connect");
+
+    const page = await openChat(browser, app, app.seeded.short, { theme: "dark" });
+    for (const name of ["Settings", "Devices", "Revoke", "Revoke access"])
+      await page.until(
+        `"${name}" is there`,
+        (n) => {
+          const button = [...document.querySelectorAll("button")].find(
+            (b) => (b.ariaLabel ?? b.textContent.trim()) === n && b.getClientRects().length,
+          );
+          button?.click();
+          return Boolean(button);
+        },
+        name,
+      );
+    const late = new Promise((done) => setTimeout(() => done("still open"), 5000));
+    const end = await Promise.race([closed, late]);
+    expect(end === "close", "its connection is still open");
+    page.close();
+  });
 }
 
 async function cardChecks(app) {

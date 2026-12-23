@@ -2,6 +2,7 @@ import * as NodeCrypto from "node:crypto";
 
 import type { PairedDevice } from "@open-bot/contracts";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
@@ -41,7 +42,16 @@ export interface PairingShape {
   readonly approve: (code: string) => Effect.Effect<PairedDevice | null>;
   readonly deny: (code: string) => Effect.Effect<boolean>;
   readonly devices: Effect.Effect<ReadonlyArray<PairedDevice>>;
+  /** Removes a device. What it has open ends right away (`untilRevoked`). */
   readonly revoke: (deviceId: string) => Effect.Effect<void>;
+  /**
+   * Runs a connection for as long as its token is good, and answers null once its device is removed.
+   * A token is otherwise only looked at when connecting, and connections stay up for days.
+   */
+  readonly untilRevoked: <A, E, R>(
+    token: string | null,
+    connection: Effect.Effect<A, E, R>,
+  ) => Effect.Effect<A | null, E, R>;
 }
 
 export class Pairing extends Context.Service<Pairing, PairingShape>()("open-bot/Pairing") {}
@@ -88,6 +98,8 @@ export const make = Effect.gen(function* () {
   const store = yield* Store;
   const ownerToken = Redacted.value(config.token);
   const requests = new Map<string, PendingRequest>();
+  /** The open connections' ends, by their token's hash. */
+  const open = new Map<string, Set<Deferred.Deferred<null>>>();
 
   const prune = () => {
     const now = Date.now();
@@ -181,7 +193,26 @@ export const make = Effect.gen(function* () {
       }),
 
     devices: store.listDevices,
-    revoke: (deviceId) => store.deleteDevice(deviceId),
+    revoke: (deviceId) =>
+      Effect.gen(function* () {
+        const hash = yield* store.deleteDevice(deviceId);
+        for (const end of open.get(hash ?? "") ?? []) yield* Deferred.succeed(end, null);
+      }),
+    untilRevoked: (token, connection) =>
+      Effect.gen(function* () {
+        const hash = sha256(token ?? "");
+        const end = yield* Deferred.make<null>();
+        const ends = open.get(hash) ?? new Set();
+        open.set(hash, ends.add(end));
+        return yield* Effect.raceFirst(connection, Deferred.await(end)).pipe(
+          Effect.ensuring(
+            Effect.sync(() => {
+              ends.delete(end);
+              if (!ends.size) open.delete(hash);
+            }),
+          ),
+        );
+      }),
   });
 });
 

@@ -2,6 +2,7 @@ import type { LibraryItem, MemoryNote } from "@open-bot/contracts";
 import { useCallback, useEffect, useState } from "react";
 
 import { call } from "../rpc/gateway.ts";
+import { useChatNews } from "./chatNews.ts";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -54,10 +55,11 @@ export function useBotLibrary(botId: string, visible = true) {
         .catch((e: unknown) => setError(message(e))),
     [botId],
   );
+  const news = useChatNews(botId);
   useEffect(() => {
     if (!visible) return;
     void refresh();
-  }, [refresh, visible]);
+  }, [refresh, visible, news]);
   return { items, error, refresh };
 }
 
