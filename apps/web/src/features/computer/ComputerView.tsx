@@ -179,12 +179,12 @@ function ComputerOverlay({ open }: { open: boolean }) {
         releaseControl();
       }}
       className={cx(
-        "fixed inset-0 z-40 animate-fade-in flex-col bg-[#141414] text-white outline-none [color-scheme:dark]",
+        "window-edge fixed inset-0 z-40 animate-fade-in flex-col pt-[var(--strip)] bg-[#141414] text-white outline-none [color-scheme:dark]",
         open ? "flex" : "hidden",
       )}
     >
       {/* Top: which desktop, and the window controls (the screen itself stays clear). */}
-      <div className="app-drag pl-lights flex h-14 shrink-0 items-center gap-2 pr-[calc(0.75rem+var(--buttons-w))]">
+      <div className="app-drag pl-lights flex h-14 shrink-0 items-center gap-2 pr-[calc(0.75rem+var(--beside))]">
         {ownDesktops.length ? (
           <Select
             variant="bar"

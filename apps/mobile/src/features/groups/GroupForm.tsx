@@ -11,7 +11,18 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
 import { AvatarCluster } from "../../components/GroupAvatar.tsx";
-import { Button, CARD, cx, Field, Icon, Spinner, Text, TextField } from "../../components/ui.tsx";
+import {
+  BAR_TEXT_GROWS,
+  Button,
+  CARD,
+  cx,
+  Field,
+  Icon,
+  Spinner,
+  Text,
+  TEXT_GROWS,
+  TextField,
+} from "../../components/ui.tsx";
 import { navigate, type RootStackParams } from "../../navigation.ts";
 import { useColors } from "../../theme.ts";
 import { AvatarPicker } from "../botEditor/BotForm.tsx";
@@ -128,9 +139,15 @@ function GroupForm({
           onPress={() => navigation.goBack()}
           className="h-10 min-w-[72px] justify-center rounded-xl px-2.5 active:bg-pressed"
         >
-          <Text className="text-[16px]">Cancel</Text>
+          <Text className="text-[16px]" maxFontSizeMultiplier={BAR_TEXT_GROWS}>
+            Cancel
+          </Text>
         </Pressable>
-        <Text className="flex-1 text-center text-[17px] font-medium" numberOfLines={1}>
+        <Text
+          className="flex-1 text-center text-[17px] font-medium"
+          numberOfLines={1}
+          maxFontSizeMultiplier={BAR_TEXT_GROWS}
+        >
           {group ? "Group settings" : "New group chat"}
         </Text>
         <Pressable
@@ -144,7 +161,10 @@ function GroupForm({
           {saving ? (
             <Spinner />
           ) : (
-            <Text className={cx("text-[16px] font-semibold", !valid && "text-ink-30")}>
+            <Text
+              className={cx("text-[16px] font-semibold", !valid && "text-ink-30")}
+              maxFontSizeMultiplier={BAR_TEXT_GROWS}
+            >
               {group ? "Save" : "Create"}
             </Text>
           )}
@@ -223,6 +243,7 @@ function GroupForm({
               <View className="h-11 flex-row items-center gap-2.5 px-3">
                 <Search size={17} color={colors.ink40} strokeWidth={1.6} />
                 <TextInput
+                  maxFontSizeMultiplier={TEXT_GROWS}
                   value={query}
                   onChangeText={setQuery}
                   placeholder="Search bots"

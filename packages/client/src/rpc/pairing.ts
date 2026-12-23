@@ -17,6 +17,17 @@ export interface PairingTicket {
   readonly expiresAt: number;
 }
 
+const isTicket = (v: unknown): v is PairingTicket => {
+  if (v === null || typeof v !== "object") return false;
+  const { requestId, secret, code, expiresAt } = v as Partial<Record<keyof PairingTicket, unknown>>;
+  return (
+    typeof requestId === "string" &&
+    typeof secret === "string" &&
+    typeof code === "string" &&
+    typeof expiresAt === "number"
+  );
+};
+
 export type PairingStatus =
   | { readonly status: "pending" }
   | { readonly status: "approved"; readonly token: string }
@@ -42,7 +53,13 @@ export async function requestPairing(url: string, deviceName: string): Promise<P
     throw new Error(
       `The gateway refused the request (HTTP ${response.status}). Is this an open-bot gateway?`,
     );
-  return (await response.json()) as PairingTicket;
+  // Any other web server at that address answers too, with a page of its own.
+  const ticket: unknown = await response.json().catch(() => null);
+  if (!isTicket(ticket))
+    throw new Error(
+      "Something answered, but it isn't an open-bot gateway. Check the URL and port.",
+    );
+  return ticket;
 }
 
 export async function pollPairing(url: string, ticket: PairingTicket): Promise<PairingStatus> {
@@ -75,16 +92,8 @@ interface PendingPairing {
 
 const isPendingPairing = (v: unknown): v is PendingPairing => {
   if (v === null || typeof v !== "object") return false;
-  const { url, ticket } = v as { url?: unknown; ticket?: Partial<PairingTicket> | null };
-  return (
-    typeof url === "string" &&
-    ticket !== null &&
-    typeof ticket === "object" &&
-    typeof ticket.requestId === "string" &&
-    typeof ticket.secret === "string" &&
-    typeof ticket.code === "string" &&
-    typeof ticket.expiresAt === "number"
-  );
+  const { url, ticket } = v as { url?: unknown; ticket?: unknown };
+  return typeof url === "string" && isTicket(ticket);
 };
 
 const loadPending = (): PendingPairing | null => {

@@ -5,7 +5,7 @@ import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { IconButton } from "../../components/ui.tsx";
+import { BAR_TEXT_GROWS, IconButton } from "../../components/ui.tsx";
 import { openHome } from "../../navigation.ts";
 import { useColors } from "../../theme.ts";
 import { Text } from "./Text.tsx";
@@ -104,7 +104,11 @@ export function ChatHeader({
             className="h-10 max-w-full flex-row items-center gap-2 rounded-full border-[0.5px] border-line-strong bg-elevated py-2 pr-3.5 pl-2 shadow-md active:bg-elevated-hover"
           >
             {avatar(pressed)}
-            <Text className="min-w-0 shrink text-[15px] font-medium" numberOfLines={1}>
+            <Text
+              className="min-w-0 shrink text-[15px] font-medium"
+              numberOfLines={1}
+              maxFontSizeMultiplier={BAR_TEXT_GROWS}
+            >
               {name}
             </Text>
           </Pressable>

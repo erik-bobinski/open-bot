@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   Platform,
+  Pressable,
   Text as RNText,
   TextInput,
   type StyleProp,
@@ -8,7 +9,8 @@ import {
   type TextStyle,
 } from "react-native";
 
-import { cx } from "../../components/ui.tsx";
+import { cx, TEXT_GROWS } from "../../components/ui.tsx";
+import { useColors } from "../../theme.ts";
 
 const SIZE = /(?:^|\s)text-\[\d/;
 const COLOR = /(?:^|\s)text-(?!\[\d|center|left|right|justify)[a-z[#]/;
@@ -21,6 +23,7 @@ const COLOR = /(?:^|\s)text-(?!\[\d|center|left|right|justify)[a-z[#]/;
 export function Text({ className = "", ...props }: TextProps & { className?: string }) {
   return (
     <RNText
+      maxFontSizeMultiplier={TEXT_GROWS}
       className={cx(
         !SIZE.test(className) && "text-[15px]",
         !COLOR.test(className) && "text-ink",
@@ -41,6 +44,9 @@ export function Text({ className = "", ...props }: TextProps & { className?: str
  *
  * `rich`: the text has things to tap or pictures in it, which that text view can't. It's a plain
  * selectable Text then; copying a part goes through the message's Quote a part.
+ *
+ * `onHold`: what holding `rich` text does on iOS instead of its Copy, which takes the lot and
+ * leaves a stray character for every picture.
  */
 export function SelectableText({
   className = "",
@@ -48,23 +54,41 @@ export function SelectableText({
   children,
   accessibilityRole,
   rich = false,
+  onHold,
+  linkColor,
 }: {
   className?: string;
   style?: StyleProp<TextStyle>;
   children: ReactNode;
   accessibilityRole?: "header";
   rich?: boolean;
+  onHold?: (() => void) | undefined;
+  /** What it's on isn't the pane or a bot's bubble: its links' color, on iOS. */
+  linkColor?: string | undefined;
 }) {
+  const colors = useColors();
   const classes = cx(
     !SIZE.test(className) && "text-[15px]",
     !COLOR.test(className) && "text-ink",
     className,
   );
   if (rich || Platform.OS !== "ios") {
-    return (
-      <RNText selectable className={classes} style={style} accessibilityRole={accessibilityRole}>
+    const text = (
+      <RNText
+        selectable={!onHold}
+        className={classes}
+        style={style}
+        accessibilityRole={accessibilityRole}
+      >
         {children}
       </RNText>
+    );
+    if (!onHold) return text;
+    // Around the text: on it, VoiceOver calls every word of it a link.
+    return (
+      <Pressable accessible={false} onLongPress={onHold}>
+        {text}
+      </Pressable>
     );
   }
   return (
@@ -73,6 +97,8 @@ export function SelectableText({
       multiline
       scrollEnabled={false}
       dataDetectorTypes="link"
+      // The view's tint: the links it finds are in it, whatever their run's color.
+      selectionColor={linkColor ?? colors.link}
       className={classes}
       style={[style, { padding: 0, paddingTop: 0 }]}
       {...(accessibilityRole ? { accessibilityRole } : {})}

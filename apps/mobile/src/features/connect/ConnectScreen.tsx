@@ -7,7 +7,14 @@ import { useConnection } from "@open-bot/client/state/connection";
 import * as Clipboard from "expo-clipboard";
 import { Eye, EyeOff } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
@@ -263,7 +270,11 @@ function PairPanel({ url, pairing }: { url: string; pairing: ReturnType<typeof u
         size="lg"
         loading={state.phase === "requesting"}
         disabled={!url.trim()}
-        onPress={() => void pairing.start()}
+        onPress={() => {
+          // The code and how to approve it take the keyboard's place.
+          Keyboard.dismiss();
+          void pairing.start();
+        }}
       >
         {state.phase === "failed" ? "Request again" : "Request access"}
       </Button>

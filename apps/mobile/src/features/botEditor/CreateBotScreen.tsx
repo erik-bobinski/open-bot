@@ -17,7 +17,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
-import { cx, Field, Spinner, Text, TextField } from "../../components/ui.tsx";
+import { BAR_TEXT_GROWS, cx, Field, Spinner, Text, TextField } from "../../components/ui.tsx";
 import { AvatarPicker, RuntimeFields } from "./BotForm.tsx";
 
 /**
@@ -90,9 +90,15 @@ export function CreateBotScreen() {
           onPress={close}
           className="h-10 min-w-[72px] justify-center rounded-xl px-2.5 active:bg-pressed"
         >
-          <Text className="text-[16px]">Cancel</Text>
+          <Text className="text-[16px]" maxFontSizeMultiplier={BAR_TEXT_GROWS}>
+            Cancel
+          </Text>
         </Pressable>
-        <Text className="flex-1 text-center text-[17px] font-medium" numberOfLines={1}>
+        <Text
+          className="flex-1 text-center text-[17px] font-medium"
+          numberOfLines={1}
+          maxFontSizeMultiplier={BAR_TEXT_GROWS}
+        >
           Create bot
         </Text>
         <Pressable
@@ -106,7 +112,10 @@ export function CreateBotScreen() {
           {saving ? (
             <Spinner />
           ) : (
-            <Text className={cx("text-[16px] font-semibold", !valid && "text-ink-30")}>
+            <Text
+              className={cx("text-[16px] font-semibold", !valid && "text-ink-30")}
+              maxFontSizeMultiplier={BAR_TEXT_GROWS}
+            >
               {template ? "Start" : "Create"}
             </Text>
           )}

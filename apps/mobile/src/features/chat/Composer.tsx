@@ -34,7 +34,15 @@ import {
   X,
 } from "lucide-react-native";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedStyle,
@@ -43,7 +51,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { ConfirmSheet, cx, Icon, Sheet } from "../../components/ui.tsx";
+import { ConfirmSheet, cx, Icon, Sheet, TEXT_GROWS } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
 import { ImagePreview } from "./ImagePreview.tsx";
 import { MentionMenu, useMentionMenu } from "./MentionMenu.tsx";
@@ -63,6 +71,7 @@ import { Text } from "./Text.tsx";
 
 const NO_CITATIONS: ReadonlyArray<never> = [];
 const MIN_INPUT_HEIGHT = 33;
+const INPUT_LINE = 21;
 const MAX_INPUT_HEIGHT = 160;
 /** How far to drag the composer down before the keyboard closes. */
 const DISMISS_DISTANCE = 24;
@@ -107,6 +116,9 @@ export function Composer({
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inputHeight, setInputHeight] = useState(MIN_INPUT_HEIGHT);
+  // One row, at the text size set on the phone.
+  const { fontScale } = useWindowDimensions();
+  const oneRow = Math.round(MIN_INPUT_HEIGHT + INPUT_LINE * (Math.min(fontScale, TEXT_GROWS) - 1));
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const stopGuard = useRef(0);
   const stashed = useBotStash(botId);
@@ -424,7 +436,7 @@ export function Composer({
           className={cx(
             // Composer: an elevated field floating on a soft shadow, no outline.
             "border-[0.5px] border-line bg-elevated p-2 shadow-sm",
-            inputHeight > MIN_INPUT_HEIGHT || files.length || citations.length
+            inputHeight > oneRow || files.length || citations.length
               ? "rounded-[22px]"
               : "rounded-full",
           )}
@@ -471,11 +483,14 @@ export function Composer({
             </Pressable>
             <TextInput
               ref={input}
+              maxFontSizeMultiplier={TEXT_GROWS}
               value={text}
               multiline
               // react-native-web only: one row tall until there's more (native grows by itself).
               {...(Platform.OS === "web" ? { rows: 1 } : {})}
-              editable={!busy}
+              // iOS closes the keyboard when its field stops being editable, so sending would close it
+              // every time: there the field stays editable, and what's typed meanwhile is ignored.
+              editable={Platform.OS !== "web" || !busy}
               onChangeText={(value) => {
                 if (!stashing && !useSending.getState().has(threadId)) setDraft(threadId, value);
               }}
@@ -512,7 +527,7 @@ export function Composer({
                   ? { height: inputHeight }
                   : text
                     ? { maxHeight: MAX_INPUT_HEIGHT }
-                    : { height: MIN_INPUT_HEIGHT, maxHeight: MIN_INPUT_HEIGHT }
+                    : { height: oneRow, maxHeight: oneRow }
               }
               className="min-h-8 min-w-0 flex-1 py-1.5 text-[16px] leading-[21px] text-ink"
             />
