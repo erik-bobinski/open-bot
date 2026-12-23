@@ -4,6 +4,7 @@ import { create } from "zustand";
 
 import { providerLabel, runtimeModeInfo } from "../labels.ts";
 import { call } from "../rpc/gateway.ts";
+import { useConnection } from "./connection.ts";
 
 interface ProvidersState {
   readonly list: ReadonlyArray<ProviderStatus> | null;
@@ -20,6 +21,13 @@ export const useProviders = create<ProvidersState>(() => ({
 
 let inflight: Promise<ReadonlyArray<ProviderStatus> | null> | null = null;
 
+// Another gateway has its own agents and models.
+useConnection.subscribe((now, before) => {
+  if (now.settings?.url === before.settings?.url) return;
+  inflight = null;
+  useProviders.setState({ list: null, loading: false, error: null });
+});
+
 export function loadProviders(refresh = false): Promise<ReadonlyArray<ProviderStatus> | null> {
   const { list } = useProviders.getState();
   if (!refresh && list) return Promise.resolve(list);
@@ -27,10 +35,11 @@ export function loadProviders(refresh = false): Promise<ReadonlyArray<ProviderSt
   useProviders.setState({ loading: true, error: null });
   const run = call((c) => c["providers.list"]({ refresh }))
     .then((next) => {
-      useProviders.setState({ list: next, loading: false });
+      if (inflight === run) useProviders.setState({ list: next, loading: false });
       return next;
     })
     .catch((e: unknown) => {
+      if (inflight !== run) return null;
       useProviders.setState({ loading: false, error: e instanceof Error ? e.message : String(e) });
       return null;
     })

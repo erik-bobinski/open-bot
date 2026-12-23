@@ -15,7 +15,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
 import { Button, ConfirmSheet, cx, Icon, Text, Toggle } from "../../components/ui.tsx";
-import { navigate } from "../../navigation.ts";
+import { openThread } from "../../navigation.ts";
 import { useColors } from "../../theme.ts";
 
 /** Web's CronsSection: a bot's crons, set up by asking it in chat. */
@@ -30,7 +30,7 @@ export function CronsSection({ bot }: { bot: Bot }) {
   const ask = (text: string) => {
     if (!threadId) return;
     setDraft(threadId, text);
-    navigate("Chat", { threadId });
+    openThread(threadId);
   };
   return (
     <View className="gap-2">

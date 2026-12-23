@@ -57,7 +57,10 @@ export function flushPendingNavigation(): void {
   if (threadId) openThread(threadId);
 }
 
-/** Opens a chat: replaces the current one, so Back always returns to the roster. */
+/**
+ * Opens a chat: replaces the current one, so Back always returns to the roster. From a sheet over
+ * the chat itself, it goes back to it.
+ */
 export function openThread(threadId: string): void {
   if (!navigationRef.isReady()) {
     pendingThread = threadId;
@@ -71,6 +74,10 @@ export function openThread(threadId: string): void {
       navigationRef.dispatch(StackActions.replace("Chat", { threadId }));
     return;
   }
+  if (currentThreadId() === threadId) {
+    navigationRef.dispatch(StackActions.popTo("Chat", { threadId }));
+    return;
+  }
   if (state.index > 0) navigationRef.dispatch(StackActions.popToTop());
   navigationRef.dispatch(StackActions.push("Chat", { threadId }));
 }
@@ -80,7 +87,8 @@ export function openHome(): void {
     navigationRef.dispatch(StackActions.popToTop());
 }
 
-export function navigate<K extends keyof RootStackParams>(
+/** Chats open with `openThread`: from here one would land in a sheet of its own, over the last. */
+export function navigate<K extends Exclude<keyof RootStackParams, "Chat">>(
   ...args: undefined extends RootStackParams[K]
     ? [screen: K, params?: RootStackParams[K]]
     : [screen: K, params: RootStackParams[K]]
@@ -89,7 +97,7 @@ export function navigate<K extends keyof RootStackParams>(
   // Sheets and the computer are presented modally, and iOS refocuses whatever input had the
   // keyboard when they close (the roster's search, the composer), popping the keyboard back up
   // unasked. Dropping focus first leaves nothing to restore.
-  if (args[0] !== "Home" && args[0] !== "Chat") Keyboard.dismiss();
+  if (args[0] !== "Home") Keyboard.dismiss();
   // oxlint-disable-next-line typescript/no-explicit-any -- the overloads above keep callers typed
   (navigationRef.navigate as (...a: any[]) => void)(...args);
 }

@@ -19,7 +19,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { BlobAvatar, blobStateFor } from "../../components/BlobAvatar.tsx";
@@ -48,6 +48,7 @@ export function BotDetailsScreen() {
   const bot = useActivity((s) => s.bots[params.botId]);
   const [view, setView] = useState<View_>(params.view ?? "info");
   const [tab, setTab] = useState<InfoTab>("activity");
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [paramView, setParamView] = useState(params.view);
   // Navigating here again (e.g. the roster's "Rename" while open) switches the view.
   if (params.view !== paramView) {
@@ -99,13 +100,14 @@ export function BotDetailsScreen() {
         {header}
         {view === "knowledge" ? (
           <ScrollView
+            ref={scroll}
             className="flex-1"
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
             contentContainerClassName="gap-4 px-4 pb-10"
           >
             {pageHead}
-            <KnowledgeTab bot={bot} />
+            <KnowledgeTab bot={bot} scroll={scroll} />
           </ScrollView>
         ) : (
           <BotSettingsView
