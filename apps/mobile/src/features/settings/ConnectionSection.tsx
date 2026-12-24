@@ -3,11 +3,11 @@ import { disconnect, retryNow } from "@open-bot/client/rpc/gateway";
 import { normalizeUrl } from "@open-bot/client/rpc/settings";
 import { useConnection, type ConnectionStatus } from "@open-bot/client/state/connection";
 import * as Clipboard from "expo-clipboard";
-import { Check, Copy, LogOut } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { Check, Copy } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { Button, GroupLabel, MenuSheet, Row, RowCard, Text } from "../../components/ui.tsx";
+import { Button, GroupLabel, ConfirmSheet, Row, RowCard, Text } from "../../components/ui.tsx";
 import { useRetryCountdown } from "../connect/ConnectionStatus.tsx";
 import { Dot, Note, SettingsPage, ToneText } from "./parts.tsx";
 import { signOut } from "./session.ts";
@@ -30,6 +30,7 @@ export function ConnectionSection() {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const signOutConfirmed = useRef(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const url = settings ? normalizeUrl(settings.url) : null;
@@ -167,25 +168,24 @@ export function ConnectionSection() {
         </Note>
       ) : null}
 
-      <MenuSheet
+      <ConfirmSheet
         visible={confirmSignOut}
-        onClose={() => setConfirmSignOut(false)}
         title="Sign out of this gateway?"
-        header={
-          <Text className="px-3 pb-2 text-[15px] leading-[22px] text-ink-60">
-            This phone will forget the access token for {info?.hostname ?? url ?? "this gateway"}.
-          </Text>
-        }
-        items={[
-          {
-            key: "sign-out",
-            label: "Sign out",
-            icon: LogOut,
-            destructive: true,
-            onPress: () => void confirm(),
-          },
-        ]}
-      />
+        confirmLabel="Sign out"
+        onCancel={() => setConfirmSignOut(false)}
+        onConfirm={() => {
+          signOutConfirmed.current = true;
+          setConfirmSignOut(false);
+        }}
+        // The whole app goes with it: let the sheet close first.
+        onDismissed={() => {
+          if (!signOutConfirmed.current) return;
+          signOutConfirmed.current = false;
+          void confirm();
+        }}
+      >
+        {`This phone will forget the access token for ${info?.hostname ?? url ?? "this gateway"}.`}
+      </ConfirmSheet>
     </SettingsPage>
   );
 }

@@ -38,9 +38,10 @@ import {
   RowGroup,
   SwitchRow,
 } from "../../components/DetailsRows.tsx";
+import { Menu, MenuLayer } from "../../components/Menu.tsx";
 import { SheetHeader } from "../../components/SheetHeader.tsx";
 import { LeaveButton, SheetPage } from "../../components/SheetPage.tsx";
-import { Button, IconButton, MenuSheet, Text } from "../../components/ui.tsx";
+import { Button, IconButton, Text } from "../../components/ui.tsx";
 import { currentThreadId, navigate, type RootStackParams } from "../../navigation.ts";
 import { ScreenThumb } from "../computer/ScreenThumb.tsx";
 import { BotSettingsView } from "./BotSettingsView.tsx";
@@ -94,19 +95,21 @@ export function BotDetailsScreen() {
   };
   return (
     <SheetContext value={{ bot, rename: params.rename === true, beforeDelete }}>
-      <Stack.Navigator
-        key={bot.id}
-        initialRouteName={params.view === "settings" ? "Edit" : "Overview"}
-        screenOptions={{ headerShown: false }}
-      >
-        <Stack.Screen name="Overview" component={Overview} />
-        <Stack.Screen name="Edit" component={EditPage} />
-        <Stack.Screen name="Library" component={LibraryPage} />
-        <Stack.Screen name="Computer" component={ComputerPage} />
-        <Stack.Screen name="Apps" component={AppsPage} />
-        <Stack.Screen name="Crons" component={BotCronsPage} />
-        <Stack.Screen name="Knowledge" component={KnowledgePage} />
-      </Stack.Navigator>
+      <MenuLayer>
+        <Stack.Navigator
+          key={bot.id}
+          initialRouteName={params.view === "settings" ? "Edit" : "Overview"}
+          screenOptions={{ headerShown: false }}
+        >
+          <Stack.Screen name="Overview" component={Overview} />
+          <Stack.Screen name="Edit" component={EditPage} />
+          <Stack.Screen name="Library" component={LibraryPage} />
+          <Stack.Screen name="Computer" component={ComputerPage} />
+          <Stack.Screen name="Apps" component={AppsPage} />
+          <Stack.Screen name="Crons" component={BotCronsPage} />
+          <Stack.Screen name="Knowledge" component={KnowledgePage} />
+        </Stack.Navigator>
+      </MenuLayer>
     </SheetContext>
   );
 }
@@ -200,6 +203,7 @@ function Overview() {
 /** What starts something new from this bot. */
 function MoreButton({ bot }: { bot: Bot }) {
   const canGroup = useGroups((s) => s.ready);
+  const at = useRef<ComponentRef<typeof View>>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const copy = () => {
@@ -211,14 +215,17 @@ function MoreButton({ bot }: { bot: Bot }) {
   };
   return (
     <>
-      <IconButton
-        label="More"
-        icon={Ellipsis}
-        round
-        disabled={busy}
-        onPress={() => setOpen(true)}
-      />
-      <MenuSheet
+      <View ref={at} collapsable={false}>
+        <IconButton
+          label="More"
+          icon={Ellipsis}
+          round
+          disabled={busy}
+          onPress={() => setOpen(true)}
+        />
+      </View>
+      <Menu
+        anchor={at}
         visible={open}
         onClose={() => setOpen(false)}
         items={[

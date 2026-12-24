@@ -53,7 +53,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { ConfirmSheet, cx, Icon, Sheet, TEXT_GROWS } from "../../components/ui.tsx";
+import { Menu } from "../../components/Menu.tsx";
+import { ConfirmSheet, cx, Icon, TEXT_GROWS } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
 import { ImagePreview } from "./ImagePreview.tsx";
 import { MentionMenu, useMentionMenu } from "./MentionMenu.tsx";
@@ -332,53 +333,39 @@ export function Composer({
     setStashOpen(true);
   };
 
-  const afterAttachSheet = useRef<(() => void) | null>(null);
+  const attachAt = useRef<ComponentRef<typeof View>>(null);
   const attach = (pick: (limit: number) => Promise<PendingFile[] | null>) => {
     const limit = MAX_FILES - files.length;
-    setAttachOpen(false);
     if (limit <= 0) {
       setError(`Attach up to ${MAX_FILES} files per message.`);
       return;
     }
-    const launch = () => {
-      void pick(limit)
-        .then((picked) => {
-          if (picked?.length) add(picked);
-        })
-        .catch((e: unknown) => setError(errorText(e)));
-    };
-    // Web pickers need the tap's user activation. Native waits until the sheet is gone: iOS
-    // won't present the picker over a modal that's still closing.
-    if (Platform.OS === "web") launch();
-    else afterAttachSheet.current = launch;
+    void pick(limit)
+      .then((picked) => {
+        if (picked?.length) add(picked);
+      })
+      .catch((e: unknown) => setError(errorText(e)));
   };
 
   // Clipboard text goes into the prompt, a copied image becomes an attachment.
   const paste = () => {
-    setAttachOpen(false);
-    const run = () => {
-      void readClipboard()
-        .then(({ text: pasted, files: images }) => {
-          if (useSending.getState().has(threadId)) return;
-          if (!pasted && !images.length) {
-            setError("Nothing to paste: the clipboard is empty.");
-            return;
-          }
-          if (pasted) {
-            const current = useDrafts.getState()[threadId] ?? "";
-            const joiner = current && !/\s$/.test(current) ? " " : "";
-            setDraft(threadId, current + joiner + pasted);
-          }
-          if (images.length) add(images);
-          else setError(null);
-          setTimeout(focus, 50);
-        })
-        .catch((e: unknown) => setError(errorText(e)));
-    };
-    // Web needs the tap's user activation to read the clipboard; native waits for the sheet to go
-    // so iOS's "Allow Paste" prompt isn't presented over a closing modal.
-    if (Platform.OS === "web") run();
-    else afterAttachSheet.current = run;
+    void readClipboard()
+      .then(({ text: pasted, files: images }) => {
+        if (useSending.getState().has(threadId)) return;
+        if (!pasted && !images.length) {
+          setError("Nothing to paste: the clipboard is empty.");
+          return;
+        }
+        if (pasted) {
+          const current = useDrafts.getState()[threadId] ?? "";
+          const joiner = current && !/\s$/.test(current) ? " " : "";
+          setDraft(threadId, current + joiner + pasted);
+        }
+        if (images.length) add(images);
+        else setError(null);
+        setTimeout(focus, 50);
+      })
+      .catch((e: unknown) => setError(errorText(e)));
   };
 
   // Drag the composer down to put the keyboard away (the message list's own interactive dismiss
@@ -442,11 +429,9 @@ export function Composer({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Attach files"
+      ref={attachAt}
       disabled={busy}
-      onPress={() => {
-        Keyboard.dismiss();
-        setAttachOpen(true);
-      }}
+      onPress={() => setAttachOpen(true)}
       className={cx(
         "size-[34px] shrink-0 items-center justify-center rounded-full border-[0.5px] border-line bg-field active:bg-pressed",
         busy && "opacity-40",
@@ -633,40 +618,22 @@ export function Composer({
             </View>
           </View>
         </View>
-        <Sheet
+        <Menu
           visible={attachOpen}
           onClose={() => setAttachOpen(false)}
-          title="Attach"
-          scroll={false}
-          onDismissed={() => {
-            const launch = afterAttachSheet.current;
-            afterAttachSheet.current = null;
-            launch?.();
-          }}
-        >
-          <View className="px-3 pb-1">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityHint="Adds the clipboard's text to the message, or attaches a copied image."
-              onPress={paste}
-              className="h-12 flex-row items-center gap-3 rounded-xl px-3 active:bg-pressed"
-            >
-              <Icon icon={ClipboardPaste} color={colors.ink60} />
-              <Text className="flex-1 text-[16px]">Paste</Text>
-            </Pressable>
-            {sources.map(({ label, icon, pick }) => (
-              <Pressable
-                key={label}
-                accessibilityRole="button"
-                onPress={() => attach(pick)}
-                className="h-12 flex-row items-center gap-3 rounded-xl px-3 active:bg-pressed"
-              >
-                <Icon icon={icon} color={colors.ink60} />
-                <Text className="flex-1 text-[16px]">{label}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </Sheet>
+          anchor={attachAt}
+          row={52}
+          width={275}
+          items={[
+            { key: "paste", label: "Paste", icon: ClipboardPaste, onPress: paste },
+            ...sources.map(({ label, icon, pick }) => ({
+              key: label,
+              label,
+              icon,
+              onPress: () => attach(pick),
+            })),
+          ]}
+        />
         <ImagePreview
           uri={preview?.uri ?? null}
           title={preview?.name ?? ""}

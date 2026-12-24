@@ -45,7 +45,15 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react-native";
-import { memo, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  memo,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -54,6 +62,7 @@ import { useShallow } from "zustand/react/shallow";
 import { AgentReadiness } from "../../components/AgentReadiness.tsx";
 import { BlobAvatar, blobStateFor } from "../../components/BlobAvatar.tsx";
 import { GroupAvatar } from "../../components/GroupAvatar.tsx";
+import { Menu } from "../../components/Menu.tsx";
 import {
   afterKeyboardHides,
   Button,
@@ -61,7 +70,6 @@ import {
   cx,
   Icon,
   type MenuItem,
-  MenuSheet,
   Text,
   TEXT_GROWS,
 } from "../../components/ui.tsx";
@@ -292,14 +300,17 @@ function CircleButton({
   label,
   icon,
   onPress,
+  ref,
 }: {
   label: string;
   icon: LucideIcon;
   onPress: () => void;
+  ref?: Ref<ComponentRef<typeof View>>;
 }) {
   const colors = useColors();
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={4}
@@ -315,14 +326,17 @@ function CircleButton({
 function NewButton() {
   const canGroup = useGroups((s) => s.ready);
   const [menu, setMenu] = useState(false);
+  const at = useRef<ComponentRef<typeof View>>(null);
   return (
     <>
       <CircleButton
+        ref={at}
         label={canGroup ? "New" : "New bot"}
         icon={Plus}
         onPress={() => (canGroup ? setMenu(true) : navigate("CreateBot"))}
       />
-      <MenuSheet
+      <Menu
+        anchor={at}
         visible={menu}
         onClose={() => setMenu(false)}
         items={[
@@ -702,13 +716,55 @@ function Entry({
   const colors = useColors();
   const pinned = usePinned((s) => s.ids.includes(id));
   const [menu, setMenu] = useState(false);
+  const held = useRef<ComponentRef<typeof View>>(null);
   const [pressed, setPressed] = useState(false);
-  // iOS refocuses the input that had the keyboard when the menu's Modal closes, so after
-  // picking an action while searching, the keyboard would pop back up. Open it once it's gone.
+  // While searching, the keyboard would be over it.
   const openMenu = () => afterKeyboardHides(() => setMenu(true));
   const on = pressed || menu ? blend(colors.pressed, colors.panel) : colors.panel;
   const tile = look === "tile";
-  const dot = unread ? <UnreadDot large={tile} muted={muted} on={on} /> : null;
+  const shape = tile
+    ? "w-[92px] items-center gap-1.5 py-2"
+    : "flex-row items-center gap-3 px-2.5 py-2.5";
+  /** `under`: the solid color behind it. */
+  const inside = (under: string) => (
+    <>
+      <View>
+        {avatar({ size: tile ? 68 : 44, hopping: pressed, on: under })}
+        {unread ? <UnreadDot large={tile} muted={muted} on={under} /> : null}
+      </View>
+      {tile ? (
+        <Text className="text-center text-[14px] leading-[18px] text-ink" numberOfLines={1}>
+          {name}
+        </Text>
+      ) : (
+        <View className="min-w-0 flex-1">
+          <View className="flex-row items-baseline gap-2">
+            <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
+              <Text
+                className="min-w-0 shrink text-[16px] leading-[21px] font-medium"
+                numberOfLines={1}
+              >
+                {name}
+              </Text>
+              {muted ? <Icon icon={BellOff} size={13} color={colors.ink40} /> : null}
+            </View>
+            {at !== null ? (
+              <Text className="text-[14px] leading-[18px] text-ink-40">{shortTime(at)}</Text>
+            ) : null}
+          </View>
+          <Text
+            className={cx(
+              "mt-0.5 text-[15px] leading-[21px]",
+              line.tone === "error" ? "text-red" : "text-ink-60",
+            )}
+            numberOfLines={1}
+          >
+            {line.text}
+          </Text>
+        </View>
+      )}
+    </>
+  );
   return (
     <View>
       <Pressable
@@ -724,57 +780,18 @@ function Entry({
         delayLongPress={350}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
-        className={cx(
-          "rounded-2xl active:bg-pressed",
-          tile ? "w-[92px] items-center gap-1.5 py-2" : "flex-row items-center gap-3 px-2.5 py-2.5",
-          menu && "bg-pressed",
-        )}
+        ref={held}
+        className={cx("rounded-2xl active:bg-pressed", shape, menu && "bg-pressed")}
       >
-        <View>
-          {avatar({ size: tile ? 68 : 44, hopping: pressed, on })}
-          {dot}
-        </View>
-        {tile ? (
-          <Text className="text-center text-[14px] leading-[18px] text-ink" numberOfLines={1}>
-            {name}
-          </Text>
-        ) : (
-          <View className="min-w-0 flex-1">
-            <View className="flex-row items-baseline gap-2">
-              <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
-                <Text
-                  className="min-w-0 shrink text-[16px] leading-[21px] font-medium"
-                  numberOfLines={1}
-                >
-                  {name}
-                </Text>
-                {muted ? <Icon icon={BellOff} size={13} color={colors.ink40} /> : null}
-              </View>
-              {at !== null ? (
-                <Text className="text-[14px] leading-[18px] text-ink-40">{shortTime(at)}</Text>
-              ) : null}
-            </View>
-            <Text
-              className={cx(
-                "mt-0.5 text-[15px] leading-[21px]",
-                line.tone === "error" ? "text-red" : "text-ink-60",
-              )}
-              numberOfLines={1}
-            >
-              {line.text}
-            </Text>
-          </View>
-        )}
+        {inside(on)}
       </Pressable>
-      <MenuSheet
+      <Menu
+        anchor={held}
         visible={menu}
         onClose={() => setMenu(false)}
-        header={
-          <View className="mb-1 flex-row items-center gap-3 px-3 pt-1 pb-2">
-            {avatar({ size: 36, hopping: false, on: colors.panel })}
-            <Text className="flex-1 text-[17px] font-medium" numberOfLines={1}>
-              {name}
-            </Text>
+        lifted={
+          <View className={cx("flex-1 rounded-2xl bg-elevated", shape)}>
+            {inside(colors.elevated)}
           </View>
         }
         items={[

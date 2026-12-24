@@ -10,7 +10,6 @@ import {
   Switch,
   Text as RNText,
   TextInput as RNTextInput,
-  useWindowDimensions,
   View,
   type ModalProps,
   type PressableProps,
@@ -659,71 +658,6 @@ export interface MenuItem {
   readonly disabled?: boolean;
   /** Draws a divider above this item (web menu's separators). */
   readonly divider?: boolean;
-}
-
-/** Action menu as a bottom sheet (web's dropdown Menu, touch-sized). */
-export function MenuSheet({
-  visible,
-  onClose,
-  title,
-  header,
-  items,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  title?: string;
-  header?: ReactNode;
-  items: ReadonlyArray<MenuItem>;
-}) {
-  const colors = useColors();
-  // A phone on its side is too low for a long menu: it scrolls there.
-  const low = useWindowDimensions().height < 500;
-  // The picked action runs once the sheet is gone (see Sheet's onDismissed).
-  const pending = useRef<(() => void) | null>(null);
-  return (
-    <Sheet
-      visible={visible}
-      onClose={onClose}
-      title={title}
-      scroll={low}
-      dragAnywhere={!low}
-      onDismissed={() => {
-        const action = pending.current;
-        pending.current = null;
-        action?.();
-      }}
-    >
-      <View className="px-3 pb-1">
-        {header}
-        {items.map((item) => (
-          <View key={item.key}>
-            {item.divider ? <View className="mx-3 my-1.5 h-px bg-line-strong" /> : null}
-            <Pressable
-              // iOS has no menu-item trait (VoiceOver read the rows as plain text).
-              accessibilityRole={Platform.OS === "web" ? "menuitem" : "button"}
-              disabled={item.disabled}
-              onPress={() => {
-                pending.current = item.onPress;
-                onClose();
-              }}
-              className={cx(
-                "h-12 flex-row items-center gap-3 rounded-xl px-3 active:bg-pressed",
-                item.disabled && "opacity-40",
-              )}
-            >
-              {item.icon ? (
-                <Icon icon={item.icon} color={item.destructive ? colors.red : colors.ink60} />
-              ) : null}
-              <Text className={cx("flex-1 text-[16px]", item.destructive && "text-red")}>
-                {item.label}
-              </Text>
-              {item.checked ? <Icon icon={Check} size={18} color={colors.ink} /> : null}
-            </Pressable>
-          </View>
-        ))}
-      </View>
-    </Sheet>
-  );
 }
 
 /** Web's <Select>: a filled chip with a chevron that opens a picker sheet. */

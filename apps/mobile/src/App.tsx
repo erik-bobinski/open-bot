@@ -18,6 +18,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-cont
 
 import { useAppUpdates } from "./appUpdates.ts";
 import { BlobAvatar } from "./components/BlobAvatar.tsx";
+import { MenuLayer } from "./components/Menu.tsx";
 import { Text } from "./components/ui.tsx";
 import { BotDetailsScreen } from "./features/botEditor/BotDetailsScreen.tsx";
 import { CreateBotScreen } from "./features/botEditor/CreateBotScreen.tsx";
@@ -175,66 +176,68 @@ function Shell() {
   const base = dark ? DarkTheme : DefaultTheme;
   return (
     <View className="flex-1 bg-panel">
-      <NavigationContainer
-        ref={navigationRef}
-        onReady={flushPendingNavigation}
-        theme={{
-          ...base,
-          colors: {
-            ...base.colors,
-            background: colors.panel,
-            card: colors.panel,
-            text: colors.ink,
-            border: colors.ink10,
-            primary: colors.ink,
-          },
-        }}
-      >
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Home" component={HomeScreen} />
-          <Stack.Screen name="Chat" component={ChatScreen} />
-          <Stack.Screen
-            name="BotDetails"
-            component={BotDetailsScreen}
-            options={{ presentation: "modal" }}
-          />
-          <Stack.Screen
-            name="CreateBot"
-            component={CreateBotScreen}
-            options={{ presentation: "modal" }}
-          />
-          <Stack.Screen
-            name="NewGroup"
-            component={NewGroupScreen}
-            options={{ presentation: "modal" }}
-          />
-          <Stack.Screen
-            name="GroupDetails"
-            component={GroupDetailsScreen}
-            options={{ presentation: "modal" }}
-          />
-          <Stack.Screen
-            name="GroupSettings"
-            component={GroupSettingsScreen}
-            options={{ presentation: "modal" }}
-          />
-          <Stack.Screen
-            name="Settings"
-            component={SettingsScreen}
-            options={{ presentation: "modal" }}
-          />
-          <Stack.Screen
-            name="Computer"
-            component={ComputerScreen}
-            options={{
-              presentation: "fullScreenModal",
-              animation: "slide_from_bottom",
-              // Dark in both themes. iOS asks the screen on top, whatever <StatusBar> says.
-              statusBarStyle: "light",
-            }}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
+      <MenuLayer>
+        <NavigationContainer
+          ref={navigationRef}
+          onReady={flushPendingNavigation}
+          theme={{
+            ...base,
+            colors: {
+              ...base.colors,
+              background: colors.panel,
+              card: colors.panel,
+              text: colors.ink,
+              border: colors.ink10,
+              primary: colors.ink,
+            },
+          }}
+        >
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Home" component={HomeScreen} />
+            <Stack.Screen name="Chat" component={ChatScreen} />
+            <Stack.Screen
+              name="BotDetails"
+              component={BotDetailsScreen}
+              options={{ presentation: "modal" }}
+            />
+            <Stack.Screen
+              name="CreateBot"
+              component={CreateBotScreen}
+              options={{ presentation: "modal" }}
+            />
+            <Stack.Screen
+              name="NewGroup"
+              component={NewGroupScreen}
+              options={{ presentation: "modal" }}
+            />
+            <Stack.Screen
+              name="GroupDetails"
+              component={GroupDetailsScreen}
+              options={{ presentation: "modal" }}
+            />
+            <Stack.Screen
+              name="GroupSettings"
+              component={GroupSettingsScreen}
+              options={{ presentation: "modal" }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={SettingsScreen}
+              options={{ presentation: "modal" }}
+            />
+            <Stack.Screen
+              name="Computer"
+              component={ComputerScreen}
+              options={{
+                presentation: "fullScreenModal",
+                animation: "slide_from_bottom",
+                // Dark in both themes. iOS asks the screen on top, whatever <StatusBar> says.
+                statusBarStyle: "light",
+              }}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </MenuLayer>
       <ReconnectPill />
       <PairingToast />
       <MessageMenu />
