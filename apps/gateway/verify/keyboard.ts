@@ -19,7 +19,12 @@ import * as Redacted from "effect/Redacted";
 
 import type { WindowInfo } from "../src/computer.ts";
 import { GatewayConfig } from "../src/config.ts";
-import { Desktops, layer as desktopsLayer, OUTPUT } from "../src/desktops/desktops.ts";
+import {
+  CLOSE_TIMEOUT_MS,
+  Desktops,
+  layer as desktopsLayer,
+  OUTPUT,
+} from "../src/desktops/desktops.ts";
 import { launchCommand } from "../src/launchApps.ts";
 import { layer as storeLayer } from "../src/store.ts";
 import { which } from "../src/providers/process.ts";
@@ -167,18 +172,30 @@ async function shortcuts(send: Send, page: Page) {
   ]);
 }
 
-/** One of the browsers takes its time to close, as on a slow machine: it stands still for a while. */
-function slowBrowser() {
-  const homes = NodePath.join(dataDir, "desktops");
-  const [lock] = NodeFS.readdirSync(homes)
-    .map((id) => NodePath.join(homes, id, "home/.config/chromium/SingletonLock"))
-    .filter((file) => NodeFS.lstatSync(file, { throwIfNoEntry: false }));
-  if (!lock) return; // another browser
-  const pid = Number(NodeFS.readlinkSync(lock).split("-").at(-1));
+const lockOf = (name: string) =>
+  NodePath.join(
+    dataDir,
+    "desktops",
+    `${name}-${process.pid}`,
+    "home/.config/chromium/SingletonLock",
+  );
+const lockedBy = (name: string): number | null => {
+  try {
+    return Number(NodeFS.readlinkSync(lockOf(name)).split("-").at(-1));
+  } catch {
+    return null; // not up yet, or another browser
+  }
+};
+
+/** A browser stands still for a while, as on a slow machine. */
+function holdUp(name: string, ms: number) {
+  const pid = lockedBy(name);
+  if (pid === null) return;
   process.kill(pid, "SIGSTOP");
-  setTimeout(() => process.kill(pid, "SIGCONT"), 3500);
+  setTimeout(() => process.kill(pid, "SIGCONT"), ms);
 }
 
+let closingSince = 0;
 const problem = await Effect.runPromise(
   Effect.gen(function* () {
     const desktops = yield* Desktops;
@@ -220,7 +237,8 @@ const problem = await Effect.runPromise(
     const inBrowser = (name: string, run: (send: Send, page: Page) => Promise<void>) => {
       const page = pages.page(name);
       return on(name, `${browser} http://${page.address}`, async (send, windows) => {
-        if (!(await page.until(() => true, 20_000))) return report(name, ["the page never opened"]);
+        // The first browser on a machine that has just started takes its time.
+        if (!(await page.until(() => true, 60_000))) return report(name, ["the page never opened"]);
         // Its script runs before its window is up, and a click beside it can open the desktop's menu,
         // which then has the pointer.
         for (let i = 0; i < 100 && !(await windows()).some((w) => w.title.startsWith("Keys")); i++)
@@ -267,15 +285,28 @@ const problem = await Effect.runPromise(
       ],
       { concurrency: "unbounded" },
     );
-    yield* Effect.sync(slowBrowser);
+    // One that's still starting when its desktop closes: its window is yet to come.
+    const late = yield* desktops.computerFor(`late-${process.pid}`);
+    yield* late.launch(browser);
+    for (let i = 0; i < 5000 && lockedBy("late") === null; i++) yield* Effect.sleep("2 millis");
+    holdUp("late", 1500);
+    // And one that takes its time to close.
+    holdUp("characters", 3500);
+    closingSince = Date.now();
     return null;
   }).pipe(
     Effect.scoped,
     Effect.provide(desktopsLayer.pipe(Layer.provideMerge(storeLayer), Layer.provideMerge(config))),
   ),
 );
+const closedAfter = Date.now() - closingSince;
 pages.close();
 if (!problem) {
+  // At the limit, something was left open and lost its screen.
+  report(
+    "desktops close once their apps are done",
+    closedAfter < CLOSE_TIMEOUT_MS ? [] : [`they used up the ${CLOSE_TIMEOUT_MS} ms there are`],
+  );
   // The desktops are gone by now. A browser that lost its screen before it could close says so, and
   // may have lost what was signed in to.
   const homes = NodePath.join(dataDir, "desktops");
@@ -285,10 +316,12 @@ if (!problem) {
       const { profile } = JSON.parse(NodeFS.readFileSync(NodePath.join(homes, file), "utf8"));
       return `${file.split("-")[0]}: ${profile?.exit_type ?? "it never got to say"}`;
     });
-  report(
-    "browsers close properly when their desktop does",
-    ends.filter((end) => !/: (Normal|SessionEnded)$/.test(end)),
-  );
+  report("browsers close properly when their desktop does", [
+    ...ends.filter((end) => !/: (Normal|SessionEnded)$/.test(end)),
+    ...["keys", "characters", "shortcuts", "late"]
+      .filter((name) => !ends.some((end) => end.startsWith(`${name}:`)))
+      .map((name) => `${name}: it left nothing behind`),
+  ]);
 }
 await sleep(500); // the desktops' browsers are closing their files
 NodeFS.rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
