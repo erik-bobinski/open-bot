@@ -1,3 +1,4 @@
+import { useMuted } from "@open-bot/client/state/attention";
 import { configurePlatform } from "@open-bot/client/platform";
 import type { ConnectionSettings } from "@open-bot/client/rpc/settings";
 import * as Device from "expo-device";
@@ -123,6 +124,8 @@ export function installMobilePlatform(): void {
     AppState.addEventListener("change", (state) => {
       if (state === "active") refreshPush();
     });
+    // The gateway only leaves out bots it knows are muted.
+    useMuted.subscribe(refreshPush);
     Notifications.addPushTokenListener((token) => {
       void loadSettings().then((s) => syncPush(s, String(token.data)));
     });

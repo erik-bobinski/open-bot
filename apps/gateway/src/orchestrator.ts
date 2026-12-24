@@ -672,6 +672,7 @@ export const make = Effect.gen(function* () {
             : plainText(`The cron run failed: ${error ?? "unknown error"}`);
       yield* Effect.forkDetach(
         push.notify({
+          botId: thread.botId,
           threadId,
           title: bot?.name ?? "Open Bot",
           ...(names.length ? { subtitle: `Cron · ${names.join(", ")}` } : {}),

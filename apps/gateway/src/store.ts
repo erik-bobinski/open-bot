@@ -164,7 +164,7 @@ export interface StoreShape {
    */
   readonly setDevicePushToken: (
     tokenHash: string,
-    push: { readonly token: string; readonly environment: PushEnvironment | null } | null,
+    push: Pick<PushTarget, "token" | "environment" | "muted"> | null,
   ) => Effect.Effect<boolean>;
   /** Paired devices that registered for remote notifications. */
   readonly listPushTargets: Effect.Effect<ReadonlyArray<PushTarget>>;
@@ -203,6 +203,8 @@ export interface PushTarget {
   readonly token: string;
   /** null until a send succeeds: try production, then sandbox. */
   readonly environment: PushEnvironment | null;
+  /** The bots it doesn't want to hear from. */
+  readonly muted: ReadonlyArray<string>;
 }
 
 export class Store extends Context.Service<Store, StoreShape>()("open-bot/Store") {}
@@ -409,6 +411,8 @@ export const make = Effect.gen(function* () {
         db.exec("ALTER TABLE devices ADD COLUMN push_token TEXT");
       if (!deviceColumns.includes("push_env"))
         db.exec("ALTER TABLE devices ADD COLUMN push_env TEXT");
+      if (!deviceColumns.includes("push_muted"))
+        db.exec("ALTER TABLE devices ADD COLUMN push_muted TEXT");
       if (!botColumns.includes("keep_desktop_running"))
         db.exec("ALTER TABLE bots ADD COLUMN keep_desktop_running INTEGER NOT NULL DEFAULT 0");
       if (!botColumns.includes("computer_desktop"))
@@ -926,22 +930,22 @@ export const make = Effect.gen(function* () {
         }
         return (
           run(
-            "UPDATE devices SET push_token = ?, push_env = ? WHERE token_hash = ?",
+            "UPDATE devices SET push_token = ?, push_env = ?, push_muted = ? WHERE token_hash = ?",
             push?.token ?? null,
             push?.environment ?? null,
+            push ? JSON.stringify(push.muted) : null,
             tokenHash,
           ).changes > 0
         );
       }),
     listPushTargets: Effect.sync(() =>
-      all("SELECT id, name, push_token, push_env FROM devices WHERE push_token IS NOT NULL").map(
-        (r): PushTarget => ({
-          deviceId: String(r.id),
-          deviceName: String(r.name),
-          token: String(r.push_token),
-          environment: r.push_env === "production" || r.push_env === "sandbox" ? r.push_env : null,
-        }),
-      ),
+      all("SELECT * FROM devices WHERE push_token IS NOT NULL").map((r): PushTarget => ({
+        deviceId: String(r.id),
+        deviceName: String(r.name),
+        token: String(r.push_token),
+        environment: r.push_env === "production" || r.push_env === "sandbox" ? r.push_env : null,
+        muted: r.push_muted ? (JSON.parse(String(r.push_muted)) as string[]) : [],
+      })),
     ),
     setPushEnvironment: (pushToken, environment) =>
       Effect.sync(

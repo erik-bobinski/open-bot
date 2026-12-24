@@ -1006,7 +1006,40 @@ async function deviceChecks(app) {
     expect(end === "close", "its connection is still open");
     page.close();
   });
-  // After the one above: it revokes the only device there is.
+  await check("a bot can be muted from its menu, and says so in the list", async () => {
+    const page = await openChat(browser, app, app.seeded.short, { theme: "dark" });
+    const menu = (item) =>
+      page.until(
+        `Alice's menu has "${item}"`,
+        (wanted) => {
+          const found = [...document.querySelectorAll("[role=menuitem]")].find(
+            (i) => i.textContent.trim() === wanted,
+          );
+          if (found) found.click();
+          else
+            [...document.querySelectorAll("button[data-drag-handle]")]
+              .find((row) => row.textContent.startsWith("Alice"))
+              ?.dispatchEvent(
+                new MouseEvent("contextmenu", { bubbles: true, clientX: 40, clientY: 40 }),
+              );
+          return Boolean(found);
+        },
+        item,
+      );
+    const muted = (is) =>
+      page.until(
+        is ? "Alice is shown as muted" : "Alice is no longer muted",
+        (wanted) => Boolean(document.querySelector("[aria-label=Muted]")) === wanted,
+        is,
+      );
+    await menu("Mute");
+    await muted(true);
+    await page.screenshot(path.join(out, "muted.png"));
+    await menu("Unmute");
+    await muted(false);
+    page.close();
+  });
+  // After the first one: that revokes the only device there is.
   await check("a new device is let in from the notice, by its code", async () => {
     const page = await openChat(browser, app, app.seeded.short, { theme: "light" });
     const { requestId, secret, code } = await post("request", { name: "New phone" });

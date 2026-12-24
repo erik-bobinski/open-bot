@@ -3,18 +3,25 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 import { describe, expect, it } from "vite-plus/test";
 
+import { GatewayConfig } from "./config.ts";
 import {
   type ApnsCredentials,
   type ApnsResponse,
   apnsPayload,
   deliver,
   loadCredentials,
+  make,
   plainText,
   providerToken,
+  Push,
   type PushMessage,
 } from "./push.ts";
+import * as Store from "./store.ts";
 
 const { privateKey, publicKey } = NodeCrypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
 const credentials: ApnsCredentials = {
@@ -24,6 +31,7 @@ const credentials: ApnsCredentials = {
   key: privateKey,
 };
 const message: PushMessage = {
+  botId: "bot-1",
   threadId: "thread-1",
   title: "Personal",
   subtitle: "Cron · Release watch",
@@ -43,6 +51,59 @@ const fakeApns = (answers: Array<ApnsResponse>) => {
 };
 
 describe("push", () => {
+  it("leaves out phones that muted the bot, until they unmute it", async () => {
+    const dataDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "open-bot-push-"));
+    NodeFS.mkdirSync(NodePath.join(dataDir, "apns"));
+    const pem = privateKey.export({ type: "pkcs8", format: "pem" });
+    NodeFS.writeFileSync(NodePath.join(dataDir, "apns/AuthKey.p8"), pem);
+    NodeFS.writeFileSync(
+      NodePath.join(dataDir, "apns/config.json"),
+      JSON.stringify({ keyId: credentials.keyId, teamId: credentials.teamId }),
+    );
+    const config = Layer.succeed(GatewayConfig, {
+      host: "127.0.0.1",
+      port: 0,
+      dataDir,
+      dbPath: NodePath.join(dataDir, "gateway.sqlite"),
+      token: Redacted.make("t"),
+      webDistDir: null,
+      defaultCwd: dataDir,
+      allowedOrigins: [],
+    });
+    const sent: string[] = [];
+    const push = Layer.effect(
+      Push,
+      make(async (_host, path) => {
+        sent.push(path.at(-1)!);
+        return { status: 200, reason: null };
+      }),
+    );
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const store = yield* Store.Store;
+        const register = (name: string, muted: string[]) =>
+          store.setDevicePushToken(name, {
+            token: name.repeat(64),
+            environment: "production",
+            muted,
+          });
+        for (const name of ["a", "b"]) yield* store.createDevice(name, name);
+        yield* register("a", ["another-bot"]);
+        yield* register("b", ["bot-1"]);
+        const { notify } = yield* Push;
+        yield* notify(message);
+        expect(sent.splice(0)).toEqual(["a"]);
+        yield* register("b", []);
+        yield* notify(message);
+        expect(sent).toEqual(["a", "b"]);
+      }).pipe(
+        Effect.provide(push.pipe(Layer.provideMerge(Store.layer), Layer.provide(config))),
+        Effect.scoped,
+      ),
+    );
+    NodeFS.rmSync(dataDir, { recursive: true, force: true });
+  });
+
   it("signs an ES256 provider token APNs can verify", () => {
     const jwt = providerToken(credentials, 1_800_000_000);
     const [header, claims, signature] = jwt.split(".");

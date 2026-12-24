@@ -358,4 +358,18 @@ describe("unread and notifications", () => {
     ).toMatchObject({ kind: "finished", body: "All set" });
     expect(attentionFor(thread({ status: "idle" }), thread({ status: "idle" }), bot)).toBeNull();
   });
+
+  it("a muted bot only speaks up when it's waiting", () => {
+    const before = thread({ status: "running" });
+    const after = (status: "idle" | "waiting" | "error") =>
+      attentionFor(
+        before,
+        thread({ status, lastMessagePreview: "All set" }),
+        { name: "Cody" },
+        true,
+      );
+    expect(after("idle")).toBeNull();
+    expect(after("error")).toBeNull();
+    expect(after("waiting")).toMatchObject({ kind: "waiting" });
+  });
 });

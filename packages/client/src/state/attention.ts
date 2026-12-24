@@ -40,11 +40,15 @@ export type Attention =
   | { readonly kind: "waiting"; readonly title: string; readonly body: string }
   | { readonly kind: "finished"; readonly title: string; readonly body: string };
 
-/** What (if anything) deserves a desktop notification when a thread changes. */
+/**
+ * What (if anything) deserves a desktop notification when a thread changes. A `muted` bot only speaks
+ * up when it's waiting for the user.
+ */
 export function attentionFor(
   prev: Thread | undefined,
   next: Thread,
   bot: Pick<Bot, "name"> | undefined,
+  muted = false,
 ): Attention | null {
   if (!prev) return null;
   const name = bot?.name ?? "Your bot";
@@ -52,6 +56,7 @@ export function attentionFor(
     return { kind: "waiting", title: `${name} is waiting for you`, body: "Permission required" };
   }
   if (
+    !muted &&
     prev.status === "running" &&
     (next.status === "idle" || next.status === "error") &&
     // A cron run with nothing to report finishes quietly: events, but nothing visible.
@@ -103,7 +108,8 @@ export function groupAttentionFor(
   };
 }
 
-// ── muted groups (this device) ───────────────────────────────────────────────
+// ── muted bots and groups (this device) ───────────────────────────────────────────────
+/** Its name is from when only groups could be. */
 const MUTED_KEY = "open-bot.mutedGroups";
 export const useMuted = create<{ ids: readonly string[] }>(() => ({
   ids: readJson(
@@ -112,9 +118,10 @@ export const useMuted = create<{ ids: readonly string[] }>(() => ({
     (v): v is string[] => Array.isArray(v) && v.every((id) => typeof id === "string"),
   ),
 }));
-export function toggleMuted(groupId: string): void {
+/** `id`: a bot's or a group's. */
+export function toggleMuted(id: string): void {
   const { ids } = useMuted.getState();
-  const next = ids.includes(groupId) ? ids.filter((id) => id !== groupId) : [...ids, groupId];
+  const next = ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id];
   useMuted.setState({ ids: next });
   writeJson(MUTED_KEY, next);
 }
@@ -237,7 +244,8 @@ export function startAttentionWatcher(): void {
     for (const thread of threads) {
       const old = before.threads[thread.id];
       if (old === thread) continue;
-      const attention = attentionFor(old, thread, state.bots[thread.botId]);
+      const muted = useMuted.getState().ids.includes(thread.botId);
+      const attention = attentionFor(old, thread, state.bots[thread.botId], muted);
       if (attention) notify(attention, thread.id, visibleSeq(thread));
     }
     syncBadge();

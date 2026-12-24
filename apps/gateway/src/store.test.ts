@@ -154,21 +154,31 @@ describe("citations", () => {
         const owner = yield* store.setDevicePushToken("not-a-device", {
           token: "aa",
           environment: null,
+          muted: [],
         });
         const saved = yield* store.setDevicePushToken("hash-phone", {
           token: "aa",
           environment: null,
+          muted: [],
         });
         const before = yield* store.listPushTargets;
         yield* store.setPushEnvironment("aa", "sandbox");
         const learned = yield* store.listPushTargets;
         // Re-paired: the same phone under a new device keeps one registration.
         yield* store.createDevice("iPhone 17", "hash-phone-2");
-        yield* store.setDevicePushToken("hash-phone-2", { token: "aa", environment: null });
+        yield* store.setDevicePushToken("hash-phone-2", {
+          token: "aa",
+          environment: null,
+          muted: [],
+        });
         const repaired = yield* store.listPushTargets;
         yield* store.dropPushToken("aa");
         const dropped = yield* store.listPushTargets;
-        yield* store.setDevicePushToken("hash-phone", { token: "bb", environment: "production" });
+        yield* store.setDevicePushToken("hash-phone", {
+          token: "bb",
+          environment: "production",
+          muted: [],
+        });
         yield* store.deleteDevice(phone.id);
         const revoked = yield* store.listPushTargets;
         return { owner, saved, before, learned, repaired, dropped, revoked, phone };
@@ -177,7 +187,13 @@ describe("citations", () => {
     expect(result.owner).toBe(false);
     expect(result.saved).toBe(true);
     expect(result.before).toEqual([
-      { deviceId: result.phone.id, deviceName: "iPhone 17", token: "aa", environment: null },
+      {
+        deviceId: result.phone.id,
+        deviceName: "iPhone 17",
+        token: "aa",
+        environment: null,
+        muted: [],
+      },
     ]);
     expect(result.learned[0]!.environment).toBe("sandbox");
     expect(result.repaired.map((t) => t.deviceId)).not.toContain(result.phone.id);

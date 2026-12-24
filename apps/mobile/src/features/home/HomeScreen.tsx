@@ -507,6 +507,7 @@ const BotEntry = memo(function BotEntry({
   ...props
 }: EntryProps & { bot: Bot; threads: ReadonlyArray<Thread> }) {
   const seen = useSeen((s) => s.seen);
+  const muted = useMuted((s) => s.ids.includes(bot.id));
   const canGroup = useGroups((s) => s.ready);
   // The thread the entry talks about: whoever needs you first, else the latest conversation.
   const focus =
@@ -546,6 +547,7 @@ const BotEntry = memo(function BotEntry({
         busyLine={focus?.status === "running" ? rowStatusLine(focus, view).text : undefined}
         at={focus && focus.lastSeq > 0 ? focus.updatedAt : null}
         unread={unread}
+        muted={muted}
         onOpen={() => {
           if (focus) openThread(focus.id);
           else openBot(bot.id).catch((e: unknown) => toast(errorText(e)));
@@ -557,6 +559,12 @@ const BotEntry = memo(function BotEntry({
             label: "Bot settings",
             icon: Settings,
             onPress: () => openDetails(false),
+          },
+          {
+            key: "mute",
+            label: muted ? "Unmute" : "Mute",
+            icon: muted ? Bell : BellOff,
+            onPress: () => toggleMuted(bot.id),
           },
           ...(canGroup
             ? [
