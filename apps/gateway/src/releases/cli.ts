@@ -308,7 +308,14 @@ async function makeStable(asked: string | undefined) {
   if (!releases(dataDir).includes(version))
     throw new Error(`There's no ${version} here. See \`status\` for the ones kept.`);
   // `+`: going back to an earlier version is how to pull a bad one.
-  capture("git", ["push", "-q", "origin", `+${commitOf(version)}:refs/heads/stable`]);
+  // It passed on GitHub; the pre-push hook is for what hasn't been anywhere yet.
+  capture("git", [
+    "push",
+    "-q",
+    "--no-verify",
+    "origin",
+    `+${commitOf(version)}:refs/heads/stable`,
+  ]);
   point(dataDir, "stable", version);
   console.log(`Stable is now ${version}.`);
   await sync();

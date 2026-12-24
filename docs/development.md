@@ -18,7 +18,8 @@ node apps/gateway/src/bin.ts serve --port 4774 --data-dir /tmp/open-bot-dev   # 
 pnpm --filter @open-bot/web dev                                                # UI with HMR
 ```
 
-Then the real apps, a few seconds each (GitHub runs all of this on every push, `checks.yml`):
+`pnpm run ready` runs what a change needs of all this before a push ([AGENTS.md](../AGENTS.md)). The parts,
+by themselves (GitHub runs all of it too, `checks.yml`):
 
 ```sh
 pnpm --filter @open-bot/web build && pnpm run verify                 # the web app, in a browser
