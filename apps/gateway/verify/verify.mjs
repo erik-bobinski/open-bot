@@ -440,6 +440,18 @@ async function layoutChecks(app) {
       () => document.querySelectorAll("[aria-label=Creatures] [role=radio]").length >= 16,
     );
     await page.screenshot(path.join(out, "new-bot.png"));
+    // They work in the background, so out of the box they don't stop to ask.
+    const form = await page.run(() => {
+      const dialog = document.querySelector("[role=dialog]");
+      const hint = [...dialog.querySelectorAll("*")].findLast((el) =>
+        el.textContent.startsWith("This bot can run commands"),
+      );
+      hint?.scrollIntoView({ block: "center" });
+      return dialog.innerText;
+    });
+    expect(form.includes("Full access"), "a new bot doesn't start with full access");
+    expect(form.includes("without asking"), "nothing says it won't ask");
+    await page.screenshot(path.join(out, "new-bot-settings.png"));
     await press("Cancel");
     await press("New");
     await page.until("the menu shows", () => document.querySelector("[role=menu]") !== null);
