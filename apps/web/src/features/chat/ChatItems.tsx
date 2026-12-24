@@ -188,6 +188,7 @@ function UserBubble({
         {item.citations?.length ? <SentCitations citations={item.citations} /> : null}
         {item.text ? (
           <div
+            data-item={item.id}
             className="max-w-full rounded-[20px] bg-bubble-user px-3.5 py-2 text-[16px] leading-6 break-words whitespace-pre-wrap text-bubble-user-fg"
             style={bubble ? { background: bubble.background, color: bubble.text } : undefined}
           >
@@ -252,7 +253,10 @@ function FromBotBubble({
       )}
       <div className="flex max-w-[85%] min-w-0 flex-col items-start gap-1 sm:max-w-[75%]">
         <span className="px-1 text-[13px] leading-[18px] text-ink-40">From {name}</span>
-        <div className="max-w-full rounded-[20px] bg-card px-3.5 py-2 text-[16px] leading-6 break-words whitespace-pre-wrap">
+        <div
+          data-item={item.id}
+          className="max-w-full rounded-[20px] bg-card px-3.5 py-2 text-[16px] leading-6 break-words whitespace-pre-wrap"
+        >
           {item.text}
         </div>
         {queued ? <span className="px-1 text-[13px] text-ink-60">Queued</span> : null}
@@ -413,6 +417,7 @@ function AssistantBubble({
     >
       <div className="flex max-w-[85%] min-w-0 flex-col items-start sm:max-w-[75%]">
         <div
+          data-item={item.id}
           // Selecting text in here offers "Cite" (Citations.tsx); finished replies only.
           {...(item.streaming ? {} : { "data-cite-item": item.id })}
           className="max-w-full min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2 text-[16px] leading-6"

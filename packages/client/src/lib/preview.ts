@@ -1,3 +1,5 @@
+import { plainLine } from "@open-bot/contracts";
+
 /** Convert gateway excerpts into compact, plain-text chat previews. */
 export function markdownPreview(markdown: string): string {
   let fence: string | undefined;
@@ -17,22 +19,11 @@ export function markdownPreview(markdown: string): string {
       if (closing < 0) continue;
       fence = undefined;
       const prose = afterFence.slice(closing + marker.length).trim();
-      if (prose) return stripInline(prose);
+      if (prose) return plainLine(prose);
       continue;
     }
-    const text = stripInline(line);
+    const text = plainLine(line);
     if (text) return text;
   }
   return hasCode ? "Code" : "";
-}
-
-function stripInline(line: string): string {
-  return line
-    .replace(/^\s*(?:#{1,6}\s+|>\s*|[-+*]\s+|\d+\.\s+)+/, "")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1")
-    .replace(/`+([^`]+)`+/g, "$1")
-    .replace(/(\*\*|__|~~|\*|_)(\S(?:.*?\S)?)\1/g, "$2")
-    .replace(/`+/g, "")
-    .trim();
 }

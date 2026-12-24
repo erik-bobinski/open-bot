@@ -2,6 +2,7 @@ import * as NodeCrypto from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 
 import type {
+  SearchHit,
   AppConnection,
   AppInput,
   MemoryNote,
@@ -33,6 +34,7 @@ import { type ChatMessage, containing, MESSAGE_COLUMNS, rowToMessage } from "./c
 import { GatewayConfig } from "./config.ts";
 import { GROUP_MIGRATIONS, type GroupDb, makeGroupDb } from "./groups/groupDb.ts";
 import * as Memory from "./memory/memoryDb.ts";
+import { searchMessages } from "./search.ts";
 
 /**
  * Durable state: bots, threads, and each thread's append-only event log.
@@ -115,6 +117,8 @@ export interface StoreShape {
   /** The agent knows everything in the chat up to now. */
   readonly markAgentSeen: (threadId: string, provider: ProviderKind) => Effect.Effect<void>;
 
+  /** Messages with every word of `query` in them, newest first (search.ts). */
+  readonly search: (query: string) => Effect.Effect<ReadonlyArray<SearchHit>>;
   /** A message in a chat by its id; null when there's none. */
   readonly messageOf: (threadId: string, itemId: string) => Effect.Effect<ChatMessage | null>;
   /** The user's latest message, or the latest with `words` in it. */
@@ -705,6 +709,7 @@ export const make = Effect.gen(function* () {
       all("SELECT * FROM threads ORDER BY updated_at DESC").map(rowToThread),
     ),
     groups: makeGroupDb(db),
+    search: (query) => Effect.sync(() => searchMessages(db, query)),
     getThread,
     createThread: (botId, title) =>
       Effect.sync(() => {

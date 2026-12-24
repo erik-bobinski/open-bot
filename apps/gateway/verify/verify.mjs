@@ -156,6 +156,7 @@ async function verifyBuild() {
     nameChecks(app),
     deviceChecks(app),
     sendChecks(app),
+    searchChecks(app),
     ruleChecks(app),
     updateChecks(app),
     ...(atOnce ? [keyboardChecks(app)] : []),
@@ -462,6 +463,50 @@ async function layoutChecks(app) {
     expect(!page.errors.length, page.errors.join("\n"));
     page.close();
   });
+}
+
+/** The search finds messages, and opens the chat at the one you pick, however far back it is. */
+async function searchChecks(app) {
+  const page = await openChat(await newBrowser(), app, app.seeded.short, { theme: "dark" });
+  await check("a message can be found and opened, far back in its chat", async () => {
+    await page.key("KeyK", "k", 75, { mod: true });
+    await page.until("the search opens", () =>
+      Boolean(document.querySelector("[role=combobox]") === document.activeElement),
+    );
+    await page.send("Input.insertText", { text: "needle haystack" });
+    const found = await page.until("the message is found", () => {
+      const rows = [...document.querySelectorAll('[aria-label="Messages"] [role=option]')];
+      return rows.length ? rows.map((row) => row.innerText) : null;
+    });
+    expect(found.length === 1, `found ${found.length}: ${found.join(" | ")}`);
+    expect(found[0].includes("You: The needle"), `it says ${found[0]}`);
+    const marked = await page.run(() =>
+      [...document.querySelectorAll('[aria-label="Messages"] b')].map((b) => b.innerText).join(),
+    );
+    expect(marked === "needle,haystack", `marked: ${marked}`);
+    await page.screenshot(path.join(out, "search.png"));
+    await page.key("Enter", "Enter", 13);
+    const place = await page.until("its chat opens at it", () => {
+      const message = document.querySelector('[data-item="needle"]')?.getBoundingClientRect();
+      const last = document.body.innerText.includes("Reply 400");
+      const ringed = document.querySelector('[data-item="needle"]')?.getAnimations().length > 0;
+      return message && message.top > 60 && message.bottom < innerHeight - 60
+        ? { last, ringed }
+        : null;
+    });
+    // And stays there: nothing pulls the chat back to its end.
+    await sleep(300);
+    const still = await page.run(() => {
+      const { top, bottom } = document
+        .querySelector('[data-item="needle"]')
+        .getBoundingClientRect();
+      return top > 60 && bottom < innerHeight - 60;
+    });
+    expect(place.last && still, "the chat moved away from it");
+    expect(place.ringed, "nothing shows which message it is");
+    await page.screenshot(path.join(out, "search-opened.png"));
+  });
+  page.close();
 }
 
 /** Reactions, replies and quotes: made here, kept by the gateway, there after a reload. */

@@ -20,6 +20,8 @@ import { errorText, openRow } from "@open-bot/client/state/actions";
 import { groupTitle, useGroups } from "@open-bot/client/state/groups";
 import { useActivity } from "@open-bot/client/state/activity";
 import { rosterRows, usePinned } from "@open-bot/client/state/roster";
+import { matches, openHit, useMessageSearch } from "@open-bot/client/state/search";
+import { shortTime } from "@open-bot/client/lib/time";
 import { toast } from "@open-bot/client/state/toast";
 import {
   openNewGroup,
@@ -32,8 +34,8 @@ import {
 } from "../../state/ui.ts";
 import { filterPalette } from "./filter.ts";
 
-type Section = "Chats" | "Actions";
-const sections: readonly Section[] = ["Chats", "Actions"];
+type Section = "Chats" | "Actions" | "Messages";
+const sections: readonly Section[] = ["Chats", "Actions", "Messages"];
 
 interface Entry {
   id: string;
@@ -42,8 +44,10 @@ interface Entry {
   preview?: string;
   keywords?: string;
   icon: ComponentType<{ className?: string }>;
-  avatar?: Parameters<typeof BlobAvatar>[0]["avatar"];
-  chat?: Group;
+  avatar?: Parameters<typeof BlobAvatar>[0]["avatar"] | undefined;
+  chat?: Group | undefined;
+  /** A message that was found: when it's from. */
+  at?: number;
   run: () => void | Promise<void>;
 }
 
@@ -140,7 +144,32 @@ function CommandPalette() {
       run: () => setComputerOpen(true),
     },
   ];
-  const filtered = filterPalette(entries, query);
+  const messages = useMessageSearch(query).flatMap((hit): Entry[] => {
+    const chat = groupChats.groups[hit.threadId];
+    const bot = bots[threads[hit.threadId]?.botId ?? ""];
+    if (!chat && !bot) return [];
+    // In a chat with one bot, only "You" needs saying.
+    const by =
+      hit.botId === undefined
+        ? "You"
+        : chat || hit.botId !== bot?.id
+          ? bots[hit.botId]?.name
+          : null;
+    return [
+      {
+        id: `message-${hit.threadId}-${hit.itemId}`,
+        group: "Messages",
+        title: chat ? groupTitle(chat, bots) : bot!.name,
+        preview: by ? `${by}: ${hit.text}` : hit.text,
+        icon: BotIcon,
+        avatar: bot?.avatar,
+        chat,
+        at: hit.at,
+        run: () => openHit(hit),
+      },
+    ];
+  });
+  const filtered = [...filterPalette(entries, query), ...messages];
   const active = filtered[Math.min(index, filtered.length - 1)];
   useLayoutEffect(() => {
     if (active) document.getElementById(active.id)?.scrollIntoView({ block: "nearest" });
@@ -166,14 +195,14 @@ function CommandPalette() {
         <input
           data-autofocus
           autoComplete="off"
-          aria-label="Search chats and actions"
+          aria-label="Search chats, messages and actions"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded
           aria-controls="palette-results"
           aria-activedescendant={active?.id}
           value={query}
-          placeholder="Search chats and actions"
+          placeholder="Search chats and messages"
           onChange={(e) => {
             setQuery(e.target.value);
             setIndex(0);
@@ -232,9 +261,28 @@ function CommandPalette() {
                     </span>
                   )}
                   <div className="min-w-0 flex-1 text-[14px] leading-[20px]">
-                    <div className="truncate font-medium">{entry.title}</div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="min-w-0 flex-1 truncate font-medium">{entry.title}</span>
+                      {entry.at === undefined ? null : (
+                        <span className="shrink-0 text-[13px] text-ink-40">
+                          {shortTime(entry.at)}
+                        </span>
+                      )}
+                    </div>
                     {entry.preview ? (
-                      <div className="truncate text-ink-60">{entry.preview}</div>
+                      <div className="truncate text-ink-60">
+                        {entry.at === undefined
+                          ? entry.preview
+                          : matches(entry.preview, query).map((run, i) =>
+                              run.match ? (
+                                <b key={i} className="font-medium text-ink">
+                                  {run.text}
+                                </b>
+                              ) : (
+                                run.text
+                              ),
+                            )}
+                      </div>
                     ) : null}
                   </div>
                 </div>

@@ -60,23 +60,26 @@ const setLoadingOlder = (threadId: string, loadingOlder: boolean) =>
     return view ? { [threadId]: { ...view, loadingOlder } } : {};
   });
 
-/** Fetches the page before what's loaded and rebuilds the view with it in front. */
-export async function loadOlder(threadId: string): Promise<void> {
+/**
+ * Fetches the page before what's loaded and rebuilds the view with it in front. Resolves to whether
+ * there's more of the chat now.
+ */
+export async function loadOlder(threadId: string, limit = HISTORY_PAGE): Promise<boolean> {
   const view = getThreadView(threadId);
-  if (view.firstSeq <= 1 || view.loadingOlder || !view.synchronized) return;
+  if (view.firstSeq <= 1 || view.loadingOlder || !view.synchronized) return false;
   setLoadingOlder(threadId, true);
   try {
     const page = await call((c) =>
       c["threads.history"]({
         threadId,
         beforeSeq: view.firstSeq,
-        limit: HISTORY_PAGE,
+        limit,
         knows: LATER_EVENTS,
       }),
     );
     const current = getThreadView(threadId);
     // Dropped (chat deleted) or another fetch already went further back while this one ran.
-    if (!useThreadViews.getState()[threadId] || current.firstSeq <= page.firstSeq) return;
+    if (!useThreadViews.getState()[threadId] || current.firstSeq <= page.firstSeq) return false;
     const log = [
       ...page.events.filter((e) => e.seq < current.firstSeq),
       ...(logs.get(threadId) ?? []),
@@ -95,8 +98,9 @@ export async function loadOlder(threadId: string): Promise<void> {
         loadingOlder: false,
       },
     });
+    return true;
   } catch {
-    // Scrolling up again retries.
+    return false; // Scrolling up again retries.
   } finally {
     setLoadingOlder(threadId, false);
   }

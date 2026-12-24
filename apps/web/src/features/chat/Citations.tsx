@@ -208,14 +208,19 @@ export function SentCitations({ citations }: { citations: ReadonlyArray<Citation
   );
 }
 
+/** Scrolls to a message and rings it for a moment. */
+export function flash(message: Element, behavior: ScrollBehavior = "instant") {
+  message.scrollIntoView({ block: "center", behavior });
+  message.classList.remove("cite-flash");
+  void message.clientWidth; // restart the animation
+  message.classList.add("cite-flash");
+}
+
 function jumpToReply(itemId: string) {
   const el = document.querySelector<HTMLElement>(`[data-cite-item="${CSS.escape(itemId)}"]`);
   if (!el) {
     toast("Scroll up to load the cited response, then try again.");
     return;
   }
-  el.scrollIntoView({ block: "center", behavior: "smooth" });
-  el.classList.remove("cite-flash");
-  void el.offsetWidth; // restart the animation
-  el.classList.add("cite-flash");
+  flash(el, "smooth");
 }

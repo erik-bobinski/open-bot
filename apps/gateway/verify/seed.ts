@@ -184,6 +184,17 @@ const program = Effect.gen(function* () {
     },
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);
+  // Too long to load at once, with one message to look for near its start.
+  const history = yield* store.createThread(bob.id, "History");
+  for (let i = 1; i <= 400; i++)
+    yield* add(history.id, [
+      i === 5
+        ? { _tag: "UserMessage", itemId: "needle", text: "The needle is in this haystack" }
+        : { _tag: "UserMessage", itemId: `u${i}`, text: `Note ${i}` },
+      { _tag: "TurnStarted", turnId: `t${i}` },
+      { _tag: "AssistantMessage", itemId: `a${i}`, text: `Reply ${i}` },
+      { _tag: "TurnFinished", turnId: `t${i}`, status: "completed", error: null },
+    ]);
   // A bot with a computer of its own, for typing on it through the app.
   const typist = yield* store.createBot({
     ...bot("Typist", { shape: "robot", color: "blue" }),
@@ -208,6 +219,7 @@ const program = Effect.gen(function* () {
       cards: cards.id,
       names: names.id,
       computer: computer.id,
+      history: history.id,
     }),
   );
 });
