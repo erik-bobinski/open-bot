@@ -1,21 +1,23 @@
-import { usePendingPairings } from "@open-bot/client/state/devices";
+import type { PairingRequest } from "@open-bot/contracts";
+import { formatCode } from "@open-bot/client/rpc/pairing";
+import { useAnswer, usePendingPairings } from "@open-bot/client/state/devices";
 import { Laptop } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
+import { View } from "react-native";
+import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Icon, Text } from "../../components/ui.tsx";
-import { navigate, navigationRef } from "../../navigation.ts";
+import { Button, Icon, Text } from "../../components/ui.tsx";
+import { navigationRef } from "../../navigation.ts";
+import { useColors } from "../../theme.ts";
 
 /**
- * Web's PairingToast: "<device> wants to connect · Review", floating above the app while a
- * pairing request waits (polled every 30s, like web). Hidden while Settings is open, where the
- * request is already shown. Mount once next to <ReconnectPill /> in the Shell.
+ * Web's PairingToast: "<device> wants to connect", its code to compare, and Approve, floating above
+ * the app while a request waits. Hidden while Settings is open, where the request is already shown.
+ * Mount once next to <ReconnectPill /> in the Shell.
  */
 export function PairingToast() {
-  const { pending } = usePendingPairings(30000);
-  const insets = useSafeAreaInsets();
+  const { pending, answer } = usePendingPairings(4000);
   const [inSettings, setInSettings] = useState(false);
   useEffect(() => {
     const update = () =>
@@ -28,31 +30,53 @@ export function PairingToast() {
   }, []);
   const first = pending[0];
   if (!first || inSettings) return null;
+  return <PairingCard key={first.code} request={first} more={pending.length - 1} answer={answer} />;
+}
+
+function PairingCard({
+  request,
+  more,
+  answer,
+}: {
+  request: PairingRequest;
+  more: number;
+  answer: (code: string, approve: boolean) => Promise<void>;
+}) {
+  const insets = useSafeAreaInsets();
+  const colors = useColors();
+  const { ready, say } = useAnswer(request, answer);
   return (
     <Animated.View
-      entering={FadeInDown.duration(200)}
-      exiting={FadeOutDown.duration(150)}
+      entering={FadeInUp.duration(200)}
+      exiting={FadeOutUp.duration(150)}
       pointerEvents="box-none"
       className="absolute inset-x-4 items-center"
-      style={{ bottom: insets.bottom + 24 }}
+      style={{ top: insets.top + 64 }}
     >
       <View
         accessibilityRole="alert"
-        className="max-w-[520px] flex-row items-center gap-3 rounded-full bg-computer-bar py-1.5 pr-1.5 pl-4 shadow-lg"
+        className="w-full max-w-[340px] items-center rounded-[24px] border-[0.5px] border-line bg-elevated p-4 shadow-lg"
       >
-        <Icon icon={Laptop} size={18} color="rgba(255,255,255,0.8)" />
-        <Text className="min-w-0 shrink text-[15px] text-white" numberOfLines={1}>
-          <Text className="text-[15px] font-medium text-white">{first.name}</Text> wants to connect
-          {pending.length > 1 ? ` (+${pending.length - 1} more)` : ""}
+        <View className="max-w-full flex-row items-center gap-2">
+          <Icon icon={Laptop} size={18} color={colors.ink60} />
+          <Text className="min-w-0 shrink text-[16px]" numberOfLines={1}>
+            <Text className="text-[16px] font-medium">{request.name}</Text> wants to connect
+          </Text>
+        </View>
+        <Text className="mt-1.5 font-mono text-[30px] leading-[38px] font-semibold">
+          {formatCode(request.code)}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Review ${first.name}'s request`}
-          onPress={() => navigate("Settings", { section: "devices" })}
-          className="h-8 justify-center rounded-full bg-white px-3.5 active:opacity-80"
-        >
-          <Text className="text-[15px] font-medium text-[#141414]">Review</Text>
-        </Pressable>
+        <Text className="mt-1 text-center text-[14px] leading-[20px] text-ink-60">
+          Approve it if it shows this code.{more ? ` ${more} more waiting.` : ""}
+        </Text>
+        <View className="mt-3.5 w-full flex-row gap-2">
+          <Button className="flex-1" variant="tonal" disabled={!ready} onPress={() => say(false)}>
+            Deny
+          </Button>
+          <Button className="flex-1" variant="primary" disabled={!ready} onPress={() => say(true)}>
+            Approve
+          </Button>
+        </View>
       </View>
     </Animated.View>
   );

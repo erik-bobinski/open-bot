@@ -6,6 +6,7 @@ import { useIsConnected } from "../rpc/hooks.ts";
 import { probeAuth } from "../rpc/probe.ts";
 import type { ConnectionSettings } from "../rpc/settings.ts";
 import { useConnection } from "./connection.ts";
+import { toast } from "./toast.ts";
 
 /** Polls pending pairing requests while connected (cheap: in-memory on the gateway). */
 export function usePendingPairings(intervalMs: number, enabled = true) {
@@ -27,7 +28,44 @@ export function usePendingPairings(intervalMs: number, enabled = true) {
       clearInterval(t);
     };
   }, [connected, enabled, intervalMs, refresh]);
-  return { pending, refresh };
+  /** Lets the device in, or turns it away. */
+  const answer = useCallback(
+    async (code: string, approve: boolean) => {
+      try {
+        if (approve) await call((c) => c["pairing.approve"]({ code }));
+        else await call((c) => c["pairing.deny"]({ code }));
+      } finally {
+        await refresh();
+      }
+    },
+    [refresh],
+  );
+  return { pending, refresh, answer };
+}
+
+/**
+ * A device's request, for a notice that comes up by itself: its buttons wait a moment, so a click
+ * meant for what was there before doesn't let anyone in.
+ */
+export function useAnswer(
+  request: PairingRequest,
+  answer: (code: string, approve: boolean) => Promise<void>,
+) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), 600);
+    return () => clearTimeout(timer);
+  }, []);
+  return {
+    ready,
+    say: (approve: boolean) => {
+      setReady(false);
+      void answer(request.code, approve).catch((e: unknown) => {
+        toast(e instanceof Error ? e.message : String(e));
+        setReady(true);
+      });
+    },
+  };
 }
 
 const touchedBetween = (
