@@ -167,6 +167,18 @@ describe("cron push notifications", () => {
     expect(sent.map((m) => m.body)).toEqual(["The cron run failed: rate limited"]);
   });
 
+  it("says in the list why it failed, until the bot says something again", async () => {
+    const failed = run(["All quiet.", new Error("You've hit your usage limit.")]);
+    const { thread } = await Effect.runPromise(scenario(2).pipe(Effect.provide(failed.layer)));
+    expect(thread).toMatchObject({
+      status: "error",
+      lastMessagePreview: "You've hit your usage limit.",
+    });
+    const after = run([new Error("You've hit your usage limit."), "Back again."]);
+    const later = await Effect.runPromise(scenario(2).pipe(Effect.provide(after.layer)));
+    expect(later.thread).toMatchObject({ status: "idle", lastMessagePreview: "Back again." });
+  });
+
   it("doesn't try when push isn't set up on the gateway", async () => {
     const { sent, layer } = run(["News!"], { configured: false });
     await Effect.runPromise(scenario(1).pipe(Effect.provide(layer)));

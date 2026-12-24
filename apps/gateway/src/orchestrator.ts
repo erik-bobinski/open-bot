@@ -624,6 +624,9 @@ export const make = Effect.gen(function* () {
           const ended = yield* store.getThread(threadId);
           if (ended && ![...turnBots].some(([id, bot]) => id !== threadId && bot === ended.botId))
             releaseBot(ended.botId);
+          // The chat's line in the list is red then: it says why, not what the bot said last.
+          if (event.status === "failed" && event.error)
+            yield* store.patchThread(threadId, { lastMessagePreview: preview(event.error) });
           return yield* setStatus(threadId, event.status === "failed" ? "error" : "idle");
         }
         case "AssistantMessage":
