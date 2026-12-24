@@ -65,10 +65,10 @@ export function attentionFor(
     return {
       kind: "finished",
       title: name,
+      // When it failed, that's the reason.
       body:
-        next.status === "error"
-          ? "The last turn failed."
-          : markdownPreview(next.lastMessagePreview) || "Finished.",
+        markdownPreview(next.lastMessagePreview) ||
+        (next.status === "error" ? "The last turn failed." : "Finished."),
     };
   }
   return null;
