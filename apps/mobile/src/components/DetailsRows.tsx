@@ -5,6 +5,10 @@ import { Pressable, View } from "react-native";
 import { useColors } from "../theme.ts";
 import { Icon, Text, Toggle } from "./ui.tsx";
 
+/** A row's value: "None", "1 file", "12 files", or nothing while it isn't known. */
+export const howMany = (n: number | undefined, one: string, more: string): string | undefined =>
+  n === undefined ? undefined : n === 0 ? "None" : `${n} ${n === 1 ? one : more}`;
+
 /** Rows of a details page that belong together, in one card. */
 export function RowGroup({ children, hint }: { children: ReactNode; hint?: string }) {
   return (

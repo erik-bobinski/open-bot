@@ -384,37 +384,6 @@ export const GroupLabel = ({ children, first }: { children: ReactNode; first?: b
   </Text>
 );
 
-/** Pill tabs: the current one sits on a filled pill. */
-export function Tabs<T extends string>({
-  value,
-  onChange,
-  options,
-  className,
-}: {
-  value: T;
-  onChange: (value: T) => void;
-  options: ReadonlyArray<readonly [T, string]>;
-  className?: string;
-}) {
-  return (
-    <View accessibilityRole="tablist" className={cx("flex-row items-center gap-1", className)}>
-      {options.map(([id, label]) => (
-        <Pressable
-          key={id}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: value === id }}
-          onPress={() => onChange(id)}
-          className={cx("h-8 justify-center rounded-full px-3.5", value === id && "bg-field")}
-        >
-          <Text className={cx("text-[15px]", value === id ? "text-ink" : "text-ink-60")}>
-            {label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 /** A group's label with an optional action on the right (web's SectionLabel). */
 export function SectionLabel({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (

@@ -3,119 +3,135 @@ import { errorText, openBot } from "@open-bot/client/state/actions";
 import { useActivity } from "@open-bot/client/state/activity";
 import { toggleMuted, useMuted } from "@open-bot/client/state/attention";
 import { groupTitle, presenceText, updateGroup, useGroups } from "@open-bot/client/state/groups";
+import { useBotLibrary } from "@open-bot/client/state/knowledge";
 import { toast } from "@open-bot/client/state/toast";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
-import { Plus, Settings, Trash2, X } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationProp,
+} from "@react-navigation/native-stack";
+import { Bell, FolderOpen, Plus, Trash2, UsersRound } from "lucide-react-native";
+import { createContext, use, useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
-import { GroupAvatar, PHASE_BLOB } from "../../components/GroupAvatar.tsx";
 import {
-  Button,
-  ConfirmSheet,
-  cx,
-  Icon,
-  IconButton,
-  PANE_CARD,
-  SectionLabel,
-  Sheet,
-  Tabs,
-  Text,
-  Toggle,
-} from "../../components/ui.tsx";
+  DetailsHead,
+  howMany,
+  PageRow,
+  RowGroup,
+  SwitchRow,
+} from "../../components/DetailsRows.tsx";
+import { GroupAvatar, PHASE_BLOB } from "../../components/GroupAvatar.tsx";
+import { SheetPage } from "../../components/SheetPage.tsx";
+import { Button, ConfirmSheet, cx, Icon, PANE_CARD, Sheet, Text } from "../../components/ui.tsx";
 import { navigate, type RootStackParams } from "../../navigation.ts";
 import { useColors } from "../../theme.ts";
 import { LibraryTab } from "../botEditor/LibraryTab.tsx";
 import { aboutBot, BotLine } from "./BotPick.tsx";
 import { DeleteGroupSheet } from "./DeleteGroupSheet.tsx";
 
+type Pages = { Overview: undefined; Members: undefined; Library: undefined };
+const Stack = createNativeStackNavigator<Pages>();
+
+const GroupContext = createContext<Group | null>(null);
+/** The group the sheet is about. */
+const useGroup = (): Group => use(GroupContext)!;
+
 /**
- * A group's details (web's GroupDetails) as an iOS sheet, like a bot's: who's in it, what it's for,
- * its files. The gear opens its settings.
+ * A group's details (web's GroupDetails) as an iOS sheet, laid out like a bot's: what it is, then who's
+ * in it, its files and its notifications. Edit opens its settings.
  */
 export function GroupDetailsScreen() {
   const navigation = useNavigation();
   const { params } = useRoute<RouteProp<RootStackParams, "GroupDetails">>();
   const group = useGroups((s) => s.groups[params.groupId]);
-  const [tab, setTab] = useState<"members" | "library">("members");
   // Deleted (here or on another device): close.
   useEffect(() => {
     if (!group && navigation.canGoBack()) navigation.goBack();
   }, [group, navigation]);
   if (!group) return <View className="flex-1 bg-panel" />;
-  const openSettings = () => navigate("GroupSettings", { groupId: group.id });
   return (
-    <View className="flex-1 bg-panel">
-      <View className="h-14 flex-row items-center gap-2 px-3">
-        <IconButton label="Group settings" icon={Settings} round onPress={openSettings} />
-        <View className="flex-1" />
-        <IconButton label="Close" icon={X} size={22} round onPress={() => navigation.goBack()} />
-      </View>
-      <ScrollView
-        className="flex-1"
-        keyboardShouldPersistTaps="handled"
-        contentContainerClassName="gap-6 px-4 pb-10"
-      >
-        <Profile group={group} tab={tab} onTab={setTab} onOpenSettings={openSettings} />
-        {tab === "library" ? (
-          <LibraryTab id={group.id} name="this group" />
-        ) : (
-          <>
-            {group.description ? (
-              <View>
-                <SectionLabel>What it's for</SectionLabel>
-                <Text className={cx(PANE_CARD, "px-3.5 py-3 text-[15px] leading-[22px]")}>
-                  {group.description}
-                </Text>
-              </View>
-            ) : null}
-            <Members group={group} />
-            <ChatOptions group={group} />
-          </>
-        )}
-      </ScrollView>
-    </View>
+    <GroupContext value={group}>
+      <Stack.Navigator key={group.id} screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Overview" component={Overview} />
+        <Stack.Screen name="Members" component={MembersPage} />
+        <Stack.Screen name="Library" component={LibraryPage} />
+      </Stack.Navigator>
+    </GroupContext>
   );
 }
 
-function Profile({
-  group,
-  tab,
-  onTab,
-  onOpenSettings,
-}: {
-  group: Group;
-  tab: "members" | "library";
-  onTab: (tab: "members" | "library") => void;
-  onOpenSettings: () => void;
-}) {
+function Overview() {
+  const group = useGroup();
+  const pages = useNavigation<NativeStackNavigationProp<Pages>>();
   const title = useActivity((s) => groupTitle(group, s.bots));
+  const files = useBotLibrary(group.id).items?.length;
+  const muted = useMuted((s) => s.ids.includes(group.id));
+  const [deleting, setDeleting] = useState(false);
+  const bots = group.memberIds.length;
   return (
-    <View className="items-center gap-1">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Group settings"
-        onPress={onOpenSettings}
-      >
-        {({ pressed }) => <GroupAvatar group={group} size={72} hopping={pressed} />}
-      </Pressable>
-      <Text className="mt-2 text-center text-[19px] leading-6 font-medium" numberOfLines={2}>
-        {title}
-      </Text>
-      <Text className="text-[14px] leading-[20px] text-ink-60">
-        {group.memberIds.length === 1 ? "1 bot" : `${group.memberIds.length} bots`} and you
-      </Text>
-      <Tabs
-        className="mt-3"
-        value={tab}
-        onChange={onTab}
-        options={[
-          ["members", "Members"],
-          ["library", "Library"],
-        ]}
+    <SheetPage>
+      <DetailsHead
+        picture={<GroupAvatar group={group} size={88} />}
+        name={title}
+        about={group.description || `${bots === 1 ? "1 bot" : `${bots} bots`} and you`}
+        onEdit={() => navigate("GroupSettings", { groupId: group.id })}
       />
-    </View>
+      <RowGroup>
+        <PageRow
+          icon={UsersRound}
+          label="Members"
+          value={bots === 1 ? "1 bot" : `${bots} bots`}
+          onPress={() => pages.navigate("Members")}
+        />
+        <PageRow
+          icon={FolderOpen}
+          label="Library"
+          value={howMany(files, "file", "files")}
+          onPress={() => pages.navigate("Library")}
+        />
+      </RowGroup>
+      <RowGroup
+        hint={
+          muted
+            ? "On this device, you only hear from it when a bot needs you."
+            : "When a bot writes or needs you, on this device."
+        }
+      >
+        <SwitchRow
+          icon={Bell}
+          label="Notifications"
+          checked={!muted}
+          onChange={() => toggleMuted(group.id)}
+        />
+      </RowGroup>
+      <RowGroup>
+        <PageRow
+          icon={Trash2}
+          label="Delete group chat…"
+          danger
+          onPress={() => setDeleting(true)}
+        />
+      </RowGroup>
+      <DeleteGroupSheet group={group} visible={deleting} onClose={() => setDeleting(false)} />
+    </SheetPage>
+  );
+}
+
+function LibraryPage() {
+  return (
+    <SheetPage title="Library">
+      <LibraryTab id={useGroup().id} name="this group" />
+    </SheetPage>
+  );
+}
+
+function MembersPage() {
+  return (
+    <SheetPage title="Members">
+      <Members group={useGroup()} />
+    </SheetPage>
   );
 }
 
@@ -147,7 +163,6 @@ function Members({ group }: { group: Group }) {
 
   return (
     <View>
-      <SectionLabel>Members</SectionLabel>
       <View className={cx(PANE_CARD, "p-1")}>
         {members.map((bot) => {
           const turn = group.turns.find((t) => t.botId === bot.id);
@@ -257,37 +272,6 @@ function Members({ group }: { group: Group }) {
         It stops reading this chat and forgets where it was in it. Its messages stay, and you can
         add it back later.
       </ConfirmSheet>
-    </View>
-  );
-}
-
-function ChatOptions({ group }: { group: Group }) {
-  const colors = useColors();
-  const muted = useMuted((s) => s.ids.includes(group.id));
-  const [confirming, setConfirming] = useState(false);
-  return (
-    <View>
-      <SectionLabel>This chat</SectionLabel>
-      <View className={cx(PANE_CARD, "p-1")}>
-        <View className="min-h-[52px] flex-row items-center gap-3 px-2.5 py-1.5">
-          <View className="min-w-0 flex-1">
-            <Text className="text-[15px] leading-5">Mute</Text>
-            <Text className="text-[14px] leading-[19px] text-ink-40">
-              On this device, only when a bot needs you
-            </Text>
-          </View>
-          <Toggle label="Mute" checked={muted} onChange={() => toggleMuted(group.id)} />
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setConfirming(true)}
-          className="min-h-[52px] flex-row items-center gap-3 rounded-lg px-2.5 active:bg-pressed"
-        >
-          <Icon icon={Trash2} size={18} color={colors.red} />
-          <Text className="text-[15px] text-red">Delete group chat…</Text>
-        </Pressable>
-      </View>
-      <DeleteGroupSheet group={group} visible={confirming} onClose={() => setConfirming(false)} />
     </View>
   );
 }

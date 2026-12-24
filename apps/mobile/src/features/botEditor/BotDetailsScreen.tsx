@@ -31,7 +31,13 @@ import { createContext, use, useEffect, useRef, useState, type ComponentRef } fr
 import { type ScrollView, View } from "react-native";
 
 import { BlobAvatar, blobStateFor } from "../../components/BlobAvatar.tsx";
-import { DetailsHead, PageRow, RowGroup, SwitchRow } from "../../components/DetailsRows.tsx";
+import {
+  DetailsHead,
+  howMany,
+  PageRow,
+  RowGroup,
+  SwitchRow,
+} from "../../components/DetailsRows.tsx";
 import { SheetHeader } from "../../components/SheetHeader.tsx";
 import { LeaveButton, SheetPage } from "../../components/SheetPage.tsx";
 import { Button, IconButton, MenuSheet, Text } from "../../components/ui.tsx";
@@ -105,9 +111,6 @@ export function BotDetailsScreen() {
   );
 }
 
-const count = (n: number | undefined, one: string, more: string): string | undefined =>
-  n === undefined ? undefined : n === 0 ? "None" : `${n} ${n === 1 ? one : more}`;
-
 function Overview() {
   const bot = useBot();
   const pages = usePages();
@@ -142,7 +145,7 @@ function Overview() {
         <PageRow
           icon={FolderOpen}
           label="Library"
-          value={count(files, "file", "files")}
+          value={howMany(files, "file", "files")}
           onPress={() => pages.navigate("Library")}
         />
         <PageRow
@@ -154,7 +157,7 @@ function Overview() {
         <PageRow
           icon={Plug}
           label="Apps"
-          value={count(apps, "app", "apps")}
+          value={howMany(apps, "app", "apps")}
           onPress={() => pages.navigate("Apps")}
         />
       </RowGroup>
@@ -162,13 +165,13 @@ function Overview() {
         <PageRow
           icon={Clock}
           label="Crons"
-          value={count(crons, "on", "on")}
+          value={howMany(crons, "on", "on")}
           onPress={() => pages.navigate("Crons")}
         />
         <PageRow
           icon={BookOpen}
           label="Knowledge"
-          value={count(
+          value={howMany(
             profile && rules ? profile.length + rules.length : undefined,
             "note",
             "notes",
