@@ -32,15 +32,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { create } from "zustand";
 
-import {
-  afterKeyboardHides,
-  BAR_TEXT_GROWS,
-  Button,
-  cx,
-  Icon,
-  Sheet,
-  type MenuItem,
-} from "../../components/ui.tsx";
+import { afterKeyboardHides, Button, cx, Sheet, type MenuItem } from "../../components/ui.tsx";
+import { MenuCard, menuHeight, useMenuWidth } from "../../components/MenuCard.tsx";
 import { openHome } from "../../navigation.ts";
 import { useColors } from "../../theme.ts";
 import { SelectableMarkdown } from "./Markdown.tsx";
@@ -190,14 +183,13 @@ export function MessageMenu() {
 }
 
 const ROW = 44;
-const DIVIDER = 17;
-const PADDING = 10;
 const SLOT = 46;
 
 function Lifted({ held }: { held: Held }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const menuWidth = useMenuWidth(238);
   const mine = useThreadViews((s) => s[held.threadId]?.reactions[held.itemId]?.user);
   const items = actionsFor(held);
   const at = menuLayout({
@@ -205,10 +197,7 @@ function Lifted({ held }: { held: Held }) {
     insets,
     bubble: held.box,
     bar: held.reply ? { width: REACTIONS.length * SLOT + 16, height: 56 } : null,
-    menu: {
-      width: 238 * Math.max(1, Math.min(fontScale, BAR_TEXT_GROWS)),
-      height: items.length * ROW + items.filter((i) => i.divider).length * DIVIDER + 2 * PADDING,
-    },
+    menu: { width: menuWidth, height: menuHeight(items, ROW) },
     yours: held.yours,
   });
 
@@ -335,46 +324,21 @@ function Lifted({ held }: { held: Held }) {
           ))}
         </Animated.View>
       ) : null}
-      <Animated.View
-        className={cx(floating, "overflow-hidden rounded-[32px]")}
+      <MenuCard
+        items={items}
+        row={ROW}
+        onPick={(item) => close(item.onPress)}
         style={[
           {
             left: at.menu.x,
             top: at.menu.y,
             height: at.menu.height,
-            width: 238 * Math.max(1, Math.min(fontScale, BAR_TEXT_GROWS)),
+            width: menuWidth,
             transformOrigin: `top ${side}`,
           },
           appear,
         ]}
-      >
-        <ScrollView bounces={false} contentContainerStyle={{ paddingVertical: PADDING }}>
-          {items.map((item) => (
-            <View key={item.key}>
-              {item.divider ? (
-                <View style={{ height: DIVIDER }} className="justify-center px-6">
-                  <View className="h-px bg-line-strong" />
-                </View>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => close(item.onPress)}
-                style={{ height: ROW }}
-                className="flex-row items-center gap-3 px-6 active:bg-pressed"
-              >
-                {item.icon ? <Icon icon={item.icon} size={20} color={colors.ink} /> : null}
-                <Text
-                  className="flex-1 text-[17px]"
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={BAR_TEXT_GROWS}
-                >
-                  {item.label}
-                </Text>
-              </Pressable>
-            </View>
-          ))}
-        </ScrollView>
-      </Animated.View>
+      />
     </View>
   );
 }
