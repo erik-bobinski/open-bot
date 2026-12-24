@@ -24,6 +24,26 @@ const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8"
  */
 const CHANGED = {};
 
+/**
+ * Mistakes in that version's checks, by commit: they can't be mended there any more. Each has to look
+ * for the same thing as before.
+ */
+const MENDED = {
+  e2c5f1c08b1677cc12e99c63bb192310b7d18cdc: [
+    {
+      // It compared the sidebar's line and the chat's at one moment, and on a slow machine that can be
+      // between the one changing and the other.
+      from: "    await sleep(1500); // it waits a second before it shows\n",
+      to: `    await sleep(1500); // it waits a second before it shows
+    await page.until("the sidebar says the same", () => {
+      const says = document.querySelector(".shimmer")?.textContent;
+      return says && document.querySelector("nav").innerText.includes(says);
+    });
+`,
+    },
+  ],
+};
+
 const wanted = process.argv.slice(2).find((arg) => arg !== "--") ?? "stable";
 let commit;
 for (const name of [`origin/${wanted}`, wanted])
@@ -77,6 +97,17 @@ if (!fs.existsSync(ready)) {
   fs.renameSync(bin, own);
   fs.writeFileSync(bin, 'await import(process.env.OPEN_BOT_TRY_GATEWAY || "./ownBin.ts");\n');
   fs.writeFileSync(ready, "");
+}
+
+const checks = path.join(older, "apps/gateway/verify/verify.mjs");
+for (const { from, to } of MENDED[commit] ?? []) {
+  const before = fs.readFileSync(checks, "utf8");
+  if (before.includes(to)) continue; // from an earlier run
+  if (!before.includes(from)) throw new Error(`Nothing to mend in ${commit.slice(0, 7)}: ${from}`);
+  fs.writeFileSync(
+    checks,
+    before.replace(from, () => to),
+  );
 }
 
 let failed = false;
