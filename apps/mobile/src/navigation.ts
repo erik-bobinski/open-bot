@@ -1,15 +1,18 @@
+import { isString, readJson, writeJson } from "@open-bot/client/lib/storage";
+import { currentRows } from "@open-bot/client/state/actions";
+import { latestThreadOfBot, useActivity } from "@open-bot/client/state/activity";
 import { desktopFor, setComputerTarget } from "@open-bot/client/state/computer";
 import { createNavigationContainerRef, StackActions } from "@react-navigation/native";
 import { Keyboard } from "react-native";
+import { create } from "zustand";
 
 /**
- * Screens. The roster is home; a bot's chat (or a group's: their ids work the same) is pushed on
- * top of it, and its details, the bot editor, the computer and settings come up as sheets /
- * screens over that.
+ * Screens. The chat (a bot's, or a group's: their ids work the same) and the chat list beside it are
+ * one, at the bottom; details, the bot editor, the computer and settings come up as sheets / screens
+ * over that.
  */
 export type RootStackParams = {
-  Home: undefined;
-  Chat: { threadId: string };
+  Main: undefined;
   BotDetails: { botId: string; view?: "info" | "settings"; rename?: boolean };
   CreateBot: undefined;
   /** `draft`: what the new group's composer starts with. */
@@ -35,60 +38,60 @@ export type SettingsSection =
 
 export const navigationRef = createNavigationContainerRef<RootStackParams>();
 
-/** The chat on screen (top of the stack, or under a sheet that's covering it). */
-export function currentThreadId(): string | null {
-  if (!navigationRef.isReady()) return null;
-  const state = navigationRef.getRootState();
-  if (!state) return null;
-  for (let i = state.index; i >= 0; i--) {
-    const route = state.routes[i];
-    if (route?.name === "Chat") return (route.params as { threadId: string }).threadId;
-  }
-  return null;
-}
+const LAST_KEY = "open-bot.lastChat";
+/** What the main screen shows: the chat that's open, and whether the chat list is beside it. */
+export const useShown = create<{ readonly threadId: string | null; readonly drawer: boolean }>(
+  () => ({
+    // The one you were in last. When it's gone since, the main screen picks another.
+    threadId: readJson<string | null>(LAST_KEY, null, (v) => v === null || isString(v)),
+    drawer: false,
+  }),
+);
 
-/** A chat to open once navigation is up (a notification tap that launched the app). */
-let pendingThread: string | null = null;
+export const setDrawer = (drawer: boolean): void => useShown.setState({ drawer });
 
-/** NavigationContainer's onReady. */
-export function flushPendingNavigation(): void {
-  const threadId = pendingThread;
-  pendingThread = null;
-  if (threadId) openThread(threadId);
-}
+/** The chat on screen (or under a sheet or the chat list that's covering it). */
+export const currentThreadId = (): string | null => useShown.getState().threadId;
 
-/**
- * Opens a chat: replaces the current one, so Back always returns to the roster. From a sheet over
- * the chat itself, it goes back to it.
- */
-export function openThread(threadId: string): void {
-  if (!navigationRef.isReady()) {
-    pendingThread = threadId;
-    return;
-  }
-  const state = navigationRef.getRootState();
-  const top = state?.routes[state.index];
-  if (!state) return;
-  if (top?.name === "Chat") {
-    if ((top.params as { threadId: string }).threadId !== threadId)
-      navigationRef.dispatch(StackActions.replace("Chat", { threadId }));
-    return;
-  }
-  if (currentThreadId() === threadId) {
-    navigationRef.dispatch(StackActions.popTo("Chat", { threadId }));
-    return;
-  }
-  if (state.index > 0) navigationRef.dispatch(StackActions.popToTop());
-  navigationRef.dispatch(StackActions.push("Chat", { threadId }));
-}
-
-export function openHome(): void {
+/** Closes the sheets, once there are any (a notification tap can be what launched the app). */
+function closeSheets(): void {
   if (navigationRef.isReady() && (navigationRef.getRootState()?.index ?? 0) > 0)
     navigationRef.dispatch(StackActions.popToTop());
 }
 
-/** Chats open with `openThread`: from here one would land in a sheet of its own, over the last. */
-export function navigate<K extends Exclude<keyof RootStackParams, "Chat">>(
+/** Opens a chat, in place of the one that was. */
+export function openThread(threadId: string): void {
+  show(threadId);
+  setDrawer(false);
+  closeSheets();
+}
+
+/** To the chat list. */
+export function openHome(): void {
+  setDrawer(true);
+  closeSheets();
+}
+
+function show(threadId: string): void {
+  writeJson(LAST_KEY, threadId);
+  useShown.setState({ threadId });
+}
+
+/**
+ * The open chat's bot or group is about to be deleted: another chat takes its place, without closing the
+ * chat list or any sheets. When there's no other, it's left to what comes after deleting.
+ */
+export function leaveBot(id: string): void {
+  const { threads } = useActivity.getState();
+  const open = currentThreadId();
+  if (!open || (open !== id && threads[open]?.botId !== id)) return;
+  for (const row of currentRows()) {
+    const next = row.group ? row.id : latestThreadOfBot(threads, row.id)?.id;
+    if (row.id !== id && next) return show(next);
+  }
+}
+
+export function navigate<K extends keyof RootStackParams>(
   ...args: undefined extends RootStackParams[K]
     ? [screen: K, params?: RootStackParams[K]]
     : [screen: K, params: RootStackParams[K]]
@@ -97,7 +100,7 @@ export function navigate<K extends Exclude<keyof RootStackParams, "Chat">>(
   // Sheets and the computer are presented modally, and iOS refocuses whatever input had the
   // keyboard when they close (the roster's search, the composer), popping the keyboard back up
   // unasked. Dropping focus first leaves nothing to restore.
-  if (args[0] !== "Home") Keyboard.dismiss();
+  Keyboard.dismiss();
   // oxlint-disable-next-line typescript/no-explicit-any -- the overloads above keep callers typed
   (navigationRef.navigate as (...a: any[]) => void)(...args);
 }

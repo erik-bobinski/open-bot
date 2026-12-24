@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
 import { Button, ConfirmSheet, Field, Icon, Text, TextField } from "../../components/ui.tsx";
+import { leaveBot } from "../../navigation.ts";
 import { useColors } from "../../theme.ts";
 import { AvatarPicker, InstructionsField, RuntimeFields } from "./BotForm.tsx";
 
@@ -23,13 +24,10 @@ const botDrafts = new Map<string, BotInput>();
 export function BotSettingsView({
   bot,
   rename,
-  beforeDelete,
 }: {
   bot: Bot;
   /** Focus and select the name (the roster menu's "Rename"). */
   rename: boolean;
-  /** Called just before deleting, so the screen can take the bot's chat out from under it. */
-  beforeDelete: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const colors = useColors();
@@ -139,7 +137,7 @@ export function BotSettingsView({
     setDeleting(true);
     setDeleteError(null);
     deleted.current = true;
-    beforeDelete();
+    leaveBot(bot.id);
     try {
       // The activity store drops the bot; the screen then closes itself.
       await deleteBot(bot.id);

@@ -9,7 +9,7 @@ import { toast } from "@open-bot/client/state/toast";
 import { buildGroupBlocks, type GroupBlock } from "@open-bot/client/state/transcript";
 import { X } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
 import { GroupAvatar, PHASE_BLOB } from "../../components/GroupAvatar.tsx";
@@ -17,6 +17,7 @@ import { LiveText } from "../../components/LiveText.tsx";
 import { cx, IconButton } from "../../components/ui.tsx";
 import { navigate } from "../../navigation.ts";
 import { useColors, useNameColor } from "../../theme.ts";
+import { ChatFrame } from "../chat/ChatKeyboard.tsx";
 import { ChatHeader } from "../chat/ChatHeader.tsx";
 import { BlockView } from "../chat/ChatItems.tsx";
 import { ChatScroller, useChatStream, useMarkSeen } from "../chat/ChatScroller.tsx";
@@ -51,10 +52,7 @@ export function GroupChat({ group }: { group: Group }) {
   const empty = view?.synchronized === true && blocks.length === 0 && !running;
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-panel"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <ChatFrame>
       <ChatHeader
         name={groupTitle(group, bots)}
         avatar={(pressed) => (
@@ -98,7 +96,7 @@ export function GroupChat({ group }: { group: Group }) {
           </>
         }
       />
-    </KeyboardAvoidingView>
+    </ChatFrame>
   );
 }
 

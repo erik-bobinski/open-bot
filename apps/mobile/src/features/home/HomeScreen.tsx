@@ -54,7 +54,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
+import { FlatList, Pressable, TextInput, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useShallow } from "zustand/react/shallow";
@@ -73,13 +73,14 @@ import {
   Text,
   TEXT_GROWS,
 } from "../../components/ui.tsx";
-import { navigate, openThread } from "../../navigation.ts";
+import { leaveBot, navigate, openThread, useShown } from "../../navigation.ts";
 import { blend, useColors } from "../../theme.ts";
+import { Sideways } from "../chat/swipes.tsx";
 import { DeleteGroupSheet } from "../groups/DeleteGroupSheet.tsx";
 import { RearrangeSheet } from "./RearrangeSheet.tsx";
 
 /**
- * The roster (web's Sidebar) as the phone's home screen: a profile
+ * The roster (web's Sidebar), beside the chat as a drawer: a profile
  * button (opens Settings) with search and "+" on the right, pinned chats as a row of big avatars,
  * then the rest, bots and group chats together, most recently active first. Long-press one for
  * its actions.
@@ -172,7 +173,7 @@ export function HomeScreen() {
   };
 
   return (
-    <View className="flex-1 bg-panel" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-sidebar" style={{ paddingTop: insets.top }}>
       {searching ? (
         <SearchBar value={search} onChange={setSearch} onCancel={closeSearch} />
       ) : (
@@ -389,7 +390,7 @@ function SearchBar({
             onPress={() => onChange("")}
             className="size-6 items-center justify-center rounded-full bg-ink-15"
           >
-            <X size={13} color={colors.panel} strokeWidth={2.4} />
+            <X size={13} color={colors.sidebar} strokeWidth={2.4} />
           </Pressable>
         ) : null}
       </View>
@@ -453,7 +454,7 @@ function FoundAvatar({ bot, group, pressed }: Pick<Found, "bot" | "group"> & { p
       <GroupAvatar
         group={group}
         size={44}
-        on={pressed ? blend(colors.pressed, colors.panel) : colors.panel}
+        on={pressed ? blend(colors.pressed, colors.sidebar) : colors.sidebar}
       />
     );
   return bot ? <BlobAvatar avatar={bot.avatar} size={44} state="still" seed={bot.id} /> : null;
@@ -494,9 +495,7 @@ function PinnedRow({
   onRearrange: (id: string) => void;
 }) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
+    <Sideways
       contentContainerClassName="grow justify-center gap-1 px-1 pt-1 pb-3"
       accessibilityLabel="Pinned"
     >
@@ -509,7 +508,7 @@ function PinnedRow({
           onRearrange={rows.length > 1 ? onRearrange : undefined}
         />
       ))}
-    </ScrollView>
+    </Sideways>
   );
 }
 
@@ -522,6 +521,7 @@ const BotEntry = memo(function BotEntry({
 }: EntryProps & { bot: Bot; threads: ReadonlyArray<Thread> }) {
   const seen = useSeen((s) => s.seen);
   const muted = useMuted((s) => s.ids.includes(bot.id));
+  const open = useShown((s) => threads.some((t) => t.id === s.threadId));
   const canGroup = useGroups((s) => s.ready);
   // The thread the entry talks about: whoever needs you first, else the latest conversation.
   const focus =
@@ -561,6 +561,7 @@ const BotEntry = memo(function BotEntry({
         busyLine={focus?.status === "running" ? rowStatusLine(focus, view).text : undefined}
         at={focus && focus.lastSeq > 0 ? focus.updatedAt : null}
         unread={unread}
+        open={open}
         muted={muted}
         onOpen={() => {
           if (focus) openThread(focus.id);
@@ -611,6 +612,7 @@ const BotEntry = memo(function BotEntry({
         onDismissed={() => {
           if (!confirmed.current) return;
           confirmed.current = false;
+          leaveBot(bot.id);
           deleteBot(bot.id).catch((e: unknown) => toast(errorText(e)));
         }}
       >
@@ -623,6 +625,7 @@ const BotEntry = memo(function BotEntry({
 const GroupEntry = memo(function GroupEntry({ group, ...props }: EntryProps & { group: Group }) {
   const seen = useSeen((s) => s.seen);
   const muted = useMuted((s) => s.ids.includes(group.id));
+  const open = useShown((s) => s.threadId === group.id);
   const bots = useActivity((s) => s.bots);
   const draft = useDrafts((s) => s[group.id]);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -645,6 +648,7 @@ const GroupEntry = memo(function GroupEntry({ group, ...props }: EntryProps & { 
         busyLine={group.turns.length ? groupLine(group, bots).text : undefined}
         at={group.lastSeq > 0 ? group.updatedAt : null}
         unread={unread}
+        open={open}
         muted={muted}
         onOpen={() => openThread(group.id)}
         onRename={() => navigate("GroupSettings", { groupId: group.id, rename: true })}
@@ -684,6 +688,7 @@ function Entry({
   busyLine,
   at,
   unread,
+  open,
   muted = false,
   look,
   onOpen,
@@ -704,6 +709,8 @@ function Entry({
   /** When something last happened in it. */
   at: number | null;
   unread: boolean;
+  /** It's the chat beside the list. */
+  open: boolean;
   muted?: boolean;
   onOpen: () => void;
   onRename: () => void;
@@ -720,7 +727,7 @@ function Entry({
   const [pressed, setPressed] = useState(false);
   // While searching, the keyboard would be over it.
   const openMenu = () => afterKeyboardHides(() => setMenu(true));
-  const on = pressed || menu ? blend(colors.pressed, colors.panel) : colors.panel;
+  const on = pressed || menu || open ? blend(colors.pressed, colors.sidebar) : colors.sidebar;
   const tile = look === "tile";
   const shape = tile
     ? "w-[92px] items-center gap-1.5 py-2"
@@ -770,6 +777,7 @@ function Entry({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${name}${tile ? ", pinned" : ""}. ${busyLine ?? line.text}${unread ? ". Unread" : ""}${muted ? ". Muted" : ""}`}
+        accessibilityState={{ selected: open }}
         accessibilityHint="Opens the chat. Long press for actions."
         accessibilityActions={[{ name: "longpress", label: "Actions" }]}
         onAccessibilityAction={(e) => {
@@ -781,7 +789,7 @@ function Entry({
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
         ref={held}
-        className={cx("rounded-2xl active:bg-pressed", shape, menu && "bg-pressed")}
+        className={cx("rounded-2xl active:bg-pressed", shape, (menu || open) && "bg-pressed")}
       >
         {inside(on)}
       </Pressable>

@@ -13,20 +13,14 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 import { ArrowDown } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  AppState,
-  FlatList,
-  Keyboard,
-  Platform,
-  Pressable,
-  View,
-  type LayoutChangeEvent,
-} from "react-native";
+import { AppState, FlatList, Pressable, View, type LayoutChangeEvent } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, Spinner } from "../../components/ui.tsx";
+import { useShown } from "../../navigation.ts";
 import { useColors } from "../../theme.ts";
+import { useChatKeyboard } from "./ChatKeyboard.tsx";
 import { useChatHeaderHeight } from "./ChatHeader.tsx";
 import {
   askForNewer,
@@ -73,35 +67,19 @@ export function useChatStream(chatId: string | null): string | null {
 
 /** Reading the open conversation clears its unread dot (only while the app is in front). */
 export function useMarkSeen(chatId: string, lastSeq: number | undefined): void {
+  // With the chat list over it, it isn't being read.
+  const covered = useShown((s) => s.drawer);
   useFocusEffect(
     useCallback(() => {
-      if (lastSeq === undefined) return;
+      if (lastSeq === undefined || covered) return;
       const mark = () => {
         if (userIsLooking()) markSeen(chatId, lastSeq);
       };
       mark();
       const sub = AppState.addEventListener("change", mark);
       return () => sub.remove();
-    }, [chatId, lastSeq]),
+    }, [chatId, covered, lastSeq]),
   );
-}
-
-function useKeyboardShown(): boolean {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const ios = Platform.OS === "ios";
-    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", () =>
-      setShown(true),
-    );
-    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () =>
-      setShown(false),
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return shown;
 }
 
 /** A composer with one row in it, until it has been measured. */
@@ -142,7 +120,7 @@ export function ChatScroller<T>({
   const insets = useSafeAreaInsets();
   const header = useChatHeaderHeight();
   const colors = useColors();
-  const keyboard = useKeyboardShown();
+  const keyboard = useChatKeyboard().shown;
   // The live status line ("Thinking…") is the newest row, not a list header: it appears just as
   // a sent message lands, and the list only auto-scrolls to show newly added rows. As a header it
   // was pushed half under the composer while the list held the sent message in place.
