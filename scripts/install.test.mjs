@@ -41,7 +41,7 @@ beforeEach(() => {
     "package.json": pkg("20.0.0"),
     "apps/gateway/dist/bin.mjs": `console.log("setup got", ...process.argv.slice(2));`,
   });
-  for (const real of ["git", "node", "sh", "setsid", "grep", "mktemp", "tail", "rm"])
+  for (const real of ["git", "node", "sh", "grep", "mktemp", "tail", "rm"])
     fs.symlinkSync(
       execFileSync("which", [real], { encoding: "utf8" }).trim(),
       path.join(bin, real),
@@ -55,8 +55,10 @@ afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 /** As `curl … | sh` runs it, without a terminal to ask questions on. */
 const install = ({ text = script, args = [], env = {} } = {}) => {
-  const command = path.join(bin, "setsid");
-  const { status, stdout, stderr, error } = spawnSync(command, ["-w", "sh", "-s", "--", ...args], {
+  const command = path.join(bin, "sh");
+  const { status, stdout, stderr, error } = spawnSync(command, ["-s", "--", ...args], {
+    // A session of its own, so no terminal. (`setsid` does that too, but a Mac has none.)
+    detached: true,
     input: text,
     encoding: "utf8",
     cwd: tmp,
