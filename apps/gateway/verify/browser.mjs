@@ -151,8 +151,16 @@ export async function pagesOn(port) {
   throw new Error(`Nothing to attach to on port ${port}.`);
 }
 
+// However this ends: a script that crashes would leave its browsers running, and 60 MB each in the
+// temp folder.
+const open = new Set();
+process.once("exit", () => open.forEach((end) => end()));
+
 export async function launch() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "open-bot-verify-chrome-"));
+  // Chromium leaves folders in the temp folder too: on Linux they go in the profile, and with it. (On a
+  // Mac the path to its socket would get too long.)
+  const env = process.platform === "linux" ? { ...process.env, TMPDIR: profile } : process.env;
   const child = spawn(
     findBrowser(),
     [
@@ -165,8 +173,19 @@ export async function launch() {
       `--user-data-dir=${profile}`,
       "about:blank",
     ],
-    { stdio: "ignore" },
+    { stdio: "ignore", env, detached: true },
   );
+  const gone = new Promise((done) => child.once("exit", done));
+  /** Its helpers too, which would write to the profile once more after it's deleted. */
+  const end = () => {
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch {
+      // they've all ended
+    }
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  };
+  open.add(end);
   const portFile = path.join(profile, "DevToolsActivePort");
   for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) await sleep(100);
   if (!fs.existsSync(portFile)) {
@@ -203,10 +222,10 @@ export async function launch() {
       return page;
     },
     close: async () => {
-      const gone = new Promise((done) => child.once("exit", done));
       child.kill();
       await gone;
-      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+      end();
+      open.delete(end);
     },
   };
 }
