@@ -9,6 +9,7 @@ import { explainProbe, needsUpdate, probeAuth } from "@open-bot/client/rpc/probe
 import {
   draftSettings,
   EXAMPLE_GATEWAY_URL,
+  INSTALL_GATEWAY,
   normalizeUrl,
   settingsSource,
 } from "@open-bot/client/rpc/settings";
@@ -180,13 +181,11 @@ export function ConnectScreen() {
         </div>
         <div className="mt-6 rounded-xl bg-card px-3.5 py-3 text-[13.5px] leading-[20px] text-ink-60">
           <div className="font-medium text-ink">No gateway yet?</div>
-          The gateway runs on an always-on machine with your Codex, Claude or Antigravity logins. On
-          that machine, run{" "}
-          <code className="rounded bg-panel px-1 py-0.5 font-mono text-[13px] whitespace-nowrap text-ink select-all">
-            open-bot-gateway setup
+          It runs on a Linux machine that stays on, with your Codex, Claude or Antigravity login.
+          Run this there, and paste the URL it gives you here:
+          <code className="mt-2 block rounded-lg bg-panel px-2.5 py-2 font-mono text-[13px] leading-[19px] break-words text-ink select-all">
+            {INSTALL_GATEWAY}
           </code>
-          . It checks everything, shares the gateway on your tailnet and prints the URL to paste
-          here.
         </div>
       </form>
     </div>

@@ -170,7 +170,15 @@ async function firstRunChecks() {
     const gateway = `http://127.0.0.1:${port}`;
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "open-bot-verify-new-"));
     const init = connected(gateway, await serve(dataDir, port));
-    const page = await (await newBrowser()).open({ url: gateway, init, theme: "dark" });
+    const browser = await newBrowser();
+    // Before it's connected: what to do without a gateway, in one line.
+    const before = await browser.open({ url: gateway, theme: "dark" });
+    await before.until("the connect screen says how to get a gateway", () =>
+      document.body?.innerText.includes("/install.sh | sh"),
+    );
+    await before.screenshot(path.join(out, "connect-screen.png"));
+    before.close();
+    const page = await browser.open({ url: gateway, init, theme: "dark" });
     const said = await page.until("the first screen shows", () => {
       const button = [...document.querySelectorAll("button")].find((b) =>
         /^Create (your first )?bot$/.test(b.textContent.trim()),
