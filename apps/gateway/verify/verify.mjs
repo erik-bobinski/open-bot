@@ -33,7 +33,9 @@ const check = async (name, run) => {
     console.log(`  ok    ${name} (${Date.now() - started} ms)`);
   } catch (error) {
     results.push(false);
-    console.log(`  FAIL  ${name}\n        ${error.message}`);
+    // "fetch failed" by itself says nothing.
+    const why = error.cause ? ` (${error.cause.code ?? error.cause.message})` : "";
+    console.log(`  FAIL  ${name}\n        ${error.message}${why}`);
   }
 };
 const expect = (ok, message) => {

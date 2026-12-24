@@ -187,12 +187,19 @@ export async function launch() {
   };
   open.add(end);
   const portFile = path.join(profile, "DevToolsActivePort");
-  for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) await sleep(100);
-  if (!fs.existsSync(portFile)) {
+  /** Once it's all there: for a moment the file is empty. */
+  const portIn = () => {
+    const [port, ...rest] = fs.existsSync(portFile)
+      ? fs.readFileSync(portFile, "utf8").split("\n")
+      : [];
+    return rest.length ? port : null;
+  };
+  let port = null;
+  for (let i = 0; i < 300 && !(port = portIn()); i++) await sleep(100);
+  if (!port) {
     child.kill();
     throw new Error("The browser to look with didn't start in 30 s.");
   }
-  const port = fs.readFileSync(portFile, "utf8").split("\n")[0];
   return {
     /** A new tab, without animations unless `motion`. `init` runs before the page's own scripts. */
     open: async ({
