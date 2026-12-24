@@ -14,12 +14,13 @@ import { ChevronRight, Clock, Plus } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, ConfirmSheet, cx, Icon, Text, Toggle } from "../../components/ui.tsx";
+import { SheetPage } from "../../components/SheetPage.tsx";
+import { Button, ConfirmSheet, cx, Icon, IconButton, Text, Toggle } from "../../components/ui.tsx";
 import { openThread } from "../../navigation.ts";
 import { useColors } from "../../theme.ts";
 
-/** Web's CronsSection: a bot's crons, set up by asking it in chat. */
-export function CronsSection({ bot }: { bot: Bot }) {
+/** Web's CronsSection as a page of the bot's details: its crons, set up by asking it in chat. */
+export function CronsPage({ bot }: { bot: Bot }) {
   const colors = useColors();
   const threadId = useActivity((s) => latestThreadOfBot(s.threads, bot.id)?.id);
   const { crons, error, setActive, test, remove } = useBotCrons(bot.id);
@@ -33,18 +34,12 @@ export function CronsSection({ bot }: { bot: Bot }) {
     openThread(threadId);
   };
   return (
-    <View className="gap-2">
-      <View className="min-h-6 flex-row items-center justify-between pr-1 pl-3.5">
-        <Text className="text-[14px] text-ink-60">Crons</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => ask(ADD_CRON_PROMPT)}
-          className="flex-row items-center gap-1 rounded-md px-1.5 py-1 active:bg-pressed"
-        >
-          <Icon icon={Plus} size={14} color={colors.ink60} />
-          <Text className="text-[14px] text-ink-60">Add</Text>
-        </Pressable>
-      </View>
+    <SheetPage
+      title="Crons"
+      action={
+        <IconButton label="Add a cron" icon={Plus} round onPress={() => ask(ADD_CRON_PROMPT)} />
+      }
+    >
       {error ? <Text className="pl-3.5 text-[14px] text-red">{error}</Text> : null}
       {crons && crons.length === 0 ? (
         <Text className="overflow-hidden rounded-xl border border-line bg-card px-3.5 py-3 text-[15px] leading-[22px] text-ink-60">
@@ -167,7 +162,7 @@ export function CronsSection({ bot }: { bot: Bot }) {
             : "The bot stops running it. Its run history goes too."}
         </Text>
       </ConfirmSheet>
-    </View>
+    </SheetPage>
   );
 }
 
