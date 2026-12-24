@@ -917,7 +917,10 @@ function followTrack(dataDir) {
   fs.mkdirSync(path.join(stable, "apps/gateway/src/releases"), { recursive: true });
   for (const file of [".release-ready", "apps/gateway/src/releases/trial.ts"])
     fs.writeFileSync(path.join(stable, file), "");
-  fs.symlinkSync(root, path.join(releases, "0.3.2"));
+  // Checked as an older app (olderApps.mjs), the gateway is another checkout's.
+  const gateway = process.env.OPEN_BOT_TRY_GATEWAY;
+  const code = gateway ? path.resolve(path.dirname(gateway), "../../..") : root;
+  fs.symlinkSync(code, path.join(releases, "0.3.2"));
   for (const [name, to] of Object.entries({ stable: "0.3.1", nightly: "0.3.2", current: "0.3.2" }))
     fs.symlinkSync(to, path.join(releases, name));
   fs.writeFileSync(path.join(releases, "track.json"), '{"track":"nightly"}');

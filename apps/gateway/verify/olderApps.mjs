@@ -61,6 +61,8 @@ if (commit === git("rev-parse", "HEAD") && !git("status", "--porcelain")) {
   process.exit(0);
 }
 
+console.log(`Against ${wanted}: ${git("log", "-1", "--format=%h %s", commit)}`);
+
 /** Runs a step to its end and gives what it said. */
 const run = (cmd, args, options = {}) =>
   new Promise((done) => {
