@@ -21,6 +21,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: config.name ?? "Open Bot",
     slug: config.slug ?? "open-bot",
     runtimeVersion: config.version ?? "0.0.0",
+    // Open Bot's version, the same as the gateway's (publish-update.mjs); `version` is this build's.
+    extra: { ...config.extra, release: process.env.OPEN_BOT_VERSION ?? null },
     updates:
       gateway && certificate
         ? {

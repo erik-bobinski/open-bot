@@ -1,7 +1,7 @@
 # Types, lint and tests, then the real apps: `pnpm run verify` opens the built web app in a browser
 # against a gateway with sample chats, `verify:desktop` runs the Electron app, and `verify:older` runs
 # the Stable release's app against this gateway. What the browser saw is attached as screenshots.
-# A commit on main becomes the next nightly once all of this passes (apps/gateway/src/releases).
+# A commit on main becomes the next nightly once all of this passes (apps/gateway/src/releases/cli.ts).
 name: Checks
 
 on:

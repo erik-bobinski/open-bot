@@ -9,6 +9,9 @@
 // 2. Stable's own `verify`: its app and its sample data, on this gateway.
 // 3. Going back: Stable's gateway, on data this gateway has written (releases/trial.ts).
 //
+// A change that can't work with them raises OLDEST_PROTOCOL (packages/contracts/src/rpc.ts). Then it's
+// checked that they're told to update instead.
+//
 // The first run for a version installs and builds it in ~/.cache/open-bot; later ones reuse that.
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -112,6 +115,38 @@ for (const { from, to } of MENDED[commit] ?? []) {
   );
 }
 
+const protocol = (checkout, name) => {
+  const code = fs.readFileSync(path.join(checkout, "packages/contracts/src/rpc.ts"), "utf8");
+  return Number(new RegExp(`export const ${name} = (\\d+);`).exec(code)[1]);
+};
+const theirs = protocol(older, "PROTOCOL_VERSION");
+/** This gateway doesn't take that version's apps any more, on purpose. */
+const leftBehind = theirs < protocol(root, "OLDEST_PROTOCOL");
+
+/** What the gateway answers an app that's left behind (what it does then: `verify`, "too old"). */
+const turnedAway = async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "open-bot-older-"));
+  const port = 20_000 + (process.pid % 20_000);
+  const args = ["apps/gateway/src/bin.ts", "serve", "--port", String(port), "--data-dir", dataDir];
+  const gateway = spawn("node", args, { cwd: root, stdio: "ignore" });
+  const gone = new Promise((done) => gateway.once("exit", done));
+  try {
+    for (let i = 0; i < 100; i++) {
+      await new Promise((done) => setTimeout(done, 100));
+      const token = path.join(dataDir, "token");
+      if (!fs.existsSync(token)) continue;
+      const address = `http://127.0.0.1:${port}/api/auth?v=${theirs}&token=${fs.readFileSync(token, "utf8").trim()}`;
+      const answer = await fetch(address).catch(() => null);
+      if (answer) return answer.status === 426 ? null : `it answers ${answer.status}, not 426`;
+    }
+    return "the gateway didn't start";
+  } finally {
+    gateway.kill();
+    await gone;
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+};
+
 let failed = false;
 /** `work` gives what's wrong, or null; `false` when there was nothing to check. */
 const step = async (name, work) => {
@@ -155,14 +190,16 @@ await Promise.all([
     const { ok, said } = await run("node", ["apps/gateway/verify/wire.ts", older], { cwd: root });
     return ok ? null : said;
   }),
-  step("the older app works on this gateway", async () => {
-    // Its checks can't be mended any more, and one or two depend on how fast the machine is: what's
-    // really broken is broken the second time too.
-    const problem = await olderApp();
-    return (
-      problem && (console.log(`        (once more, because of: ${problem.trim()})`), olderApp())
-    );
-  }),
+  leftBehind && step("the older app is told to update", turnedAway),
+  leftBehind ||
+    step("the older app works on this gateway", async () => {
+      // Its checks can't be mended any more, and one or two depend on how fast the machine is: what's
+      // really broken is broken the second time too.
+      const problem = await olderApp();
+      return (
+        problem && (console.log(`        (once more, because of: ${problem.trim()})`), olderApp())
+      );
+    }),
   step("the older gateway can take over the data again", async () => {
     const trial = path.join(older, "apps/gateway/src/releases/trial.ts");
     if (!fs.existsSync(trial)) return false; // cli.ts won't go back to it either
@@ -177,6 +214,10 @@ await Promise.all([
   }),
 ]);
 console.log(
-  failed ? "Stable's apps wouldn't work with this gateway" : "Stable's apps work with this gateway",
+  failed
+    ? "Stable's apps wouldn't work with this gateway"
+    : leftBehind
+      ? "Stable's apps don't work with this gateway, and say so: they have to update"
+      : "Stable's apps work with this gateway",
 );
 process.exit(failed ? 1 : 0);

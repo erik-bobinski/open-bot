@@ -7,11 +7,17 @@ import { runningUpdate } from "../../appUpdates.ts";
 import { Row, RowCard, Select, Text } from "../../components/ui.tsx";
 import { SettingsPage } from "./parts.tsx";
 
-/** The app's version: the native build's on a device, else app.json's (Expo Go / web). */
-export const appVersion = (): string =>
+/** What was installed on this phone. Updates come on top of it, without installing anything. */
+const installed = (): string =>
   Constants.nativeAppVersion && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
     ? Constants.nativeAppVersion
     : (Constants.expoConfig?.version ?? "dev");
+
+/** Open Bot's version, the same number as the gateway's and the other apps'. */
+export const appVersion = (): string => {
+  const release: unknown = Constants.expoConfig?.extra?.release;
+  return typeof release === "string" ? release : installed();
+};
 
 export function AboutSection() {
   const info = useConnection((s) => s.serverInfo);
@@ -21,7 +27,12 @@ export function AboutSection() {
     <SettingsPage title="About">
       <RowCard className="mt-4">
         <Row title="Open Bot" description="A self-hosted bot messenger for your coding CLIs." />
-        <Row title="App version" description={runningUpdate() ?? undefined}>
+        <Row
+          title="App version"
+          description={[runningUpdate(), `Installed app ${installed()}`]
+            .filter(Boolean)
+            .join(" · ")}
+        >
           <Text className="text-[15px] text-ink-60">{appVersion()}</Text>
         </Row>
         {updates ? (

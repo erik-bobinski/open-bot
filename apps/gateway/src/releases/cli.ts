@@ -8,7 +8,8 @@
  *
  * `sync` is safe to run any time and does nothing when there's nothing to do; the open-bot-releases
  * timer runs it, and so does picking another track. A nightly is the newest commit on main whose
- * Checks passed on GitHub. Uses this machine's `gh` login; the apps never need one.
+ * Checks passed on GitHub, if it changed anything that ships. The gateway and every app are made from
+ * it, so they all have the same version. Uses this machine's `gh` login; the apps never need one.
  *
  *   OPEN_BOT_HOME             data dir (~/.open-bot)
  *   OPEN_BOT_SERVICE          the gateway's systemd user unit (open-bot-gateway)
@@ -22,10 +23,10 @@ import * as NodePath from "node:path";
 import {
   APPS,
   canMoveTo,
+  compareVersions,
   desktopBuilds,
   desktopDir,
   inUse,
-  isReady,
   keepFor,
   list,
   newestFor,
@@ -50,12 +51,20 @@ const checkout = NodePath.resolve(import.meta.dirname, "../../../..");
 const gateway = process.env.OPEN_BOT_URL ?? "http://127.0.0.1:4773";
 const service = process.env.OPEN_BOT_SERVICE ?? "open-bot-gateway";
 
-const APP = ["packages", "pnpm-lock.yaml", "package.json"];
-/** What each app is made of: a change anywhere else doesn't need a build of it. */
-const MADE_OF = {
-  windows: ["apps/desktop", "apps/web", ...APP],
-  phone: ["apps/mobile", ...APP],
-};
+/** What the gateway and the apps are made of: a change anywhere else isn't a new version of them. */
+const SHIPS = [
+  "apps/gateway/src",
+  "apps/gateway/package.json",
+  "apps/web",
+  "apps/desktop",
+  "apps/mobile",
+  "packages",
+  "package.json",
+  "pnpm-lock.yaml",
+  ":(exclude)*.test.ts",
+  ":(exclude)*.test.tsx",
+  ":(exclude)apps/desktop/verify.mjs",
+];
 
 const capture = (cmd: string, args: ReadonlyArray<string>, cwd = repo) =>
   NodeChild.execFileSync(cmd, args, { cwd, encoding: "utf8" }).trim();
@@ -89,7 +98,7 @@ async function sync() {
   await part("Moving the gateway", moveGateway);
   await part("The nightly", makeNightly);
   await part("Moving the gateway", moveGateway);
-  await part("The Mac app", mirrorMac);
+  await part("The Mac app", macApps);
   await part("Tidying up", prune);
   if (problems.length) process.exitCode = 1;
 }
@@ -124,13 +133,22 @@ const makeNightly = async () => {
   const commit = passed[0]?.headSha;
   if (!commit) return;
   const version = versionOf(commit);
-  if (isReady(dataDir, version)) {
-    if (versionAt(dataDir, "nightly") === null) point(dataDir, "nightly", version);
-    return;
-  }
+  const last = versionAt(dataDir, "nightly");
+  if (last && compareVersions(version, last) <= 0) return;
+  if (last && !shipsSince(commitOf(last), commit)) return;
   await build(version, commit);
   point(dataDir, "nightly", version);
   console.log(`Nightly is now ${version}.`);
+};
+
+const commitOf = (version: string) =>
+  NodeFS.readFileSync(NodePath.join(releaseDir(dataDir, version), READY), "utf8").trim();
+const shipsSince = (from: string, to: string) => {
+  try {
+    return capture("git", ["diff", "--name-only", from, to, "--", ...SHIPS]) !== "";
+  } catch {
+    return true; // that commit is gone (history was rewritten)
+  }
 };
 
 /** The same version as ../version.ts. */
@@ -149,41 +167,18 @@ async function build(version: string, commit: string) {
   const env = { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: "1", CI: "1" };
   await run("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], dir, env);
   await run("pnpm", ["--filter", "@open-bot/web", "build"], dir);
+  const has = (app: string) => NodeFS.existsSync(NodePath.join(dir, "apps", app));
   await Promise.all([
-    whenChanged("windows", commit, () =>
-      buildWindows(dir, version, desktopDir(dataDir, "win"), run),
-    ),
-    process.env.EXPO_PUBLIC_GATEWAY_URL
-      ? whenChanged("phone", commit, () =>
-          run("node", ["scripts/publish-update.mjs", version], NodePath.join(dir, "apps/mobile"), {
-            ...process.env,
-            OPEN_BOT_HOME: dataDir,
-          }),
-        )
-      : undefined,
+    has("desktop") && buildWindows(dir, version, desktopDir(dataDir, "win"), run),
+    has("mobile") &&
+      process.env.EXPO_PUBLIC_GATEWAY_URL &&
+      run("node", ["scripts/publish-update.mjs", version], NodePath.join(dir, "apps/mobile"), {
+        ...process.env,
+        OPEN_BOT_HOME: dataDir,
+      }),
   ]);
   NodeFS.writeFileSync(NodePath.join(dir, READY), `${commit}\n`);
 }
-
-/** Builds an app only when something it's made of changed since the last one. */
-const whenChanged = async (
-  app: keyof typeof MADE_OF,
-  commit: string,
-  make: () => Promise<unknown>,
-) => {
-  const marker = NodePath.join(buildsDir, `${app}.commit`);
-  const last = NodeFS.existsSync(marker) ? NodeFS.readFileSync(marker, "utf8").trim() : null;
-  let changed = true;
-  try {
-    if (last)
-      changed = capture("git", ["diff", "--name-only", last, commit, "--", ...MADE_OF[app]]) !== "";
-  } catch {
-    // that commit is gone (history was rewritten)
-  }
-  if (!changed) return;
-  await make();
-  NodeFS.writeFileSync(marker, `${commit}\n`);
-};
 
 const removeRelease = (version: string) => {
   const dir = releaseDir(dataDir, version);
@@ -192,39 +187,86 @@ const removeRelease = (version: string) => {
 };
 
 /**
- * Mac apps are built on GitHub, which has Macs (.github/workflows/desktop.yml). Fetches the ones the
- * gateway, Stable and Nightly offer. One can take a while: until it's there they offer the one before.
+ * Mac apps are built on GitHub, which has Macs (.github/workflows/desktop.yml): one for every version
+ * in use here, asked for once it's made, and again when GitHub had no Mac to spare. It takes a while;
+ * until it's there, Macs are offered the one before.
  */
-const mirrorMac = () => {
-  const all = macReleases();
+const macApps = () => {
+  const published = macReleases();
   const have = new Set(desktopBuilds(dataDir, "mac"));
-  const dir = desktopDir(dataDir, "mac");
-  NodeFS.mkdirSync(dir, { recursive: true });
-  for (const version of new Set(inUse(dataDir).map((running) => newestFor(all, running)))) {
-    if (!version || have.has(version)) continue;
-    const tmp = NodeFS.mkdtempSync(NodePath.join(dataDir, "downloads", ".mac-"));
-    try {
-      const patterns = ["*.dmg", "*.zip", APPS.mac.feed].flatMap((p) => ["--pattern", p]);
-      capture("gh", ["release", "download", `desktop-v${version}`, "--dir", tmp, ...patterns]);
-      // The feed goes last: an app never sees a version it can't fetch.
-      for (const file of list(tmp).filter((f) => f !== APPS.mac.feed))
-        NodeFS.renameSync(NodePath.join(tmp, file), NodePath.join(dir, file));
-      NodeFS.renameSync(
-        NodePath.join(tmp, APPS.mac.feed),
-        NodePath.join(dir, APPS.mac.own(version)),
-      );
-    } finally {
-      NodeFS.rmSync(tmp, { recursive: true, force: true });
-    }
-    console.log(`Fetched the Mac app ${version}.`);
+  const stable = versionAt(dataDir, "stable");
+  for (const version of new Set(inUse(dataDir))) {
+    const release = published.find((r) => r.version === version);
+    if (!release) askForMac(version);
+    else if (!have.has(version)) fetchMac(version);
+    // What people find on GitHub.
+    if (release?.isPrerelease && version === stable)
+      capture("gh", ["release", "edit", `desktop-v${version}`, "--prerelease=false", "--latest"]);
   }
 };
+
+const MAC_TRIES = 6;
+const askForMac = (version: string) => {
+  const runs = JSON.parse(
+    capture(
+      "gh",
+      "run list --workflow desktop.yml --limit 40 --json databaseId,displayTitle,status,conclusion,attempt".split(
+        " ",
+      ),
+    ),
+  ) as ReadonlyArray<{
+    databaseId: number;
+    displayTitle: string;
+    status: string;
+    conclusion: string;
+    attempt: number;
+  }>;
+  // The name the workflow gives its run.
+  const last = runs.find((r) => r.displayTitle === `Mac app ${version}`);
+  if (!last) {
+    const inputs = ["-f", `version=${version}`, "-f", `commit=${commitOf(version)}`];
+    capture("gh", ["workflow", "run", "desktop.yml", "--ref", "main", ...inputs]);
+    console.log(`Asked GitHub for the Mac app ${version}.`);
+  } else if (last.status === "completed" && last.conclusion !== "success") {
+    if (last.attempt >= MAC_TRIES) return;
+    capture("gh", ["run", "rerun", String(last.databaseId), "--failed"]);
+    console.log(`Asked GitHub for the Mac app ${version} again (it was ${last.conclusion}).`);
+  }
+};
+
+const fetchMac = (version: string) => {
+  const dir = desktopDir(dataDir, "mac");
+  NodeFS.mkdirSync(dir, { recursive: true });
+  const tmp = NodeFS.mkdtempSync(NodePath.join(dataDir, "downloads", ".mac-"));
+  try {
+    const patterns = ["*.dmg", "*.zip", APPS.mac.feed].flatMap((p) => ["--pattern", p]);
+    capture("gh", ["release", "download", `desktop-v${version}`, "--dir", tmp, ...patterns]);
+    // The feed goes last: an app never sees a version it can't fetch.
+    for (const file of list(tmp).filter((f) => f !== APPS.mac.feed))
+      NodeFS.renameSync(NodePath.join(tmp, file), NodePath.join(dir, file));
+    NodeFS.renameSync(NodePath.join(tmp, APPS.mac.feed), NodePath.join(dir, APPS.mac.own(version)));
+  } finally {
+    NodeFS.rmSync(tmp, { recursive: true, force: true });
+  }
+  console.log(`Fetched the Mac app ${version}.`);
+};
+
 const macReleases = () =>
   (
     JSON.parse(
-      capture("gh", ["release", "list", "--limit", "100", "--json", "tagName,isDraft"]),
-    ) as ReadonlyArray<{ tagName: string; isDraft: boolean }>
-  ).flatMap((r) => (r.isDraft ? [] : (/^desktop-v([\d.]+)$/.exec(r.tagName)?.[1] ?? [])));
+      capture("gh", [
+        "release",
+        "list",
+        "--limit",
+        "100",
+        "--json",
+        "tagName,isDraft,isPrerelease",
+      ]),
+    ) as ReadonlyArray<{ tagName: string; isDraft: boolean; isPrerelease: boolean }>
+  ).flatMap(({ tagName, isDraft, isPrerelease }) => {
+    const version = /^desktop-v([\d.]+)$/.exec(tagName)?.[1];
+    return version && !isDraft ? [{ version, isPrerelease }] : [];
+  });
 
 const prune = () => {
   const using = inUse(dataDir);
@@ -249,13 +291,10 @@ async function makeStable(asked: string | undefined) {
   if (!version) throw new Error("There's no nightly yet.");
   if (!releases(dataDir).includes(version))
     throw new Error(`There's no ${version} here. See \`status\` for the ones kept.`);
-  const commit = NodeFS.readFileSync(NodePath.join(releaseDir(dataDir, version), READY), "utf8");
   // `+`: going back to an earlier version is how to pull a bad one.
-  capture("git", ["push", "-q", "origin", `+${commit.trim()}:refs/heads/stable`]);
+  capture("git", ["push", "-q", "origin", `+${commitOf(version)}:refs/heads/stable`]);
   point(dataDir, "stable", version);
   console.log(`Stable is now ${version}.`);
-  const mac = newestFor(macReleases(), version);
-  if (mac) capture("gh", ["release", "edit", `desktop-v${mac}`, "--prerelease=false", "--latest"]);
   await sync();
 }
 

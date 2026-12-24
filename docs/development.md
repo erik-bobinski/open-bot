@@ -45,11 +45,14 @@ node apps/gateway/scripts/smoke-computer.ts http://127.0.0.1:4773 "$(open-bot-ga
 ## Stable and Nightly
 
 **Versions**: Open Bot has one version, `<major>.<minor>.<commits>`: major and minor come from the
-root `package.json`, the last number is the commit count, so every push is a higher version. The
-gateway and every app report it in Settings → About.
+root `package.json`, the last number is the commit count. The gateway and every app are built from the
+same commit for every release, so they all say the same number in Settings → About, also when a change
+was only in one of them. (The phone app has a second one, the version of what's installed on the phone:
+it only goes up when that has to be installed again.)
 
-**Tracks**, like T3 Code's: all work goes to `main`, and every commit there that passes the Checks on
-GitHub is the next **Nightly**. **Stable** only changes when someone says so, and is always a nightly
+**Tracks**, like T3 Code's: all work goes to `main`, and a merge there that passes the Checks on GitHub
+is the next **Nightly**, some ten minutes later (one that changes nothing that ships, like docs or
+tests, isn't). **Stable** only changes when someone says so, and is always a nightly
 that has been tried:
 
 ```sh
@@ -79,7 +82,12 @@ Stable's gateway on data the new one wrote. In practice: new fields are `optiona
 events go in `LATER_EVENTS`, new calls are only used when `ServerInfo` says they're there, and
 database changes only add. If a change really can't work with older apps, raise `PROTOCOL_VERSION`
 and `OLDEST_PROTOCOL` (`packages/contracts/src/rpc.ts`): those apps then say they need an update, with
-a button that gets it.
+a button that gets it, and `verify:older` checks that instead.
+
+Changing the gateway and the apps in one pull request isn't enough by itself: `verify` tries the two
+together, and `verify:older` the new gateway with the apps people still have, which don't have that
+change. Let the gateway take the old way and the new one, and drop the old way in a later version, once
+Stable's apps no longer use it.
 
 ### On the gateway's machine
 
@@ -122,10 +130,11 @@ when it has another build, an update button appears above the sidebar's footer.
 **Windows** builds are made on the gateway's machine (about half a minute, no CI). The button
 downloads, installs and relaunches.
 
-**macOS** (Apple Silicon) builds need a Mac, so GitHub Actions makes them for every push to `main`
-that changes the app (`.github/workflows/desktop.yml`), as prereleases. They are ad hoc signed: the
-button opens the new `.dmg` in your browser. Drag Open Bot to Applications to replace the old one. If
-macOS blocks the verified release on first launch, use **System Settings → Privacy & Security → Open
+**macOS** (Apple Silicon) builds need a Mac, so GitHub Actions makes them
+(`.github/workflows/desktop.yml`): the gateway's machine asks for one for every version it makes, again
+when GitHub had no Mac to spare, and fetches it, some minutes later. They are ad hoc signed: the button
+opens the new `.dmg` in your browser. Drag Open Bot to Applications to replace the old one. If macOS
+blocks the verified release on first launch, use **System Settings → Privacy & Security → Open
 Anyway**.
 
 First install: `<Gateway URL>/downloads/desktop/win/latest.yml` and

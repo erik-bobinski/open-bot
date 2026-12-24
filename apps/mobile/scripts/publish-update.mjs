@@ -26,7 +26,14 @@ const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dataDir = process.env.OPEN_BOT_HOME ?? path.join(os.homedir(), ".open-bot");
 const root = path.join(dataDir, "app-updates");
 const keys = path.join(root, "keys");
-const env = { ...process.env, EXPO_NO_TYPESCRIPT_SETUP: "1", CI: "1" };
+/** What Settings → About says, and which gateways give it out: ones on this version or a later one. */
+const version = process.argv[2] ?? BUILD.version;
+const env = {
+  ...process.env,
+  OPEN_BOT_VERSION: version,
+  EXPO_NO_TYPESCRIPT_SETUP: "1",
+  CI: "1",
+};
 
 const run = (args, options = {}) =>
   execFileSync("npx", args, { cwd: app, env, encoding: "utf8", ...options });
@@ -73,8 +80,7 @@ run(["expo", "export", "--platform", "ios", "--platform", "android", "--output-d
   stdio: "inherit",
 });
 fs.writeFileSync(path.join(staging, "expoConfig.json"), JSON.stringify(config));
-// Only a gateway on this version or a later one gives it out.
-fs.writeFileSync(path.join(staging, "version"), `${process.argv[2] ?? BUILD.version}\n`);
+fs.writeFileSync(path.join(staging, "version"), `${version}\n`);
 const runtimeDir = path.join(root, runtimeVersion);
 fs.mkdirSync(runtimeDir, { recursive: true });
 const target = path.join(runtimeDir, publishedAt);

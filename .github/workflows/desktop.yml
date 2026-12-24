@@ -1,33 +1,30 @@
-# Builds the desktop app for macOS (Apple Silicon) on every push to main that can change it, and
-# attaches it to a GitHub prerelease: a Mac app has to be packaged on a Mac. Making a version Stable
-# makes its Mac build the latest release (`pnpm run release:stable`). The gateway host fetches the
-# ones its gateway goes with (apps/gateway/src/releases/cli.ts). The builds are ad hoc signed, so the
-# Mac app offers a download link instead of updating itself (apps/desktop/src/main.ts, "updates").
-# Windows builds need no CI: the gateway host makes them (apps/gateway/src/releases/windows.ts). Tick
-# "windows" when running this by hand to put one in the release too.
+# Builds the desktop app for macOS (Apple Silicon), which has to be packaged on a Mac, and attaches it to
+# a GitHub prerelease. The gateway's machine asks for one for every version it makes, and fetches it
+# (apps/gateway/src/releases/cli.ts); making that version Stable makes it the latest release. The builds
+# are ad hoc signed, so the Mac app offers a download link instead of updating itself
+# (apps/desktop/src/main.ts, "updates"). Windows builds need no CI: the gateway's machine makes them.
+# Tick "windows" when running this by hand to put one in the release too.
 #
 #   gh workflow run desktop.yml -f windows=true
 name: Desktop
+run-name: Mac app ${{ inputs.version || github.sha }}
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - apps/desktop/**
-      - apps/web/**
-      - packages/**
-      - pnpm-lock.yaml
-      - .github/workflows/desktop.yml
   workflow_dispatch:
     inputs:
+      version:
+        description: Its version, for this run's name
+        type: string
+      commit:
+        description: The commit to build (the newest on this branch)
+        type: string
       windows:
         description: Build the Windows installer too
         type: boolean
         default: false
 
 concurrency:
-  group: desktop
-  cancel-in-progress: true
+  group: desktop-${{ inputs.commit || github.sha }}
 
 permissions:
   contents: write
@@ -42,12 +39,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.commit || github.sha }}
           fetch-depth: 0 # the version's patch is the commit count
       - name: Prepare the draft release
         id: draft
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit || github.sha }}
         run: |
           # Same version calculation as apps/gateway/src/version.ts.
           base=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
@@ -63,9 +62,9 @@ jobs:
           fi
           draft=$(jq -c --arg tag "$draft_tag" 'first(.[][] | select(.tag_name == $tag)) // {}' <<< "$releases")
           if [[ "$draft" == '{}' ]]; then
-            gh release create "$draft_tag" --draft --target "$GITHUB_SHA" --latest=false \
-              --title "Desktop $version" --notes "Desktop builds of ${GITHUB_SHA::7}."
-          elif ! jq -e --arg sha "$GITHUB_SHA" '.draft and .target_commitish == $sha' <<< "$draft" > /dev/null; then
+            gh release create "$draft_tag" --draft --target "$COMMIT" --latest=false \
+              --title "Desktop $version" --notes "Desktop builds of ${COMMIT::7}."
+          elif ! jq -e --arg sha "$COMMIT" '.draft and .target_commitish == $sha' <<< "$draft" > /dev/null; then
             echo "$draft_tag is not a draft for this commit." >&2
             exit 1
           fi
@@ -77,15 +76,19 @@ jobs:
     if: needs.prepare.outputs.tag != ''
     strategy:
       matrix:
+        # An Intel Mac makes the Apple Silicon app just the same, and GitHub has those to spare: for the
+        # others the queue is often so long that it gives up.
         include: >-
           ${{ fromJSON(inputs.windows
-            && '[{"os":"macos-latest","args":"--mac dmg zip --arm64"},{"os":"windows-latest","args":"--win nsis --x64"}]'
-            || '[{"os":"macos-latest","args":"--mac dmg zip --arm64"}]') }}
+            && '[{"os":"macos-15-intel","args":"--mac dmg zip --arm64"},{"os":"windows-latest","args":"--win nsis --x64"}]'
+            || '[{"os":"macos-15-intel","args":"--mac dmg zip --arm64"}]') }}
     runs-on: ${{ matrix.os }}
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
