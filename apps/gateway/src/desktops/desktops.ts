@@ -23,6 +23,7 @@ import { Store } from "../store.ts";
 import { runBuffer, which } from "../providers/process.ts";
 import { availableApps, dockApp } from "../launchApps.ts";
 import { screenshot } from "../screenshot.ts";
+import { closing } from "./closing.ts";
 import { setOutputMode, type Toplevels, trackToplevels } from "./desktopClient.ts";
 import { writeCompositorFiles, writeHomeFiles } from "./look.ts";
 import { addVirtualKeyboard, type VirtualKeyboard } from "./virtualKeyboard.ts";
@@ -46,8 +47,8 @@ export const OUTPUT = "HEADLESS-1";
 const IDLE_MS = 15 * 60_000;
 /** Used this recently, a desktop isn't closed for an update. */
 const IN_USE_MS = 3 * 60_000;
-/** How long apps get to close when their desktop does. (waitStopped waits longer.) */
-const CLOSE_TIMEOUT_MS = 7000;
+/** How long apps get to close when their desktop does. A browser that's still starting needs most. */
+export const CLOSE_TIMEOUT_MS = 20_000;
 const START_TIMEOUT_MS = 15_000;
 /** Parts of the desktop itself, not windows a bot would use. */
 const SHELL_APPS = new Set(["xfce4-panel", "xfdesktop", "wrapper-2.0"]);
@@ -110,17 +111,26 @@ const waitForPaint = async (grim: string, env: Record<string, string>, until: nu
 
 /** Where Chromium and its relatives keep a profile, in a home's .config. */
 const PROFILES = ["chromium", "google-chrome", "BraveSoftware/Brave-Browser"];
-/** Whether a browser has a profile in this home open: its lock names the process, "<host>-<pid>". */
-const browserRunning = (home: string): boolean =>
-  PROFILES.some((profile) => {
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+/** The browser with a profile in this home open: its lock names the process, "<host>-<pid>". */
+const browserIn = (home: string): number | null => {
+  for (const profile of PROFILES)
     try {
       const lock = NodeFS.readlinkSync(NodePath.join(home, ".config", profile, "SingletonLock"));
-      process.kill(Number(lock.slice(lock.lastIndexOf("-") + 1)), 0);
-      return true;
+      const pid = Number(lock.slice(lock.lastIndexOf("-") + 1));
+      if (alive(pid)) return pid; // else it was left by a browser that's gone
     } catch {
-      return false; // no lock, or one left by a browser that's gone
+      // not this one
     }
-  });
+  return null;
+};
 
 const waitFor = async (check: () => boolean, until: number, alive: () => boolean) => {
   while (Date.now() < until && alive()) {
@@ -377,7 +387,7 @@ export const make = Effect.gen(function* () {
     new Promise<void>((resolve, reject) => {
       const s = stopping.get(botId);
       if (!s || s.exitCode !== null) return resolve();
-      const t = setTimeout(() => reject(new Error("timeout")), 10_000);
+      const t = setTimeout(() => reject(new Error("timeout")), CLOSE_TIMEOUT_MS + 5000);
       s.once("exit", () => {
         clearTimeout(t);
         resolve();
@@ -394,8 +404,12 @@ export const make = Effect.gen(function* () {
    * the machine; one that's stuck doesn't get forever.
    */
   const closeWindows = async (s: Session) => {
-    for (const t of openWindows(s)) s.toplevels.close(t.id);
-    const done = () => openWindows(s).length === 0 && !browserRunning(s.env.HOME!);
+    const done = closing({
+      windows: () => openWindows(s).map((t) => t.id),
+      close: (window) => s.toplevels.close(window),
+      browser: () => browserIn(s.env.HOME!),
+      alive,
+    });
     await waitFor(done, Date.now() + CLOSE_TIMEOUT_MS, () => s.process.exitCode === null);
   };
 
