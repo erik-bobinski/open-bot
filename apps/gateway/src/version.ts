@@ -17,12 +17,11 @@ const git = (...args: string[]) =>
 
 export const BUILD: { version: string; commit?: string; committedAt?: number } = (() => {
   let base = "0.0";
+  let exact = "0.0.0";
   try {
     const pkg = JSON.parse(NodeFS.readFileSync(NodePath.join(root, "package.json"), "utf8"));
-    base = String(pkg.version ?? "0.0.0")
-      .split(".")
-      .slice(0, 2)
-      .join(".");
+    exact = String(pkg.version ?? exact);
+    base = exact.split(".").slice(0, 2).join(".");
   } catch {
     // keep the fallback
   }
@@ -35,6 +34,6 @@ export const BUILD: { version: string; commit?: string; committedAt?: number } =
       committedAt: Number(seconds) * 1000,
     };
   } catch {
-    return { version: `${base}.0` };
+    return { version: exact }; // not a git checkout
   }
 })();

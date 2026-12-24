@@ -363,6 +363,27 @@ export const GatewaySettings = Schema.Struct({
 });
 export type GatewaySettings = typeof GatewaySettings.Type;
 
+/** Nightly: every change that passed the checks. Stable: the nightly that was last made Stable. */
+export const Track = Schema.Literals(["stable", "nightly"]);
+export type Track = typeof Track.Type;
+
+/** Settings → About → Update track. */
+export const Updates = Schema.Struct({
+  track: Track,
+  /** The version each track is on; null when there's none yet. */
+  stable: Schema.NullOr(Schema.String),
+  nightly: Schema.NullOr(Schema.String),
+  /** Why the other track can't be picked now, when it can't. */
+  blocked: Schema.NullOr(Schema.String),
+  /** The gateway is on its way to another version, waiting for these bots to finish. */
+  moving: Schema.NullOr(
+    Schema.Struct({ to: Schema.String, waitingFor: Schema.Array(Schema.String) }),
+  ),
+  /** What went wrong the last time it tried. */
+  problem: Schema.NullOr(Schema.String),
+});
+export type Updates = typeof Updates.Type;
+
 export const ServerInfo = Schema.Struct({
   name: Schema.String,
   version: Schema.String,
@@ -374,6 +395,8 @@ export const ServerInfo = Schema.Struct({
   commit: Schema.optionalKey(Schema.String),
   /** That commit's time (ms). */
   committedAt: Schema.optionalKey(Schema.Finite),
+  /** The releases it follows (absent when it runs from a checkout someone updates by hand). */
+  track: Schema.optionalKey(Track),
   hostname: Schema.String,
   platform: Schema.String,
   defaultCwd: Schema.String,

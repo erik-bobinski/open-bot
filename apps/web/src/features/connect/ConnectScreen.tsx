@@ -5,7 +5,7 @@ import { BlobAvatar } from "../../components/BlobAvatar.tsx";
 import { Button, cx, Field, inputClass, Spinner } from "../../components/ui.tsx";
 import { connectWith } from "@open-bot/client/rpc/gateway";
 import { formatCode, usePairing } from "@open-bot/client/rpc/pairing";
-import { explainProbe, probeAuth } from "@open-bot/client/rpc/probe";
+import { explainProbe, needsUpdate, probeAuth } from "@open-bot/client/rpc/probe";
 import {
   draftSettings,
   EXAMPLE_GATEWAY_URL,
@@ -14,6 +14,7 @@ import {
 } from "@open-bot/client/rpc/settings";
 import { platform } from "@open-bot/client/platform";
 import { useConnection } from "@open-bot/client/state/connection";
+import { installUpdate, useDesktopApp } from "../../state/desktopApp.ts";
 import { useRetryCountdown } from "./ConnectionStatus.tsx";
 
 export function ConnectScreen() {
@@ -43,7 +44,7 @@ export function ConnectScreen() {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on first mount
   }, []);
-  const [why, setWhy] = useState<{ key: string; text: string } | null>(null);
+  const [why, setWhy] = useState<{ key: string; text: string; old: boolean } | null>(null);
   const trying = status === "connecting";
 
   // When a connection attempt failed, ask the gateway's HTTP probe why.
@@ -52,7 +53,12 @@ export function ConnectScreen() {
     if (!failedKey || !current) return;
     let cancelled = false;
     void probeAuth(current).then((result) => {
-      if (!cancelled) setWhy({ key: failedKey, text: explainProbe(result, current.url) });
+      if (!cancelled)
+        setWhy({
+          key: failedKey,
+          text: explainProbe(result, current.url),
+          old: needsUpdate(result),
+        });
     });
     return () => {
       cancelled = true;
@@ -66,7 +72,8 @@ export function ConnectScreen() {
     void connectWith({ url: normalized, token: token.trim() });
   };
 
-  const explanation = why && why.key === failedKey ? why.text : null;
+  const reason = why && why.key === failedKey ? why : null;
+  const explanation = reason?.text ?? null;
   const showError = (status === "failed" || status === "unconfigured") && (explanation ?? error);
 
   return (
@@ -138,7 +145,9 @@ export function ConnectScreen() {
                   className="rounded-xl bg-red-soft px-3 py-2.5 text-[14px] leading-[20px] text-red"
                 >
                   <div className="break-words">{explanation ?? error}</div>
-                  {status === "failed" ? (
+                  {reason?.old ? (
+                    <UpdateNow />
+                  ) : status === "failed" ? (
                     <div className="mt-1 text-ink-60">
                       {explanation ? null : <Spinner className="mr-1.5 size-3 align-[-2px]" />}
                       Trying again{countdown ? ` in ${countdown}s` : "…"}
@@ -180,6 +189,33 @@ export function ConnectScreen() {
           here.
         </div>
       </form>
+    </div>
+  );
+}
+
+/** This app is too old for its gateway: the way out, right where it says so. */
+function UpdateNow() {
+  const { version, update } = useDesktopApp();
+  if (version === null)
+    // A browser tab from before the gateway moved on: it serves the app that goes with it.
+    return (
+      <Button size="sm" className="mt-2" onClick={() => window.location.reload()}>
+        Reload Open Bot
+      </Button>
+    );
+  if (update?.status === "available")
+    return (
+      <Button size="sm" className="mt-2" onClick={installUpdate}>
+        {update.download ? `Download ${update.version}` : "Update and restart"}
+      </Button>
+    );
+  return (
+    <div className="mt-1 text-ink-60">
+      {update?.status === "downloading"
+        ? `Downloading ${update.version}… ${update.percent}%`
+        : update?.status === "installing"
+          ? `Installing ${update.version}…`
+          : "Looking for the update…"}
     </div>
   );
 }

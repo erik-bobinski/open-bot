@@ -61,6 +61,7 @@ import {
   updateGatewaySettings,
   useGatewaySettings,
 } from "@open-bot/client/state/gatewaySettings";
+import { canPick, TRACKS, trackText, useUpdates } from "@open-bot/client/state/updates";
 import { usePendingPairings } from "@open-bot/client/state/devices";
 import { loadProviders, useProviders } from "@open-bot/client/state/providers";
 import {
@@ -293,14 +294,14 @@ function UpdateRow({ update }: { update: UpdateState }) {
       case "available":
         return update.download
           ? [
-              `Version ${update.version} is available. Download it, then drag Open Bot to Applications to replace this one.`,
+              `Version ${update.version} is ${update.older ? "what your gateway is on" : "available"}. Download it, then drag Open Bot to Applications to replace this one.`,
               <Button key="u" size="sm" onClick={installUpdate}>
                 Download
               </Button>,
             ]
           : [
               update.older
-                ? `This track is on version ${update.version}, which is older than yours.`
+                ? `Your gateway is on ${update.version}, which is older than this app.`
                 : `Version ${update.version} is available.`,
               <Button key="u" size="sm" onClick={installUpdate}>
                 {update.older ? "Switch and restart" : "Update and restart"}
@@ -632,13 +633,34 @@ function AppearanceSection() {
   );
 }
 
+/** One pick for the gateway and every app (absent when the gateway is updated by hand). */
+function TrackRows() {
+  const { updates, error, pick } = useUpdates();
+  if (!updates) return null;
+  const problem = error ?? updates.problem;
+  return (
+    <>
+      <Row title="Update track" description={trackText(updates)}>
+        <Select
+          variant="chip"
+          label="Update track"
+          value={updates.track}
+          onChange={(track) => void pick(track)}
+          disabled={!canPick(updates)}
+          options={TRACKS}
+        />
+      </Row>
+      {problem ? <Row title="The last move didn’t work" description={problem} /> : null}
+    </>
+  );
+}
+
 function AboutSection() {
   const info = useConnection((s) => s.serverInfo);
-  const { version, update, track, setTrack } = useDesktopApp();
+  const { version, update } = useDesktopApp();
   // One version for the whole project (root package.json + commit count); the commit and its
-  // time are detail for bug reports. Apps and gateway update separately, so their numbers can
-  // differ; whether they work together is the protocol's job (a mismatch blocks connecting with
-  // a message saying which side to update), and whether this app is current is the Updates row's.
+  // time are detail for bug reports. The gateway goes first and its apps follow, so their numbers
+  // can differ for a while; an app that's too old for it is told to update (ConnectScreen).
   const detail = (commit: string | undefined, at: number | undefined) =>
     commit ? `Build ${commit}${at ? ` · ${buildTime(at)}` : ""}` : "Development build";
   return (
@@ -650,28 +672,7 @@ function AboutSection() {
           description={detail(UI_BUILD.commit, UI_BUILD.committedAt)}
         />
         {update && update.status !== "unsupported" ? <UpdateRow update={update} /> : null}
-        {track ? (
-          <Row
-            title="Update track"
-            description={
-              track === "stable"
-                ? "Stable: builds that have been tried out first."
-                : "Nightly: every change, as soon as it’s built. Things may break."
-            }
-          >
-            <Select
-              variant="chip"
-              label="Update track"
-              value={track}
-              onChange={setTrack}
-              disabled={update?.status === "downloading" || update?.status === "installing"}
-              options={[
-                { value: "stable", label: "Stable" },
-                { value: "nightly", label: "Nightly" },
-              ]}
-            />
-          </Row>
-        ) : null}
+        <TrackRows />
         <Row
           title={info ? `Gateway ${info.version}` : "Gateway"}
           description={

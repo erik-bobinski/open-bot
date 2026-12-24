@@ -44,6 +44,8 @@ export const WIDTH = 1920;
 export const HEIGHT = 1080;
 export const OUTPUT = "HEADLESS-1";
 const IDLE_MS = 15 * 60_000;
+/** Used this recently, a desktop isn't closed for an update. */
+const IN_USE_MS = 3 * 60_000;
 /** How long apps get to close when their desktop does. (waitStopped waits longer.) */
 const CLOSE_TIMEOUT_MS = 7000;
 const START_TIMEOUT_MS = 15_000;
@@ -72,6 +74,8 @@ export interface DesktopsShape {
   /** Someone is watching (screen stream): keeps it from idling out. Returns a release. */
   readonly watch: (botId: string) => () => void;
   readonly isRunning: (botId: string) => boolean;
+  /** Bots whose desktop someone is watching, or used in the last minutes. */
+  readonly inUse: () => ReadonlyArray<string>;
   readonly stop: (botId: string) => Effect.Effect<void>;
   /**
    * Replace a bot's desktop with a copy of another's (its home folder: logins, settings,
@@ -479,6 +483,10 @@ export const make = Effect.gen(function* () {
       };
     },
     isRunning: (botId) => sessions.has(botId),
+    inUse: () =>
+      [...sessions.values()]
+        .filter((s) => s.viewers > 0 || Date.now() - s.lastUsed < IN_USE_MS)
+        .map((s) => s.botId),
     stop: (botId) => Effect.sync(() => stopNow(botId)),
     replace: (botId, fromBotId) =>
       Effect.gen(function* () {

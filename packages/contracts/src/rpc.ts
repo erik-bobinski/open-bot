@@ -19,6 +19,8 @@ import {
   ProviderStatus,
   ServerInfo,
   Thread,
+  Track,
+  Updates,
   CronWithRuns,
   Group,
   GroupInput,
@@ -42,8 +44,14 @@ import {
   ThreadStreamItem,
 } from "./events.ts";
 
-/** Bumped on breaking wire changes; the gateway rejects mismatched clients with HTTP 426. */
+/**
+ * Raised when apps from before can't work with the gateway any more, which should be never: gateway
+ * and apps update at different times, so a new gateway has to keep working with the Stable apps
+ * (`pnpm run verify:older` checks it). OLDEST_PROTOCOL is the oldest app the gateway still takes; it
+ * turns the rest away with HTTP 426, and they say they need an update.
+ */
 export const PROTOCOL_VERSION = 1;
+export const OLDEST_PROTOCOL = 1;
 
 export class GatewayError extends Schema.TaggedError<GatewayError>()("GatewayError", {
   message: Schema.String,
@@ -61,6 +69,15 @@ export const ServerGetInfo = Rpc.make("server.getInfo", { success: ServerInfo })
 export const ProvidersList = Rpc.make("providers.list", {
   payload: { refresh: Schema.Boolean },
   success: Schema.Array(ProviderStatus),
+});
+
+// ── updates (docs/development.md) ─────────────────────────────────────────────
+/** Which releases the gateway follows, and the apps with it. Only when ServerInfo has a `track`. */
+export const UpdatesGet = Rpc.make("updates.get", { success: Updates, error: Errors });
+export const UpdatesSetTrack = Rpc.make("updates.setTrack", {
+  payload: { track: Track },
+  success: Updates,
+  error: Errors,
 });
 
 // ── roster ────────────────────────────────────────────────────────────────────
@@ -374,6 +391,8 @@ export const PairingDeny = Rpc.make("pairing.deny", {
 
 export const GatewayRpcs = RpcGroup.make(
   ServerGetInfo,
+  UpdatesGet,
+  UpdatesSetTrack,
   ProvidersList,
   ActivitySubscribe,
   BotsCreate,

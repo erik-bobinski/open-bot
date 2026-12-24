@@ -23,7 +23,8 @@ Then the real apps, a few seconds each (GitHub runs all of this on every push, `
 ```sh
 pnpm --filter @open-bot/web build && pnpm run verify                 # the web app, in a browser
 pnpm --filter @open-bot/desktop exec vp pack && pnpm run verify:desktop   # the desktop app (on Linux: needs `labwc`)
-pnpm run verify -- --live                                            # the gateway running here, after a deploy
+pnpm run verify:older                                                # Stable's app on this gateway
+(cd ~/.open-bot/releases/current && pnpm run verify --live)          # the gateway running here
 ```
 
 `verify` starts a gateway with sample chats and checks what's on screen in dark and light: add a
@@ -41,55 +42,95 @@ node apps/gateway/scripts/smoke-switch.ts http://127.0.0.1:4773 "$(open-bot-gate
 node apps/gateway/scripts/smoke-computer.ts http://127.0.0.1:4773 "$(open-bot-gateway token)"
 ```
 
-## Versions and desktop updates
+## Stable and Nightly
 
-**Versions**: Open Bot has one version, `<major>.<minor>.<commits>`: major and minor come from
-the root `package.json` (bump them when cutting a release), the last number is the commit count,
-so every push is a higher version. The gateway, web app and desktop builds all report it in
-Settings → About. Apps and the gateway update separately, so their numbers can differ; if they
-can't work together, connecting fails with a message saying which one to update.
+**Versions**: Open Bot has one version, `<major>.<minor>.<commits>`: major and minor come from the
+root `package.json`, the last number is the commit count, so every push is a higher version. The
+gateway and every app report it in Settings → About.
 
-**Update tracks**: the Windows app follows one of two, picked in Settings → About → Update track.
-
-- **Nightly** gets every change. The `open-bot-desktop-nightly` timer on the gateway host looks at
-  `main` every 15 minutes and, when the desktop app, web UI or shared packages changed, builds the
-  installer right there (about half a minute, no CI) into
-  `~/.open-bot/downloads/desktop/nightly/win`.
-- **Stable** gets nightlies that have been tried. Promoting one copies it, so it's the same file:
+**Tracks**, like T3 Code's: all work goes to `main`, and every commit there that passes the Checks on
+GitHub is the next **Nightly**. **Stable** only changes when someone says so, and is always a nightly
+that has been tried:
 
 ```sh
-node apps/gateway/scripts/desktop-builds.mjs status            # what each track is on
-pnpm run release:stable                                        # the newest nightly
-pnpm run release:stable 0.2.61                                 # or one of the last three
+pnpm run release:stable                 # make the newest nightly Stable
+pnpm run release:stable 0.3.85          # or an earlier one, which is also how to pull a bad one
+node apps/gateway/src/releases/cli.ts status
 ```
 
-An app that switches to a track with an older build offers to go back to it, so promoting an
-earlier version is also how to pull a bad one.
+That moves the `stable` branch on GitHub, and makes that version's Mac build the latest release.
 
-Installed apps check the gateway on launch, every 5 minutes and when you switch back to the window;
-when their track has another build, an update button appears above the sidebar's footer. It
-downloads, installs and relaunches.
+**One pick for everything.** Settings → About → Update track, on any device, sets the track of the
+gateway, and the apps follow the gateway: each is offered the newest build that isn't newer than the
+version the gateway runs. So the gateway always goes first, and no app gets ahead of it. Before it
+moves to another version (`apps/gateway/src/releases/move.ts`), the gateway
 
-The timer runs this service (`~/.config/systemd/user/open-bot-desktop-nightly.service`):
+1. starts that version on a copy of your data and opens every chat (`trial.ts`), which also catches
+   going back to a Stable that can't read what Nightly has written;
+2. waits for bots that are busy;
+3. backs up the database to `~/.open-bot/backups` (the last five are kept);
+4. restarts, and goes back to where it was if the new version doesn't answer.
+
+**Apps that are behind.** They don't all update at once: a phone can be in a drawer for a week, and
+the Mac app is installed by hand. So a gateway has to keep working with the Stable apps, and nothing
+becomes a nightly without it: `pnpm run verify:older` reads samples of every message with Stable's
+definitions, both ways (`verify/wire.ts`), runs Stable's own app and checks on the new gateway, and
+Stable's gateway on data the new one wrote. In practice: new fields are `optionalKey`, new thread
+events go in `LATER_EVENTS`, new calls are only used when `ServerInfo` says they're there, and
+database changes only add. If a change really can't work with older apps, raise `PROTOCOL_VERSION`
+and `OLDEST_PROTOCOL` (`packages/contracts/src/rpc.ts`): those apps then say they need an update, with
+a button that gets it.
+
+### On the gateway's machine
+
+Releases live in `~/.open-bot/releases` (see `layout.ts`), each a checkout with its app built. The
+service runs from `current`, with this in
+`~/.config/systemd/user/open-bot-gateway.service.d/releases.conf`:
+
+```ini
+[Service]
+WorkingDirectory=%h/.open-bot/releases/current
+ExecStart=
+ExecStart=/usr/bin/env node apps/gateway/src/bin.ts serve --host 127.0.0.1 --port 4773
+```
+
+`open-bot-releases.service` makes nightlies and moves the gateway. It needs `gh` signed in:
 
 ```ini
 [Service]
 Type=oneshot
-WorkingDirectory=%h/code/open-bot
-ExecStart=/usr/bin/env node apps/gateway/scripts/desktop-builds.mjs nightly
+WorkingDirectory=%h/.open-bot/releases/nightly
+# For the phone app's updates; leave it out without one.
+Environment=EXPO_PUBLIC_GATEWAY_URL=https://<your gateway>
+ExecStart=/usr/bin/env node apps/gateway/src/releases/cli.ts sync
 Nice=10
+TimeoutStartSec=45min
 ```
 
-**macOS** (Apple Silicon) builds need a Mac, so GitHub Actions makes them for every push to `main` that
-changes the app (`.github/workflows/desktop.yml`), on one track. The `open-bot-desktop-sync` timer mirrors the newest
-`desktop-v*` release into `~/.open-bot/downloads/desktop/mac` with that machine's `gh` login. The
-builds are ad hoc signed: the update button opens the new `.dmg` in your browser. Drag Open Bot to
-Applications to replace the old one. If macOS blocks the verified release on first launch, use
-**System Settings → Privacy & Security → Open Anyway**.
+It runs from `open-bot-releases.timer` (`OnCalendar=*:2/5`, `Persistent=true`), and right away when a
+track is picked, from `open-bot-releases.path` (`PathChanged=%h/.open-bot/releases/track.json`).
 
-First install: download `<Gateway URL>/downloads/desktop/win/Open-Bot-Setup-<version>.exe` or
-`<Gateway URL>/downloads/desktop/mac/Open-Bot-<version>-arm64.dmg` (the current version is in
-`latest.yml` / `latest-mac.yml` next to it).
+To set it up, run `cli.ts sync` once from a checkout, point `releases/stable` and `releases/current`
+at the version it made, and start the units. A gateway that runs from a checkout of its own works as
+before: it has no track, and you update it with `git pull`.
+
+### The desktop apps
+
+Installed apps check the gateway on launch, every 5 minutes and when you switch back to the window;
+when it has another build, an update button appears above the sidebar's footer.
+
+**Windows** builds are made on the gateway's machine (about half a minute, no CI). The button
+downloads, installs and relaunches.
+
+**macOS** (Apple Silicon) builds need a Mac, so GitHub Actions makes them for every push to `main`
+that changes the app (`.github/workflows/desktop.yml`), as prereleases. They are ad hoc signed: the
+button opens the new `.dmg` in your browser. Drag Open Bot to Applications to replace the old one. If
+macOS blocks the verified release on first launch, use **System Settings → Privacy & Security → Open
+Anyway**.
+
+First install: `<Gateway URL>/downloads/desktop/win/latest.yml` and
+`<Gateway URL>/downloads/desktop/mac/latest-mac.yml` name the current build; download it from beside
+them.
 
 ## iPhone push notifications
 

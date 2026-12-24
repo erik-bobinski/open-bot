@@ -26,12 +26,9 @@ export interface OpenBotBridge {
   readonly getAppInfo?: () => Promise<{
     version: string;
     update: unknown;
-    /** Which builds it updates to (Windows). */
-    track?: string | null;
   } | null>;
   readonly onUpdateState?: (listener: (state: unknown) => void) => () => void;
   readonly checkForUpdates?: () => Promise<void>;
-  readonly setUpdateTrack?: (track: string) => Promise<void>;
   readonly installUpdate?: () => Promise<void>;
   /** Quick chat (desktop): the bar is done, open this chat in the main window (null: just hide). */
   readonly quickDone?: (threadId: string | null) => Promise<void>;

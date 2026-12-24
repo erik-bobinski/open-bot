@@ -87,6 +87,7 @@ async function verifyBuild() {
   const seeded = JSON.parse(
     execFileSync("node", ["apps/gateway/verify/seed.ts", dataDir], { cwd: root, encoding: "utf8" }),
   );
+  followTrack(dataDir);
   const port = await freePort();
   const gateway = `http://127.0.0.1:${port}`;
   // Bots on Codex get the stand-in agent, so they can answer here without anyone's subscription.
@@ -124,7 +125,7 @@ async function verifyBuild() {
   });
   await up(gateway);
   const token = fs.readFileSync(path.join(dataDir, "token"), "utf8").trim();
-  const app = { gateway, token, init: connected(gateway, token), seeded };
+  const app = { gateway, token, init: connected(gateway, token), seeded, dataDir };
   // The desktops bring a browser each. A small machine (GitHub's has 4 cores) takes them after the
   // rest: everything at once, and browsers don't start in time.
   const atOnce = os.availableParallelism() >= 8;
@@ -139,6 +140,7 @@ async function verifyBuild() {
     deviceChecks(app),
     sendChecks(app),
     ruleChecks(app),
+    updateChecks(app),
     ...(atOnce ? [keyboardChecks(app)] : []),
   ]);
   if (!atOnce) await keyboardChecks(app);
@@ -599,41 +601,64 @@ async function workingChecks(app) {
     await page.key("Enter", "Enter", 13);
     const first = await line("thinking");
     witty("thinking", first);
-    await sleep(1500); // it waits a second before it shows
-    // Both at once: on a slow machine the next line may be here already.
-    const [says, beside] = await page.run(() => [
-      document.querySelector(".shimmer").textContent,
-      document.querySelector("nav").innerText,
-    ]);
-    expect(beside.includes(says), `the sidebar doesn't say "${says}"`);
+    // It waits a second before it shows. Both at once: the next line may be here by then.
+    await page.until("the sidebar says the same", () => {
+      const says = document.querySelector(".shimmer")?.textContent;
+      return says && document.querySelector("nav").innerText.includes(says);
+    });
+    // It fades in after a second, and the chat scrolls to it: what's measured next has to be all
+    // there and hold still.
+    let place = "";
+    for (let still = 0, i = 0; still < 3 && i < 80; i++) {
+      await sleep(100);
+      const now = await page.run(() => {
+        const words = document.querySelector(".shimmer");
+        for (let el = words; el; el = el.parentElement)
+          if (getComputedStyle(el).opacity !== "1") return "";
+        const { left, top, width } = words?.getBoundingClientRect() ?? {};
+        return [words?.textContent, left, top, width].join(" ");
+      });
+      still = now && now === place ? still + 1 : 0;
+      place = now;
+    }
     await page.screenshot(path.join(out, "working.png"));
 
-    // Stop the light in the middle: the words there are bright, and those at the edges dim.
-    const { left, width, top, height } = await page.run(() => {
-      const words = document.querySelector(".shimmer");
-      const [light] = words.getAnimations();
-      if (light?.playState !== "running") return {};
-      light.pause();
-      light.currentTime = light.effect.getComputedTiming().duration / 2;
-      return words.getBoundingClientRect().toJSON();
-    });
-    expect(width, "the light doesn't move");
-    const brightest = async (from, to) => {
+    // Stop the light in the middle: the words there are bright, and those at the edges dim. The words
+    // change every few seconds, with a light of their own: then what was seen is of neither.
+    const measure = async () => {
+      const { left, width, top, height } = await page.run(() => {
+        const words = document.querySelector(".shimmer");
+        const [light] = words.getAnimations();
+        if (light?.playState !== "running") return {};
+        light.pause();
+        light.currentTime = light.effect.getComputedTiming().duration / 2;
+        return words.getBoundingClientRect().toJSON();
+      });
+      expect(width, "the light doesn't move");
       const points = [];
-      for (let x = left + width * from; x < left + width * to; x++)
+      for (let x = Math.ceil(left); x < left + width; x++)
         for (let y = top + 4; y < top + height - 4; y++) points.push([x, y]);
-      return Math.max(...(await page.pixels(points)).map(([r]) => r));
+      const seen = await page.pixels(points);
+      const held = await page.run(() => {
+        const [light] = document.querySelector(".shimmer")?.getAnimations() ?? [];
+        if (light?.playState !== "paused") return false;
+        light.play();
+        return true;
+      });
+      const brightest = (from, to) =>
+        Math.max(
+          ...seen.flatMap(([r], i) => {
+            const at = (points[i][0] - left) / width;
+            return at >= from && at < to ? [r] : [];
+          }),
+        );
+      return held && [brightest(0, 0.12), brightest(0.4, 0.6), brightest(0.88, 1)];
     };
-    const [start, middle, end] = [
-      await brightest(0, 0.12),
-      await brightest(0.4, 0.6),
-      await brightest(0.88, 1),
-    ];
+    const [start, middle, end] = (await measure()) || (await measure()) || [];
     expect(
       middle > start + 60 && middle > end + 60 && Math.min(start, end) > 80,
       `from left to right the words are ${start}, ${middle}, ${end} bright`,
     );
-    await page.run(() => document.querySelector(".shimmer").getAnimations()[0].play());
 
     const second = await page.until(
       `another line within ${PHRASE_MS} ms`,
@@ -881,6 +906,101 @@ async function deviceChecks(app) {
     const late = new Promise((done) => setTimeout(() => done("still open"), 5000));
     const end = await Promise.race([closed, late]);
     expect(end === "close", "its connection is still open");
+    page.close();
+  });
+}
+
+/** This gateway as the Nightly release, with an older Stable beside it (src/releases/layout.ts). */
+function followTrack(dataDir) {
+  const releases = path.join(dataDir, "releases");
+  const stable = path.join(releases, "0.3.1");
+  fs.mkdirSync(path.join(stable, "apps/gateway/src/releases"), { recursive: true });
+  for (const file of [".release-ready", "apps/gateway/src/releases/trial.ts"])
+    fs.writeFileSync(path.join(stable, file), "");
+  fs.symlinkSync(root, path.join(releases, "0.3.2"));
+  for (const [name, to] of Object.entries({ stable: "0.3.1", nightly: "0.3.2", current: "0.3.2" }))
+    fs.symlinkSync(to, path.join(releases, name));
+  fs.writeFileSync(path.join(releases, "track.json"), '{"track":"nightly"}');
+  const win = path.join(dataDir, "downloads/desktop/win");
+  fs.mkdirSync(win, { recursive: true });
+  for (const version of ["0.3.1", "999.0.0"])
+    fs.writeFileSync(path.join(win, `Open-Bot-Setup-${version}.yml`), `version: ${version}\n`);
+}
+
+async function updateChecks(app) {
+  await check("apps are only offered builds that go with this gateway", async () => {
+    for (const address of ["win", "nightly/win"]) {
+      const feed = await fetch(`${app.gateway}/downloads/desktop/${address}/latest.yml`);
+      expect((await feed.text()) === "version: 0.3.1\n", `${address} offers something else`);
+    }
+    const mac = await fetch(`${app.gateway}/downloads/desktop/mac/latest-mac.yml`);
+    expect(mac.status === 404, `with no Mac build it answers ${mac.status}`);
+  });
+  await check("an app that's too old is told so, and how to get out of it", async () => {
+    const answer = (v) => fetch(`${app.gateway}/api/auth?token=${app.token}&v=${v}`);
+    const [older, same] = await Promise.all([answer(0), answer(1)]);
+    expect(older.status === 426 && same.status === 200, `${older.status} and ${same.status}`);
+    // As an app this gateway has left behind: it can't connect, and the gateway says why.
+    const browser = await newBrowser();
+    const page = await browser.open({
+      url: app.gateway,
+      init: `${app.init}
+        const real = window.fetch;
+        window.fetch = (url, ...rest) => String(url).includes("/api/auth")
+          ? Promise.resolve(new Response('{"protocolVersion":99}', { status: 426 }))
+          : real(url, ...rest);
+        window.WebSocket = class extends window.WebSocket {
+          constructor(url) { super(String(url).replace(/v=\\d+/, "v=0")); }
+        };`,
+    });
+    await page.until(
+      "it says so, with a button",
+      () =>
+        document.body?.innerText.includes("too old for your gateway") &&
+        [...document.querySelectorAll("button")].some((b) => b.innerText === "Reload Open Bot"),
+    );
+    await page.screenshot(path.join(out, "too-old.png"));
+    page.close();
+  });
+  await check("Settings → About moves the gateway to another track", async () => {
+    const page = await openChat(await newBrowser(), app, app.seeded.short, { theme: "dark" });
+    const press = (name) =>
+      page.until(
+        `"${name}" is there`,
+        (n) => {
+          const found = [...document.querySelectorAll("button, [role=option]")].find(
+            (b) =>
+              (b.ariaLabel ?? b.innerText).trim().startsWith(n) &&
+              b.getClientRects().length &&
+              !b.disabled,
+          );
+          found?.click();
+          return Boolean(found);
+        },
+        name,
+      );
+    const says = (text) =>
+      page.until(`it says "${text}"`, (t) => document.body.innerText.includes(t), text);
+    const releases = path.join(app.dataDir, "releases");
+    const state = (value) =>
+      fs.writeFileSync(path.join(releases, "state.json"), JSON.stringify(value));
+    await press("Settings");
+    await press("About");
+    await says("Stable is 0.3.1, Nightly is 0.3.2.");
+    await page.screenshot(path.join(out, "track.png"));
+    await press("Update track");
+    await press("Stable");
+    await says("Moving to 0.3.1…");
+    const { track } = JSON.parse(fs.readFileSync(path.join(releases, "track.json"), "utf8"));
+    expect(track === "stable", `the pick was saved as ${track}`);
+    state({ track: "nightly", moving: { to: "0.3.1", waitingFor: ["Scout"] } });
+    await says("Moving to 0.3.1 once Scout is done.");
+    // What cli.ts does when it doesn't work: the pick is undone, with why.
+    fs.writeFileSync(path.join(releases, "track.json"), '{"track":"nightly"}');
+    state({ track: "nightly", moving: null, problem: "Couldn't move to 0.3.1.", failed: "0.3.1" });
+    await says("Couldn't move to 0.3.1.");
+    await page.screenshot(path.join(out, "track-problem.png"));
+    expect(!page.errors.length, page.errors.join("\n"));
     page.close();
   });
 }

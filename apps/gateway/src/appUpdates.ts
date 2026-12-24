@@ -9,6 +9,8 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import { GatewayConfig } from "./config.ts";
+import { phoneUpdateFor, readState } from "./releases/layout.ts";
+import { BUILD } from "./version.ts";
 
 /**
  * Over-the-air updates for the mobile app, served by the gateway itself (the expo-updates
@@ -17,8 +19,9 @@ import { GatewayConfig } from "./config.ts";
  *
  * `apps/mobile/scripts/publish-update.ts` exports the app into
  * `<dataDir>/app-updates/<runtimeVersion>/<publishedAt>/` (metadata.json, expoConfig.json, the
- * bundles and assets). The app asks `GET /api/app-updates/manifest` for the newest one for its
- * runtime version and platform; the manifest is signed with `<dataDir>/app-updates/keys/
+ * bundles and assets, and the version it was made from). The app asks
+ * `GET /api/app-updates/manifest` for the newest one for its runtime version and platform that
+ * isn't newer than this gateway (releases/layout.ts); the manifest is signed with `<dataDir>/app-updates/keys/
  * private-key.pem`, whose certificate is built into the app, so it only ever runs code published
  * from this machine.
  *
@@ -80,21 +83,13 @@ const CONTENT_TYPES: Record<string, string> = {
 const contentTypeFor = (ext: string) =>
   CONTENT_TYPES[ext.toLowerCase()] ?? "application/octet-stream";
 
-/** The newest published update for a runtime version: directory names are publish times (ms). */
-export const latestUpdate = (dataDir: string, runtimeVersion: string): string | null => {
-  if (!SAFE_SEGMENT.test(runtimeVersion)) return null;
-  const dir = NodePath.join(updatesRoot(dataDir), runtimeVersion);
-  let names: string[];
-  try {
-    names = NodeFS.readdirSync(dir).filter(
-      (n) => /^\d+$/.test(n) && NodeFS.existsSync(NodePath.join(dir, n, "metadata.json")),
-    );
-  } catch {
-    return null;
-  }
-  names.sort((a, b) => Number(b) - Number(a));
-  return names[0] ?? null;
-};
+/** The newest published update for a runtime version that a gateway on `running` goes with. */
+export const latestUpdate = (
+  dataDir: string,
+  runtimeVersion: string,
+  running: string,
+): string | null =>
+  SAFE_SEGMENT.test(runtimeVersion) ? phoneUpdateFor(dataDir, runtimeVersion, running) : null;
 
 /** An update id is a UUID; derive a stable one from the export's metadata. */
 const uuidFrom = (hex: string) =>
@@ -106,6 +101,11 @@ export const buildManifest = (args: {
   readonly update: string;
   readonly platform: string;
   readonly baseUrl: string;
+  /**
+   * When the gateway last changed tracks. A phone only takes an update dated after the one it runs,
+   * so from then on the other track's is a new one, from that moment, even when it was made earlier.
+   */
+  readonly movedAt?: number;
 }): Manifest | null => {
   const dir = NodePath.join(updatesRoot(args.dataDir), args.runtimeVersion, args.update);
   const metadataText = NodeFS.readFileSync(NodePath.join(dir, "metadata.json"), "utf8");
@@ -135,11 +135,17 @@ export const buildManifest = (args: {
       url: `${args.baseUrl}/api/app-updates/assets?${query}`,
     };
   };
+  const movedAt = Math.max(args.movedAt ?? 0, Number(args.update));
+  const again = movedAt > Number(args.update) ? String(movedAt) : "";
   return {
     id: uuidFrom(
-      NodeCrypto.createHash("sha256").update(metadataText).update(args.platform).digest("hex"),
+      NodeCrypto.createHash("sha256")
+        .update(metadataText)
+        .update(args.platform)
+        .update(again)
+        .digest("hex"),
     ),
-    createdAt: new Date(Number(args.update)).toISOString(),
+    createdAt: new Date(movedAt).toISOString(),
     runtimeVersion: args.runtimeVersion,
     launchAsset: asset({ path: files.bundle, ext: "bundle" }, true),
     assets: files.assets.map((f) => asset(f, false)),
@@ -212,10 +218,17 @@ const ManifestRoute = HttpRouter.add(
         "cache-control": "private, max-age=0",
       }),
     );
-    const update = latestUpdate(dataDir, runtimeVersion);
+    const update = latestUpdate(dataDir, runtimeVersion, BUILD.version);
     if (!update) return noUpdate;
     const manifest = yield* Effect.try(() =>
-      buildManifest({ dataDir, runtimeVersion, update, platform, baseUrl: baseUrlOf(request) }),
+      buildManifest({
+        dataDir,
+        runtimeVersion,
+        update,
+        platform,
+        baseUrl: baseUrlOf(request),
+        movedAt: readState(dataDir).movedAt,
+      }),
     ).pipe(Effect.orElseSucceed(() => undefined));
     if (manifest === undefined) return error(500, "the published update is unreadable");
     if (manifest === null) return noUpdate;

@@ -38,6 +38,12 @@ export async function probeAuth(settings: ConnectionSettings): Promise<ProbeResu
   return { kind: "not-gateway", status: response.status };
 }
 
+/** The gateway has moved on without this app: updating it is what helps. */
+export const needsUpdate = (result: ProbeResult): boolean =>
+  result.kind === "protocol" &&
+  result.gatewayVersion !== null &&
+  result.gatewayVersion > PROTOCOL_VERSION;
+
 export function explainProbe(result: ProbeResult, url: string): string {
   let host = url;
   try {
@@ -54,8 +60,8 @@ export function explainProbe(result: ProbeResult, url: string): string {
       return "The gateway no longer accepts this access token. This device may have been removed in Settings → Devices. Choose “Request access with a code instead” below and approve the code on a device that's still connected. Or paste the owner token from the gateway host.";
     case "protocol":
       // Say which side is behind, so nobody has to compare version numbers.
-      if (result.gatewayVersion !== null && result.gatewayVersion > PROTOCOL_VERSION)
-        return "This app is too old for your gateway. Update this app to connect.";
+      if (needsUpdate(result))
+        return "This version of Open Bot is too old for your gateway. Update it to connect.";
       if (result.gatewayVersion !== null && result.gatewayVersion < PROTOCOL_VERSION)
         return `Your gateway at ${host} is too old for this app. Update the gateway (git pull, then restart it) to connect.`;
       return "This app and your gateway don't match. Update both to the latest version.";

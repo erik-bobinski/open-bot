@@ -1,7 +1,7 @@
 import { platform } from "@open-bot/client/platform";
 import { connectWith, retryNow } from "@open-bot/client/rpc/gateway";
 import { formatCode, usePairing } from "@open-bot/client/rpc/pairing";
-import { explainProbe, probeAuth } from "@open-bot/client/rpc/probe";
+import { explainProbe, needsUpdate, probeAuth } from "@open-bot/client/rpc/probe";
 import { draftSettings, EXAMPLE_GATEWAY_URL, normalizeUrl } from "@open-bot/client/rpc/settings";
 import { useConnection } from "@open-bot/client/state/connection";
 import * as Clipboard from "expo-clipboard";
@@ -17,6 +17,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { updateNow } from "../../appUpdates.ts";
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
 import { Button, Field, IconButton, Spinner, Text, TextField } from "../../components/ui.tsx";
 import { useRetryCountdown } from "./ConnectionStatus.tsx";
@@ -49,14 +50,19 @@ export function ConnectScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on first mount
   }, []);
 
-  const [why, setWhy] = useState<{ key: string; text: string } | null>(null);
+  const [why, setWhy] = useState<{ key: string; text: string; old: boolean } | null>(null);
   const trying = status === "connecting";
   const failedKey = status === "failed" && current ? `${current.url}|${current.token}` : null;
   useEffect(() => {
     if (!failedKey || !current) return;
     let cancelled = false;
     void probeAuth(current).then((result) => {
-      if (!cancelled) setWhy({ key: failedKey, text: explainProbe(result, current.url) });
+      if (!cancelled)
+        setWhy({
+          key: failedKey,
+          text: explainProbe(result, current.url),
+          old: needsUpdate(result),
+        });
     });
     return () => {
       cancelled = true;
@@ -69,7 +75,8 @@ export function ConnectScreen() {
     void connectWith({ url: normalized, token: token.trim() });
   };
 
-  const explanation = why && why.key === failedKey ? why.text : null;
+  const reason = why && why.key === failedKey ? why : null;
+  const explanation = reason?.text ?? null;
   const showError = (status === "failed" || status === "unconfigured") && (explanation ?? error);
 
   return (
@@ -157,7 +164,9 @@ export function ConnectScreen() {
                     <Text className="text-[15px] leading-[22px] text-red">
                       {explanation ?? error}
                     </Text>
-                    {status === "failed" ? (
+                    {reason?.old ? (
+                      <UpdateNow />
+                    ) : status === "failed" ? (
                       <View className="mt-1 flex-row items-center gap-1.5">
                         {explanation ? null : <Spinner />}
                         <Text className="text-[14px] text-ink-60">
@@ -208,6 +217,31 @@ export function ConnectScreen() {
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** This app is too old for its gateway: the way out, right where it says so. */
+function UpdateNow() {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <View className="mt-2.5 items-start gap-2">
+      <Button
+        size="sm"
+        loading={busy}
+        onPress={() => {
+          setBusy(true);
+          setProblem(null);
+          void updateNow().then((said) => {
+            setProblem(said);
+            setBusy(false);
+          });
+        }}
+      >
+        Update Open Bot
+      </Button>
+      {problem ? <Text className="text-[14px] leading-5 text-ink-60">{problem}</Text> : null}
+    </View>
   );
 }
 

@@ -19,6 +19,7 @@ import { ProviderRegistry } from "./providers/registry.ts";
 import { Store } from "./store.ts";
 import { Terminals } from "./terminal.ts";
 import { Vault } from "./vault.ts";
+import { setTrack, trackOf, updatesOf } from "./releases/updates.ts";
 import { BUILD } from "./version.ts";
 
 /** Thin mapping from the wire contract to services. All logic lives in the services. */
@@ -51,7 +52,10 @@ export const layer = GatewayRpcs.toLayer(
             available: desktops.availability.ok,
             detail: desktops.availability.detail,
           },
+          ...(trackOf(config.dataDir) ? { track: trackOf(config.dataDir)! } : {}),
         }),
+      "updates.get": () => Effect.sync(() => updatesOf(config.dataDir)),
+      "updates.setTrack": ({ track }) => setTrack(config.dataDir, track),
       "providers.list": ({ refresh }) => registry.statuses(refresh),
 
       "activity.subscribe": () => orchestrator.activity,

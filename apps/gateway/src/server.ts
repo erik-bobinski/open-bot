@@ -4,7 +4,7 @@ import * as NodeHttp from "node:http";
 import * as NodePath from "node:path";
 
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import { GatewayRpcs, PROTOCOL_VERSION } from "@open-bot/contracts";
+import { GatewayRpcs, OLDEST_PROTOCOL, PROTOCOL_VERSION } from "@open-bot/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
@@ -26,12 +26,14 @@ import * as Orchestrator from "./orchestrator.ts";
 import * as Pairing from "./pairing.ts";
 import * as ProviderRegistry from "./providers/registry.ts";
 import * as Push from "./push.ts";
+import { DesktopFeedRoutes } from "./releases/updates.ts";
 import * as RpcHandlers from "./rpcHandlers.ts";
 import { ScreenStreamRoute } from "./screenStream.ts";
 import { SiteIconRoute } from "./siteIcons.ts";
 import * as Store from "./store.ts";
 import * as Terminals from "./terminal.ts";
 import * as Vault from "./vault.ts";
+import { BUILD } from "./version.ts";
 
 const json = (body: unknown, status = 200) =>
   HttpServerResponse.jsonUnsafe(body, { status }).pipe(
@@ -59,8 +61,10 @@ const bodyOf = (request: HttpServerRequest.HttpServerRequest) =>
     Effect.orElseSucceed((): Record<string, unknown> => ({})),
   );
 
-const protocolOk = (params: URLSearchParams) =>
-  Number(params.get("v") ?? PROTOCOL_VERSION) === PROTOCOL_VERSION;
+const protocolOk = (params: URLSearchParams) => {
+  const app = Number(params.get("v") ?? PROTOCOL_VERSION);
+  return app >= OLDEST_PROTOCOL && app <= PROTOCOL_VERSION;
+};
 
 /**
  * Every websocket upgrade must carry a valid token (the owner token or a paired device's;
@@ -94,7 +98,37 @@ const AuthMiddleware = HttpRouter.middleware(
 const HealthRoute = HttpRouter.add(
   "GET",
   "/health",
-  HttpServerResponse.jsonUnsafe({ ok: true, name: "open-bot", protocolVersion: PROTOCOL_VERSION }),
+  HttpServerResponse.jsonUnsafe({
+    ok: true,
+    name: "open-bot",
+    version: BUILD.version,
+    protocolVersion: PROTOCOL_VERSION,
+  }),
+);
+
+/**
+ * `GET /api/updates/busy` (owner token) → the names of the bots a restart would cut off, which an
+ * update waits for (releases/move.ts): mid-turn, waiting for an answer, or with someone at their
+ * desktop.
+ */
+const BusyRoute = HttpRouter.add(
+  "GET",
+  "/api/updates/busy",
+  Effect.gen(function* () {
+    if (!(yield* isOwner(yield* HttpServerRequest.HttpServerRequest)))
+      return json({ error: "unauthorized" }, 401);
+    const store = yield* Store.Store;
+    const desktops = yield* Desktops.Desktops;
+    const threads = yield* store.listAllThreads;
+    const busy = new Set([
+      ...threads
+        .filter((t) => t.status === "running" || t.status === "waiting")
+        .map((t) => t.botId),
+      ...desktops.inUse(),
+    ]);
+    const bots = yield* store.listBots;
+    return json({ busy: bots.filter((b) => busy.has(b.id)).map((b) => b.name) });
+  }),
 );
 
 /**
@@ -599,6 +633,8 @@ export const layer = (flags: GatewayFlags) =>
       const App = Layer.mergeAll(
         RpcRoute,
         HealthRoute,
+        BusyRoute,
+        DesktopFeedRoutes,
         AuthProbeRoute,
         PairingRoutes,
         PushRoutes,

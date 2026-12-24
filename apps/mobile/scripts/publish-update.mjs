@@ -3,6 +3,7 @@
 // launch or the next time they come back to the foreground.
 //
 // Run on the gateway's machine:  pnpm --filter @open-bot/mobile publish-update
+// (every nightly does: apps/gateway/src/releases/cli.ts)
 //   EXPO_PUBLIC_GATEWAY_URL  the gateway URL builds use (baked into the bundle as the default)
 //   OPEN_BOT_HOME            the gateway's data dir (default ~/.open-bot)
 //
@@ -18,7 +19,9 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const KEEP = 5; // published updates kept per runtime version (rollback by deleting the newest)
+import { prunePhone } from "../../gateway/src/releases/layout.ts";
+import { BUILD } from "../../gateway/src/version.ts";
+
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dataDir = process.env.OPEN_BOT_HOME ?? path.join(os.homedir(), ".open-bot");
 const root = path.join(dataDir, "app-updates");
@@ -70,19 +73,16 @@ run(["expo", "export", "--platform", "ios", "--platform", "android", "--output-d
   stdio: "inherit",
 });
 fs.writeFileSync(path.join(staging, "expoConfig.json"), JSON.stringify(config));
+// Only a gateway on this version or a later one gives it out.
+fs.writeFileSync(path.join(staging, "version"), `${process.argv[2] ?? BUILD.version}\n`);
 const runtimeDir = path.join(root, runtimeVersion);
 fs.mkdirSync(runtimeDir, { recursive: true });
 const target = path.join(runtimeDir, publishedAt);
 fs.cpSync(staging, target, { recursive: true });
 fs.rmSync(staging, { recursive: true, force: true });
 
-// 4. Keep the last few.
-const published = fs
-  .readdirSync(runtimeDir)
-  .filter((name) => /^\d+$/.test(name))
-  .sort((a, b) => Number(b) - Number(a));
-for (const old of published.slice(KEEP))
-  fs.rmSync(path.join(runtimeDir, old), { recursive: true, force: true });
+// 4. Keep the last few, and the ones Stable and Nightly give out.
+prunePhone(dataDir);
 
 console.log(
   `\nPublished update ${publishedAt} for runtime ${runtimeVersion} (${target}).\n` +

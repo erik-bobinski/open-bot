@@ -20,7 +20,7 @@ contextBridge.exposeInMainWorld("openBot", {
   notify: (notification: { title: string; body: string; threadId: string }): Promise<void> =>
     ipcRenderer.invoke("openbot:notify", notification),
   /** This build's version and the updater's state (Windows builds update; others say "unsupported"). */
-  getAppInfo: (): Promise<{ version: string; update: unknown; track: string | null } | null> =>
+  getAppInfo: (): Promise<{ version: string; update: unknown } | null> =>
     ipcRenderer.invoke("openbot:getAppInfo"),
   /** Called whenever the updater's state changes. Returns an unsubscribe. */
   onUpdateState: (listener: (state: unknown) => void): (() => void) => {
@@ -30,9 +30,6 @@ contextBridge.exposeInMainWorld("openBot", {
   },
   /** Looks for a newer build now. */
   checkForUpdates: (): Promise<void> => ipcRenderer.invoke("openbot:checkForUpdates"),
-  /** Which builds to update to: "stable" or "nightly". */
-  setUpdateTrack: (track: string): Promise<void> =>
-    ipcRenderer.invoke("openbot:setUpdateTrack", track),
   /** Downloads the available update, installs it and relaunches. */
   installUpdate: (): Promise<void> => ipcRenderer.invoke("openbot:installUpdate"),
   /** Quick chat window: done (open this chat in the main window) or just hide. */

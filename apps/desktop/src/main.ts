@@ -415,31 +415,18 @@ const registerQuickShortcut = () => {
   }
 };
 
-// ── updates (Windows) ────────────────────────────────────────────────────────
+// ── updates ──────────────────────────────────────────────────────────────────
 /**
- * Installed Windows builds update from the gateway they're paired with, which builds them itself
- * (apps/gateway/scripts/desktop-builds.mjs) on two tracks: nightly gets every change, stable the
- * nightlies that have been tried. This looks for a build on launch, every 5 minutes and when the
- * window is focused. Like T3 Code, nothing downloads on its own: the UI shows an update button, and
- * pressing it downloads, installs and relaunches. No GitHub token.
+ * Installed builds update from the gateway they're paired with, which offers the build that goes with
+ * the version it runs itself (apps/gateway/src/releases): there's one track, picked for the gateway
+ * and every app at once in Settings → About. This looks for a build on launch, every 5 minutes and
+ * when the window is focused. Like T3 Code, nothing downloads on its own: the UI shows an update
+ * button, and pressing it downloads, installs and relaunches. No GitHub token.
+ *
+ * macOS builds have an ad hoc signature, so they can't replace themselves: there the button opens the
+ * download in the browser, for installing by hand.
  */
-type UpdateTrack = "stable" | "nightly";
-const UPDATE_FEEDS: Record<UpdateTrack, string> = {
-  stable: "/downloads/desktop/win",
-  nightly: "/downloads/desktop/nightly/win",
-};
-const trackFile = () => NodePath.join(app.getPath("userData"), "update-track");
-const readTrack = (): UpdateTrack => {
-  try {
-    return NodeFS.readFileSync(trackFile(), "utf8").trim() === "nightly" ? "nightly" : "stable";
-  } catch {
-    return "stable"; // never changed
-  }
-};
-/**
- * macOS builds use an ad hoc signature. The update button checks `latest-mac.yml` and opens
- * the new build's download in the browser for manual installation.
- */
+const WINDOWS_FEED = "/downloads/desktop/win";
 const MAC_FEED = "/downloads/desktop/mac";
 
 type UpdateState =
@@ -449,7 +436,7 @@ type UpdateState =
   | {
       readonly status: "available";
       readonly version: string;
-      /** Older than this build: what the track you switched to is on. */
+      /** Older than this build: the gateway went back to Stable. */
       readonly older?: boolean;
       /** macOS: where to download it (opened in the browser); absent = installs itself. */
       readonly download?: string;
@@ -458,8 +445,6 @@ type UpdateState =
   | { readonly status: "installing"; readonly version: string }
   | { readonly status: "error"; readonly message: string };
 
-/** Only Windows builds have tracks; there's one macOS build. */
-const hasTracks = () => app.isPackaged && process.platform === "win32";
 const updatesSupported = () =>
   app.isPackaged && (process.platform === "win32" || process.platform === "darwin");
 
@@ -471,7 +456,7 @@ const newer = (a: string, b: string) => {
   return false;
 };
 
-/** macOS: read latest-mac.yml from the gateway; a newer build becomes a download link. */
+/** macOS: read latest-mac.yml from the gateway; another build than this becomes a download link. */
 const checkMac = async (gateway: string): Promise<UpdateState> => {
   const res = await net.fetch(`${gateway}${MAC_FEED}/latest-mac.yml`, { cache: "no-store" });
   if (res.status === 404) return { status: "idle", checkedAt: Date.now() }; // none published yet
@@ -480,11 +465,12 @@ const checkMac = async (gateway: string): Promise<UpdateState> => {
   const version = /^version:\s*['"]?([^'"\s]+)/m.exec(text)?.[1];
   const files = [...text.matchAll(/^\s*-?\s*url:\s*['"]?([^'"\s]+)/gm)].map((m) => m[1]!);
   const file = files.find((f) => f.endsWith(".dmg")) ?? files[0];
-  if (!version || !file || !newer(version, app.getVersion()))
+  if (!version || !file || version === app.getVersion())
     return { status: "idle", checkedAt: Date.now() };
   return {
     status: "available",
     version,
+    older: newer(app.getVersion(), version),
     download: `${gateway}${MAC_FEED}/${encodeURIComponent(file)}`,
   };
 };
@@ -520,14 +506,7 @@ const checkForUpdates = async () => {
   setUpdateState({ status: "checking" });
   try {
     if (process.platform === "darwin") return setUpdateState(await checkMac(connection.url));
-    // Again if the track changes while asking: the answer was about the other one.
-    let track: UpdateTrack;
-    let next: UpdateState;
-    do {
-      track = readTrack();
-      next = await checkWindows(`${connection.url}${UPDATE_FEEDS[track]}`);
-    } while (track !== readTrack());
-    setUpdateState(next);
+    setUpdateState(await checkWindows(`${connection.url}${WINDOWS_FEED}`));
   } catch (error) {
     setUpdateState({ status: "error", message: (error as Error).message.split("\n")[0] ?? "" });
   }
@@ -569,7 +548,7 @@ const startUpdates = () => {
 const setUpWindowsUpdater = () => {
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = false;
-  // Switching from nightly to stable goes back to the stable build.
+  // When the gateway goes back to Stable, so does the app.
   autoUpdater.allowDowngrade = true;
   // Its default logger writes to the console on every check. Started by another program whose
   // console has since closed, that write fails (EPIPE) and Windows shows an error dialog.
@@ -607,18 +586,10 @@ const start = () => {
       ? {
           version: app.getVersion(),
           update: updateState,
-          track: hasTracks() ? readTrack() : null,
           quickShortcut,
         }
       : null,
   );
-  ipcMain.handle("openbot:setUpdateTrack", (event, track: unknown) => {
-    if (!isFromApp(event.senderFrame?.url) || !hasTracks()) return;
-    if (track !== "stable" && track !== "nightly") return;
-    if (["downloading", "installing"].includes(updateState.status)) return;
-    NodeFS.writeFileSync(trackFile(), track);
-    void checkForUpdates();
-  });
   ipcMain.handle("openbot:quickDone", (event, threadId: unknown) => {
     if (!isFromApp(event.senderFrame?.url)) return;
     quickWindow?.hide();

@@ -1,6 +1,7 @@
 # Types, lint and tests, then the real apps: `pnpm run verify` opens the built web app in a browser
-# against a gateway with sample chats, `verify:desktop` runs the Electron app. What the browser saw is
-# attached to the run as screenshots.
+# against a gateway with sample chats, `verify:desktop` runs the Electron app, and `verify:older` runs
+# the Stable release's app against this gateway. What the browser saw is attached as screenshots.
+# A commit on main becomes the next nightly once all of this passes (apps/gateway/src/releases).
 name: Checks
 
 on:
@@ -34,6 +35,16 @@ jobs:
 
   apps:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each on a machine of its own: they open a dozen browsers at a time.
+        include:
+          - name: this version
+            run: pnpm run verify && pnpm run verify:desktop
+          - name: Stable's apps
+            run: git fetch -q origin stable && pnpm run verify:older
+    name: apps (${{ matrix.name }})
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,10 +66,9 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           mkdir -m 700 -p "$RUNNER_TEMP/run"
           echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/run" >> "$GITHUB_ENV"
-      - run: pnpm run verify
-      - run: pnpm run verify:desktop
+      - run: ${{ matrix.run }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
+          name: screenshots (${{ matrix.name }})
           path: verify-output

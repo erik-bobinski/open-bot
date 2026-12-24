@@ -50,9 +50,9 @@ describe("app updates", () => {
     publish(dataDir, "0.1.0", "1000");
     publish(dataDir, "0.1.0", "2000");
     publish(dataDir, "0.2.0", "3000");
-    expect(latestUpdate(dataDir, "0.1.0")).toBe("2000");
-    expect(latestUpdate(dataDir, "0.3.0")).toBeNull();
-    expect(latestUpdate(dataDir, "../0.1.0")).toBeNull();
+    expect(latestUpdate(dataDir, "0.1.0", "0.3.90")).toBe("2000");
+    expect(latestUpdate(dataDir, "0.3.0", "0.3.90")).toBeNull();
+    expect(latestUpdate(dataDir, "../0.1.0", "0.3.90")).toBeNull();
   });
 
   it("builds a manifest whose hashes match the files, per platform", () => {
@@ -74,6 +74,29 @@ describe("app updates", () => {
     expect(manifest!.launchAsset.url.startsWith("https://gw/api/app-updates/assets?")).toBe(true);
     expect(manifest!.extra).toEqual({ expoClient: { name: "Open Bot" } });
     expect(buildManifest({ ...args, platform: "android" })).toBeNull();
+  });
+
+  it("dates the other track's update from the switch, so a phone on a newer one takes it", () => {
+    const dataDir = tempDataDir();
+    publish(dataDir, "0.1.0", "2000");
+    const manifest = (movedAt?: number) =>
+      buildManifest({
+        dataDir,
+        runtimeVersion: "0.1.0",
+        update: "2000",
+        platform: "ios",
+        baseUrl: "https://gw",
+        ...(movedAt === undefined ? {} : { movedAt }),
+      })!;
+    const first = manifest();
+    const back = manifest(5000);
+    expect(back.createdAt).toBe(new Date(5000).toISOString());
+    // A phone keeps updates by id, with the date they first had: the same one wouldn't be taken again.
+    expect(back.id).not.toBe(first.id);
+    expect(manifest(5000).id).toBe(back.id);
+    expect(back.launchAsset.key).toBe(first.launchAsset.key); // nothing to download twice
+    // One made since the switch is simply newer.
+    expect(manifest(1000)).toEqual(first);
   });
 
   it("signs so the certificate's public key verifies it, and only that body", () => {

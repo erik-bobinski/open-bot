@@ -1,0 +1,149 @@
+// Whether the Stable apps still work with this checkout's gateway. Gateway and apps don't update at
+// the same moment (a phone in a drawer, a Mac app that's installed by hand), so nothing ships that
+// breaks the ones people have:
+//
+//   pnpm run verify:older            against the `stable` branch
+//   pnpm run verify:older <commit>   against another version
+//
+// 1. Every message, read with the other version's definitions (wire.ts).
+// 2. Stable's own `verify`: its app and its sample data, on this gateway.
+// 3. Going back: Stable's gateway, on data this gateway has written (releases/trial.ts).
+//
+// The first run for a version installs and builds it in ~/.cache/open-bot; later ones reuse that.
+import { execFileSync, spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const root = path.resolve(import.meta.dirname, "../../..");
+const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+
+/**
+ * Checks of that version's that this gateway fails on purpose, by commit, with the reason. Only for
+ * a check that looks at something meant to change; never for an app that stops working.
+ */
+const CHANGED = {};
+
+const wanted = process.argv.slice(2).find((arg) => arg !== "--") ?? "stable";
+let commit;
+for (const name of [`origin/${wanted}`, wanted])
+  try {
+    commit ??= git("rev-parse", "--verify", "--quiet", `${name}^{commit}`);
+  } catch {
+    // not that one
+  }
+if (!commit) {
+  console.log(`No "${wanted}" here. Fetch it first: git fetch origin ${wanted}`);
+  process.exit(1);
+}
+if (commit === git("rev-parse", "HEAD") && !git("status", "--porcelain")) {
+  console.log("This is that version.");
+  process.exit(0);
+}
+
+/** Runs a step to its end and gives what it said. */
+const run = (cmd, args, options = {}) =>
+  new Promise((done) => {
+    const child = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"], ...options });
+    let said = "";
+    for (const stream of [child.stdout, child.stderr]) stream.on("data", (part) => (said += part));
+    child.once("error", (error) => done({ ok: false, said: error.message }));
+    child.once("exit", (code) => done({ ok: code === 0, said: said.trim() }));
+  });
+const must = async (...args) => {
+  const { ok, said } = await run(...args);
+  if (!ok) throw new Error(`${args[0]} ${args[1].join(" ")} failed:\n${said.slice(-3000)}`);
+};
+
+const cache = path.join(
+  process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), ".cache"),
+  "open-bot",
+);
+const older = path.join(cache, commit.slice(0, 12));
+const ready = path.join(older, ".ready");
+if (!fs.existsSync(ready)) {
+  console.log(`Building ${wanted} (${commit.slice(0, 7)}) once…`);
+  fs.rmSync(older, { recursive: true, force: true });
+  fs.mkdirSync(cache, { recursive: true });
+  // A clone of its own rather than a worktree: this checkout's list of worktrees stays as it is.
+  await must("git", ["clone", "-q", "--no-checkout", root, older]);
+  await must("git", ["checkout", "-q", "--detach", commit], { cwd: older });
+  const env = { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: "1", CI: "1" };
+  await must("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], { cwd: older, env });
+  await must("pnpm", ["--filter", "@open-bot/web", "build"], { cwd: older });
+  // Its own gateway stays as bin.ts for going back; its checks start whatever OPEN_BOT_TRY_GATEWAY is.
+  const bin = path.join(older, "apps/gateway/src/bin.ts");
+  const own = path.join(older, "apps/gateway/src/ownBin.ts");
+  fs.renameSync(bin, own);
+  fs.writeFileSync(bin, 'await import(process.env.OPEN_BOT_TRY_GATEWAY || "./ownBin.ts");\n');
+  fs.writeFileSync(ready, "");
+}
+
+let failed = false;
+/** `work` gives what's wrong, or null; `false` when there was nothing to check. */
+const step = async (name, work) => {
+  const started = Date.now();
+  const problem = await work();
+  if (problem === false) return console.log(`  skip  ${name}: it's from before it could`);
+  failed ||= Boolean(problem);
+  const took = `${((Date.now() - started) / 1000).toFixed(0)} s`;
+  console.log(
+    problem
+      ? `  FAIL  ${name}\n${problem.replace(/^/gm, "        ")}`
+      : `  ok    ${name} (${took})`,
+  );
+};
+
+/** Stable's `verify` on this checkout's gateway: what failed, or null. */
+const olderApp = async () => {
+  const { ok, said } = await run("node", ["apps/gateway/verify/verify.mjs"], {
+    cwd: older,
+    env: {
+      ...process.env,
+      OPEN_BOT_TRY_GATEWAY: path.join(root, "apps/gateway/src/bin.ts"),
+      OPEN_BOT_WEB_DIST: path.join(older, "apps/web/dist"),
+    },
+  });
+  const out = path.join(root, "verify-output", "older-app");
+  fs.rmSync(out, { recursive: true, force: true });
+  if (fs.existsSync(path.join(older, "verify-output")))
+    fs.cpSync(path.join(older, "verify-output"), out, { recursive: true });
+  if (ok) return null;
+  const meant = Object.keys(CHANGED[commit] ?? {});
+  const bad = said
+    .split(/\n(?= {2}(?:ok|FAIL|skip) )/)
+    .filter((line) => /^\s*FAIL/.test(line) && !meant.some((name) => line.includes(name)));
+  // Failing without saying what: the run itself broke.
+  return bad.length || !said.includes("FAIL") ? bad.join("\n") || said.slice(-3000) : null;
+};
+
+await Promise.all([
+  step("every message is understood both ways", async () => {
+    const { ok, said } = await run("node", ["apps/gateway/verify/wire.ts", older], { cwd: root });
+    return ok ? null : said;
+  }),
+  step("the older app works on this gateway", async () => {
+    // Its checks can't be mended any more, and one or two depend on how fast the machine is: what's
+    // really broken is broken the second time too.
+    const problem = await olderApp();
+    return (
+      problem && (console.log(`        (once more, because of: ${problem.trim()})`), olderApp())
+    );
+  }),
+  step("the older gateway can take over the data again", async () => {
+    const trial = path.join(older, "apps/gateway/src/releases/trial.ts");
+    if (!fs.existsSync(trial)) return false; // cli.ts won't go back to it either
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "open-bot-older-"));
+    try {
+      await must("node", ["apps/gateway/verify/seed.ts", dataDir], { cwd: root });
+      const { ok, said } = await run("node", [trial, dataDir]);
+      return ok ? null : said;
+    } finally {
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    }
+  }),
+]);
+console.log(
+  failed ? "Stable's apps wouldn't work with this gateway" : "Stable's apps work with this gateway",
+);
+process.exit(failed ? 1 : 0);

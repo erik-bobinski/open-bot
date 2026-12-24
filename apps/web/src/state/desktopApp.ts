@@ -19,7 +19,7 @@ export type UpdateState =
   | {
       readonly status: "available";
       readonly version: string;
-      /** Older than the installed build: what the track you switched to is on. */
+      /** Older than the installed build: the gateway went back to Stable. */
       readonly older?: boolean;
       /** macOS (unsigned builds can't update themselves): opens this download instead. */
       readonly download?: string;
@@ -28,22 +28,15 @@ export type UpdateState =
   | { readonly status: "installing"; readonly version: string }
   | { readonly status: "error"; readonly message: string };
 
-/** Stable gets builds that were tried first; nightly every change. */
-export type UpdateTrack = "stable" | "nightly";
-
 /** The desktop app's version and update state; both null in a plain browser. */
 export function useDesktopApp(): {
   version: string | null;
   update: UpdateState | null;
-  /** Which builds it updates to; null when there's nothing to choose (macOS, a browser). */
-  track: UpdateTrack | null;
-  setTrack: (track: UpdateTrack) => void;
   /** The quick chat shortcut it registered (null: none, or not the desktop app). */
   quickShortcut: string | null;
 } {
   const [version, setVersion] = useState<string | null>(null);
   const [update, setUpdate] = useState<UpdateState | null>(null);
-  const [track, showTrack] = useState<UpdateTrack | null>(null);
   const [quickShortcut, setQuickShortcut] = useState<string | null>(null);
   useEffect(() => {
     const bridge = window.openBot;
@@ -52,17 +45,12 @@ export function useDesktopApp(): {
       if (!info) return;
       setVersion(info.version);
       setUpdate(info.update as UpdateState);
-      if (info.track === "stable" || info.track === "nightly") showTrack(info.track);
       const quick = (info as { quickShortcut?: unknown }).quickShortcut;
       setQuickShortcut(typeof quick === "string" ? quick : null);
     });
     return bridge.onUpdateState?.((state) => setUpdate(state as UpdateState));
   }, []);
-  const setTrack = (next: UpdateTrack) => {
-    showTrack(next);
-    void window.openBot?.setUpdateTrack?.(next);
-  };
-  return { version, update, track, setTrack, quickShortcut };
+  return { version, update, quickShortcut };
 }
 
 export const checkForUpdates = () => void window.openBot?.checkForUpdates?.();

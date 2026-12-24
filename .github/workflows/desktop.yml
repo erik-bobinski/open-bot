@@ -1,8 +1,9 @@
 # Builds the desktop app for macOS (Apple Silicon) on every push to main that can change it, and
-# attaches it to a GitHub release: a Mac app has to be packaged on a Mac. The gateway host mirrors the newest release into
-# <dataDir>/downloads/desktop/mac (apps/gateway/scripts/sync-desktop.mjs). The builds are ad hoc
-# signed, so the Mac app offers a download link instead of updating itself (apps/desktop/src/main.ts,
-# "updates"). Windows builds need no CI: the gateway host makes them (desktop-builds.mjs). Tick
+# attaches it to a GitHub prerelease: a Mac app has to be packaged on a Mac. Making a version Stable
+# makes its Mac build the latest release (`pnpm run release:stable`). The gateway host fetches the
+# ones its gateway goes with (apps/gateway/src/releases/cli.ts). The builds are ad hoc signed, so the
+# Mac app offers a download link instead of updating itself (apps/desktop/src/main.ts, "updates").
+# Windows builds need no CI: the gateway host makes them (apps/gateway/src/releases/windows.ts). Tick
 # "windows" when running this by hand to put one in the release too.
 #
 #   gh workflow run desktop.yml -f windows=true
@@ -136,4 +137,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DRAFT_TAG: ${{ needs.prepare.outputs.draft_tag }}
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh release edit "$DRAFT_TAG" --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --draft=false --latest=false
+        run: gh release edit "$DRAFT_TAG" --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --draft=false --prerelease --latest=false
