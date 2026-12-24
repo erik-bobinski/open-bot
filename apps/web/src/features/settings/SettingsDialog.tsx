@@ -662,7 +662,7 @@ function TrackRows() {
           value={updates.track}
           onChange={(track) => void pick(track)}
           disabled={!canPick(updates)}
-          options={TRACKS}
+          options={TRACKS.map(({ value, label, detail }) => ({ value, label, about: detail }))}
         />
       </Row>
       {problem ? <Row title="The last move didn’t work" description={problem} /> : null}

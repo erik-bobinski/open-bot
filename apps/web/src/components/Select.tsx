@@ -17,6 +17,8 @@ export interface SelectOption<T extends string = string> {
   readonly label: string;
   /** Quiet text after the label ("Unavailable"). */
   readonly detail?: string | undefined;
+  /** What picking it means: a line of its own under the label. */
+  readonly about?: string | undefined;
   readonly disabled?: boolean | undefined;
 }
 export interface SelectGroup<T extends string = string> {
@@ -275,7 +277,12 @@ function Listbox<T extends string>({
           i === active && !option.disabled && "bg-hover",
         )}
       >
-        <span className="min-w-0 flex-1 truncate">{option.label}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{option.label}</span>
+          {option.about ? (
+            <span className="block text-[13.5px] leading-[18px] text-ink-60">{option.about}</span>
+          ) : null}
+        </span>
         {option.detail ? <span className="shrink-0 text-ink-40">{option.detail}</span> : null}
         <Check
           aria-hidden
