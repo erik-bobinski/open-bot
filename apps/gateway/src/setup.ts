@@ -190,6 +190,23 @@ const selfInvocation = (port: number, dataDir: string | undefined) =>
     .map((a) => (/\s/.test(a) ? `"${a}"` : a))
     .join(" ");
 
+const COMMAND = "open-bot-gateway";
+
+/**
+ * Puts the built gateway in `bin` under the name every hint uses. Returns that path, or null when
+ * there's nothing to do: it runs from source, or something that isn't a link has the name.
+ */
+export function nameCommand(entry: string, bin: string): string | null {
+  if (NodePath.extname(entry) !== ".mjs") return null;
+  const link = NodePath.join(bin, COMMAND);
+  const there = NodeFS.lstatSync(link, { throwIfNoEntry: false });
+  if (there && !there.isSymbolicLink()) return null;
+  NodeFS.mkdirSync(bin, { recursive: true });
+  if (there) NodeFS.unlinkSync(link); // from a checkout that moved, say
+  NodeFS.symlinkSync(entry, link);
+  return link;
+}
+
 export interface SetupOptions {
   readonly port: number;
   readonly dataDir: string | undefined;
@@ -207,6 +224,13 @@ export async function setup(o: SetupOptions): Promise<void> {
     : null;
   try {
     const { tailscaleHost } = await doctor();
+    // Already found: someone gave it the name themselves.
+    if (!which(COMMAND)) {
+      const bin = NodePath.join(NodeOS.homedir(), ".local", "bin");
+      const link = nameCommand(NodeFS.realpathSync(process.argv[1] ?? ""), bin);
+      if (link && !which(COMMAND))
+        line(WARN, `${COMMAND} isn't on your PATH`, "", `Add ${bin} to it, or run ${link}`);
+    }
 
     // ── 1. keep it running ─────────────────────────────────────────────────────
     console.log(bold("1. Keep the gateway running"));
