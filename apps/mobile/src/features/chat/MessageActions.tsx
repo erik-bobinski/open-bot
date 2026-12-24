@@ -1,27 +1,15 @@
-import { REACTIONS } from "@open-bot/contracts";
-import { messageParts } from "@open-bot/client/lib/parts";
 import { markdownPreview } from "@open-bot/client/lib/preview";
 import { react } from "@open-bot/client/state/actions";
 import { useActivity } from "@open-bot/client/state/activity";
-import {
-  addCitation,
-  citeProblem,
-  removeCitation,
-  replyTo,
-  setCitationComment,
-  useCitations,
-} from "@open-bot/client/state/citations";
+import { removeCitation, setCitationComment, useCitations } from "@open-bot/client/state/citations";
 import { useThreadViews } from "@open-bot/client/state/threads";
-import { toast } from "@open-bot/client/state/toast";
 import { shownReactions } from "@open-bot/client/state/transcript";
-import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { Copy, Quote, Reply, SmilePlus, X } from "lucide-react-native";
-import { useState } from "react";
+import { Reply, X } from "lucide-react-native";
 import { Pressable, Text as RNText, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
-import { cx, Icon, MenuSheet, Sheet } from "../../components/ui.tsx";
+import { cx, Icon } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
 import { Text } from "./Text.tsx";
 
@@ -69,115 +57,6 @@ export function ReactionChips({
         </Animated.View>
       ))}
     </View>
-  );
-}
-
-/** Beside a bot's message: react, reply, quote a part of it, copy. */
-export function MessageActions({
-  threadId,
-  itemId,
-  text,
-  open,
-  setOpen,
-}: {
-  threadId: string;
-  itemId: string;
-  text: string;
-  open: boolean;
-  setOpen: (open: boolean) => void;
-}) {
-  const colors = useColors();
-  const [quoting, setQuoting] = useState(false);
-  const mine = useThreadViews((s) => s[threadId]?.reactions[itemId]?.user);
-  const parts = open || quoting ? messageParts(text) : [];
-  return (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="React or reply"
-        hitSlop={8}
-        onPress={() => setOpen(true)}
-        className="mb-0.5 size-8 items-center justify-center rounded-full active:bg-pressed"
-      >
-        <Icon icon={SmilePlus} size={17} color={colors.ink30} strokeWidth={1.75} />
-      </Pressable>
-      <MenuSheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        header={
-          <View className="mb-2 flex-row justify-between px-1" accessibilityLabel="Reactions">
-            {REACTIONS.map((emoji) => (
-              <Pressable
-                key={emoji}
-                accessibilityRole="button"
-                accessibilityLabel={emoji}
-                accessibilityState={{ selected: mine === emoji }}
-                onPress={() => {
-                  tick();
-                  setOpen(false);
-                  void react(threadId, itemId, emoji);
-                }}
-                className={cx(
-                  "size-[50px] items-center justify-center rounded-full bg-field active:bg-pressed",
-                  mine === emoji && "bg-selected",
-                )}
-              >
-                <RNText style={{ fontSize: 25, lineHeight: 32 }} allowFontScaling={false}>
-                  {emoji}
-                </RNText>
-              </Pressable>
-            ))}
-          </View>
-        }
-        items={[
-          {
-            key: "reply",
-            label: "Reply",
-            icon: Reply,
-            onPress: () => replyTo(threadId, itemId, text),
-          },
-          ...(parts.length > 1
-            ? [
-                {
-                  key: "quote",
-                  label: "Quote a part",
-                  icon: Quote,
-                  onPress: () => setQuoting(true),
-                },
-              ]
-            : []),
-          {
-            key: "copy",
-            label: "Copy",
-            icon: Copy,
-            onPress: () => {
-              void Clipboard.setStringAsync(text).then(tick, () => {});
-            },
-          },
-        ]}
-      />
-      <Sheet visible={quoting} onClose={() => setQuoting(false)} title="Quote a part">
-        <View className="gap-1.5 px-3 pb-3">
-          {parts.map((part, i) => (
-            <Pressable
-              key={i}
-              accessibilityRole="button"
-              accessibilityHint="Quotes it in your message"
-              onPress={() => {
-                const problem = citeProblem(threadId, part);
-                if (problem) return toast(problem);
-                tick();
-                addCitation(threadId, itemId, part);
-                setQuoting(false);
-              }}
-              className="rounded-xl bg-field px-3.5 py-2.5 active:bg-pressed"
-            >
-              <Text className="text-[15px] leading-[21px]">{part}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </Sheet>
-    </>
   );
 }
 

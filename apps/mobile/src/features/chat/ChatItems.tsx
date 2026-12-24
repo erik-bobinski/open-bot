@@ -45,7 +45,7 @@ import {
   Wrench,
   X,
 } from "lucide-react-native";
-import { memo, useCallback, useState, type ReactNode } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 
@@ -57,10 +57,11 @@ import { useColors } from "../../theme.ts";
 import { CardView } from "./CardView.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { Mention } from "./Mention.tsx";
-import { MessageActions, ReactionChips, tick } from "./MessageActions.tsx";
+import { ReactionChips } from "./MessageActions.tsx";
 import { MessageAttachments } from "./MessageAttachments.tsx";
+import { HeldBubble } from "./MessageMenu.tsx";
 import { SecretCard } from "./SecretCard.tsx";
-import { SelectableText, Text } from "./Text.tsx";
+import { LinkedText, MessageText, Text } from "./Text.tsx";
 
 /** Port of web's ChatItems.tsx: one transcript block (bubble, activity log, card or line). */
 type Item<T extends ChatItem["type"]> = Extract<ChatItem, { type: T }>;
@@ -130,7 +131,12 @@ export const BlockView = memo(function BlockView({
       switch (block.item.type) {
         case "user":
           return block.item.fromBot ? (
-            <FromBotBubble item={block.item} from={block.item.fromBot} queued={queued} />
+            <FromBotBubble
+              item={block.item}
+              threadId={threadId}
+              from={block.item.fromBot}
+              queued={queued}
+            />
           ) : (
             <UserBubble
               item={block.item}
@@ -234,26 +240,29 @@ function UserBubble({
             ))
           : null}
         {item.text ? (
-          <View
+          <HeldBubble
+            message={{ threadId, itemId: item.id, text: item.text, yours: true, reply: false }}
             className="max-w-full rounded-[20px] bg-bubble-user px-3.5 py-2"
             style={bubble ? { backgroundColor: bubble.background } : undefined}
           >
-            <SelectableText
-              className="text-[16px] leading-[23px] text-bubble-user-fg"
-              style={bubble ? { color: bubble.text } : undefined}
-              linkColor={bubble?.text}
-            >
-              {bots
-                ? mentionParts(item.text, bots).map((part, i) =>
-                    part.type === "mention" ? (
-                      <Mention key={i} id={part.id} text={part.text} onBubble />
-                    ) : (
-                      part.text
-                    ),
-                  )
-                : item.text}
-            </SelectableText>
-          </View>
+            {(hold) => (
+              <MessageText
+                className="text-[16px] leading-[23px] text-bubble-user-fg"
+                style={bubble ? { color: bubble.text } : undefined}
+              >
+                {(bots
+                  ? mentionParts(item.text, bots)
+                  : [{ type: "text" as const, text: item.text }]
+                ).map((part, i) =>
+                  part.type === "mention" ? (
+                    <Mention key={i} id={part.id} text={part.text} onBubble onHold={hold} />
+                  ) : (
+                    <LinkedText key={i} text={part.text} onHold={hold} />
+                  ),
+                )}
+              </MessageText>
+            )}
+          </HeldBubble>
         ) : null}
         <ReactionChips threadId={threadId} itemId={item.id} yours />
         {queued ? <Text className="px-1 text-[13px] text-ink-60">Queued</Text> : null}
@@ -275,10 +284,12 @@ const useBotByName = (name: string) =>
 /** Another bot's question (ask_bot): on the left, from that bot, with its avatar. */
 function FromBotBubble({
   item,
+  threadId,
   from,
   queued,
 }: {
   item: Item<"user">;
+  threadId: string;
   from: { readonly id: string; readonly name: string };
   queued: boolean;
 }) {
@@ -303,9 +314,16 @@ function FromBotBubble({
       )}
       <View className="max-w-[85%] min-w-0 items-start gap-1">
         <Text className="px-1 text-[13px] leading-[18px] text-ink-40">From {name}</Text>
-        <View className="max-w-full rounded-[20px] bg-card px-3.5 py-2">
-          <SelectableText className="text-[16px] leading-[23px]">{item.text}</SelectableText>
-        </View>
+        <HeldBubble
+          message={{ threadId, itemId: item.id, text: item.text, yours: false, reply: false }}
+          className="max-w-full rounded-[20px] bg-card px-3.5 py-2"
+        >
+          {(hold) => (
+            <MessageText className="text-[16px] leading-[23px]">
+              <LinkedText text={item.text} onHold={hold} />
+            </MessageText>
+          )}
+        </HeldBubble>
         {queued ? <Text className="px-1 text-[13px] text-ink-60">Queued</Text> : null}
       </View>
     </View>
@@ -450,10 +468,6 @@ function GroupToolRow({ block }: { block: Extract<Block, { type: "group" }> }) {
   );
 }
 
-/**
- * The text is natively selectable (see SelectableText): long-press, drag the handles, Copy. With
- * bots named in it, a long press on iOS opens the message's menu instead.
- */
 function AssistantBubble({
   item,
   threadId,
@@ -465,29 +479,17 @@ function AssistantBubble({
   botId: string | undefined;
 }) {
   const named = useOtherBots(botId);
-  const [menu, setMenu] = useState(false);
-  const hold = useCallback(() => {
-    tick();
-    setMenu(true);
-  }, []);
   if (!item.text.trim()) return null;
   return (
-    <View className="flex-row items-end gap-1">
-      <View className="max-w-[85%] min-w-0 shrink items-start">
-        <View className="max-w-full min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2">
-          <Markdown text={item.text} bots={named} {...(item.streaming ? {} : { onHold: hold })} />
-        </View>
-        <ReactionChips threadId={threadId} itemId={item.id} yours={false} />
-      </View>
-      {item.streaming ? null : (
-        <MessageActions
-          threadId={threadId}
-          itemId={item.id}
-          text={item.text}
-          open={menu}
-          setOpen={setMenu}
-        />
-      )}
+    <View className="max-w-[85%] min-w-0 items-start self-start">
+      <HeldBubble
+        message={{ threadId, itemId: item.id, text: item.text, yours: false, reply: true }}
+        disabled={item.streaming}
+        className="max-w-full min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2"
+      >
+        {(hold) => <Markdown text={item.text} bots={named} onHold={hold} />}
+      </HeldBubble>
+      <ReactionChips threadId={threadId} itemId={item.id} yours={false} />
     </View>
   );
 }
