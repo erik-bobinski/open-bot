@@ -40,6 +40,7 @@ import {
   Citation,
   GroupsEvent,
   LibraryItem,
+  SearchHit,
   ThreadEventEnvelope,
   ThreadStreamItem,
 } from "./events.ts";
@@ -161,6 +162,14 @@ export const ThreadsHistory = Rpc.make("threads.history", {
   },
   success: Schema.Struct({ events: Schema.Array(ThreadEventEnvelope), firstSeq: Schema.Finite }),
   error: Errors,
+});
+/**
+ * Messages with all of these words in them, in any chat, newest first. Only when ServerInfo has
+ * `search`.
+ */
+export const ThreadsSearch = Rpc.make("threads.search", {
+  payload: { query: Schema.String },
+  success: Schema.Array(SearchHit),
 });
 /** An upload riding along with `threads.send`: base64 bytes, ≤ 25 MB each, ≤ 10 per message. */
 export const AttachmentUpload = Schema.Struct({
@@ -406,6 +415,7 @@ export const GatewayRpcs = RpcGroup.make(
   ThreadsDelete,
   ThreadsSubscribe,
   ThreadsHistory,
+  ThreadsSearch,
   ThreadsSend,
   ThreadsReact,
   ThreadsInterrupt,

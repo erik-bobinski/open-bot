@@ -13,6 +13,7 @@ import {
 import { ICON, Spinner } from "../../components/ui.tsx";
 import { useGatewayStream } from "@open-bot/client/rpc/hooks";
 import { markSeen, userIsLooking } from "@open-bot/client/state/attention";
+import { goTo, useGoTo } from "@open-bot/client/state/search";
 import type { ThreadView } from "@open-bot/client/state/threadReducer";
 import {
   applyThreadItem,
@@ -21,6 +22,7 @@ import {
   loadOlder,
   markUnsynchronized,
 } from "@open-bot/client/state/threads";
+import { flash } from "./Citations.tsx";
 import type { ComposerHandle } from "./Composer.tsx";
 
 /**
@@ -131,6 +133,19 @@ export function ChatScroller({
     heightBeforeOlder.current = el.scrollHeight;
     void loadOlder(chatId);
   };
+
+  // Opened from the search: at the message that was found.
+  const hit = useGoTo((s) => (s.hit?.threadId === chatId ? s.hit : null));
+  useLayoutEffect(() => {
+    if (!hit || !view) return;
+    goTo(hit, view, () => {
+      const message = scroller.current?.querySelector(`[data-item="${CSS.escape(hit.itemId)}"]`);
+      if (!message) return false;
+      atBottom.current = false;
+      flash(message);
+      return true;
+    });
+  }, [hit, view]);
 
   const jump = () => {
     const el = scroller.current;

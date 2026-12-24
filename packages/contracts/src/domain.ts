@@ -397,6 +397,8 @@ export const ServerInfo = Schema.Struct({
   committedAt: Schema.optionalKey(Schema.Finite),
   /** The releases it follows (absent when it runs from a checkout someone updates by hand). */
   track: Schema.optionalKey(Track),
+  /** It can look through messages: `threads.search` (absent from older gateways). */
+  search: Schema.optionalKey(Schema.Boolean),
   hostname: Schema.String,
   platform: Schema.String,
   defaultCwd: Schema.String,

@@ -913,7 +913,7 @@ summary,
   text-overflow: ellipsis;
 }
 
-/* A cited reply, jumped to from a citation: a brief highlight. */
+/* A message jumped to, from a citation or the search: a brief highlight. */
 @keyframes cite-flash {
   0%,
   60% {
@@ -925,6 +925,12 @@ summary,
 }
 .cite-flash {
   animation: cite-flash 1.6s ease-out;
+}
+/* It says which message, and nothing moves: with less motion too. */
+@media (prefers-reduced-motion: reduce) {
+  .cite-flash {
+    animation-duration: 1.6s !important;
+  }
 }
 
 /* A bot named in a message (features/chat/Mention.tsx): its avatar and name, in its color. */

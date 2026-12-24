@@ -28,6 +28,24 @@ export const LibraryItem = Schema.Struct({
 });
 export type LibraryItem = typeof LibraryItem.Type;
 
+/** A message `threads.search` found. */
+export const SearchHit = Schema.Struct({
+  /** A bot's chat, or a group. */
+  threadId: Schema.String,
+  itemId: Schema.String,
+  seq: Schema.Finite,
+  at: Schema.Finite,
+  /** The bot that wrote it. Absent: you did. */
+  botId: Schema.optionalKey(Schema.String),
+  /** The part with the words in it, as plain text. */
+  text: Schema.String,
+});
+export type SearchHit = typeof SearchHit.Type;
+
+/** What to look for, from what someone typed: every word, in any case. */
+export const searchWords = (query: string): string[] =>
+  query.toLowerCase().split(/\s+/).filter(Boolean);
+
 /**
  * A bit of an earlier bot reply quoted in a message (T3 Code's "Cite"): the reply it came from,
  * the selected text, and what the user wants to say about it (may be empty).

@@ -52,6 +52,7 @@ export const layer = GatewayRpcs.toLayer(
             available: desktops.availability.ok,
             detail: desktops.availability.detail,
           },
+          search: true,
           ...(trackOf(config.dataDir) ? { track: trackOf(config.dataDir)! } : {}),
         }),
       "updates.get": () => Effect.sync(() => updatesOf(config.dataDir)),
@@ -98,6 +99,7 @@ export const layer = GatewayRpcs.toLayer(
             events: page.events.filter(({ event }) => understood(event, knows)),
           })),
         ),
+      "threads.search": ({ query }) => store.search(query),
       "threads.react": ({ threadId, itemId, emoji }) => orchestrator.react(threadId, itemId, emoji),
       "threads.send": ({ threadId, id, text, attachments, citations }) =>
         orchestrator.send(threadId, text, attachments ?? [], citations ?? [], id ? { id } : {}),
