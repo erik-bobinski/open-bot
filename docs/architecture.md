@@ -94,6 +94,8 @@ Tooling follows T3 Code. **Vite+ (`vp`)** runs dev, build, pack (tsdown), test (
   so a stray API key or proxy can't override the subscription. Use `OPEN_BOT_CLAUDE_CONFIG_DIR`
   or `OPEN_BOT_CODEX_HOME` to opt into a different login on purpose, and
   `OPEN_BOT_ANTHROPIC_BASE_URL` + `OPEN_BOT_ANTHROPIC_AUTH_TOKEN` to send Claude through a proxy.
+  Claude Code can't tell its limits then; to have them in Settings → Usage, point
+  `OPEN_BOT_CLAUDE_USAGE` at a program that prints them (`providers/claudeUsage.ts` has the format).
 
   The ACP adapter is generic. Gemini CLI, `codex-acp` and `claude-agent-acp`
   all speak ACP, so each could be added by changing one command line.

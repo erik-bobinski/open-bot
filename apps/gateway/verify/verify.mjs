@@ -104,6 +104,17 @@ async function verifyBuild() {
     `#!/bin/sh\nexec "${process.execPath}" "${standIn}" "$@"\n`,
     { mode: 0o755 },
   );
+  // Claude's limits, as from someone's proxy with two accounts.
+  const usage = path.join(bin, "claude-usage");
+  const account = (name, used) => ({
+    name,
+    windows: [
+      { label: "5-hour limit", usedPercent: used, resetsAt: Date.now() + 3 * 3_600_000 },
+      { label: "Weekly limit", usedPercent: 65, resetsAt: Date.now() + 3 * 86_400_000 },
+    ],
+  });
+  const accounts = JSON.stringify([account("Work", 26), account("Home", 93)]);
+  fs.writeFileSync(usage, `#!/bin/sh\necho '${accounts}'\n`, { mode: 0o755 });
   const server = spawn(
     "node",
     [
@@ -118,7 +129,11 @@ async function verifyBuild() {
     ],
     {
       cwd: root,
-      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+      env: {
+        ...process.env,
+        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+        OPEN_BOT_CLAUDE_USAGE: usage,
+      },
       stdio: ["ignore", "ignore", fs.openSync(path.join(out, "gateway.log"), "w")],
     },
   );
@@ -972,23 +987,49 @@ async function updateChecks(app) {
     await page.screenshot(path.join(out, "too-old.png"));
     page.close();
   });
+  /** Presses the button or option that starts with `name`, once it can be. */
+  const presser = (page) => (name) =>
+    page.until(
+      `"${name}" is there`,
+      (n) => {
+        const found = [...document.querySelectorAll("button, [role=option]")].find(
+          (b) =>
+            (b.ariaLabel ?? b.innerText).trim().startsWith(n) &&
+            b.getClientRects().length &&
+            !b.disabled,
+        );
+        found?.click();
+        return Boolean(found);
+      },
+      name,
+    );
+  await check(
+    "Settings → Usage shows Claude's limits, of each account behind a proxy",
+    async () => {
+      const page = await openChat(await newBrowser(), app, app.seeded.short, { theme: "dark" });
+      const press = presser(page);
+      await press("Settings");
+      await press("Usage");
+      // Asking the other agents takes a moment.
+      let shown = "";
+      for (let i = 0; i < 100 && !shown; i++) {
+        await sleep(300);
+        shown = await page.run(() =>
+          [...document.querySelectorAll("section[aria-label=Claude] [role=meter]")]
+            .map((m) => `${m.ariaLabel} ${m.ariaValueNow}`)
+            .join(", "),
+        );
+      }
+      await page.screenshot(path.join(out, "usage.png"));
+      const wanted =
+        "Work · 5-hour limit 26, Work · Weekly limit 65, Home · 5-hour limit 93, Home · Weekly limit 65";
+      expect(shown === wanted, `it shows: ${shown || "nothing"}`);
+      page.close();
+    },
+  );
   await check("Settings → About moves the gateway to another track", async () => {
     const page = await openChat(await newBrowser(), app, app.seeded.short, { theme: "dark" });
-    const press = (name) =>
-      page.until(
-        `"${name}" is there`,
-        (n) => {
-          const found = [...document.querySelectorAll("button, [role=option]")].find(
-            (b) =>
-              (b.ariaLabel ?? b.innerText).trim().startsWith(n) &&
-              b.getClientRects().length &&
-              !b.disabled,
-          );
-          found?.click();
-          return Boolean(found);
-        },
-        name,
-      );
+    const press = presser(page);
     const says = (text) =>
       page.until(`it says "${text}"`, (t) => document.body.innerText.includes(t), text);
     const releases = path.join(app.dataDir, "releases");
