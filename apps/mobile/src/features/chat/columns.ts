@@ -23,7 +23,7 @@ const letter = (c: string): number =>
 /** Code is set a bit smaller, in letters that are all as wide. */
 const CODE_LETTER = 0.61;
 /** A named bot's picture (Mention.tsx). */
-export const PICTURE = 20;
+export const PICTURE = 21;
 
 interface Node {
   readonly type: string;
@@ -47,7 +47,7 @@ function textWidth(node: Node, size: number, bots: ReadonlyArray<Mentionable> | 
 }
 
 /** The cells' font size at the usual text size, and their padding with the line beside them. */
-const FONT = 14;
+const FONT = 15;
 const PADDING = 17;
 
 export function columnWidth(

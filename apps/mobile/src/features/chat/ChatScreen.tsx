@@ -63,7 +63,7 @@ function BotChat({ threadId }: { threadId: string }) {
   if (!thread || !bot) {
     return (
       <View className="flex-1 bg-panel" style={{ paddingTop: insets.top }}>
-        <View className="h-14 flex-row items-center px-2.5">
+        <View className="h-14 flex-row items-center px-4">
           <BackButton />
         </View>
         <View className="flex-1 items-center justify-center">

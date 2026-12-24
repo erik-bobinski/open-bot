@@ -201,7 +201,7 @@ function UserBubble({
   const bubble = color ? BUBBLE_COLORS[color] : null;
   return (
     <View className="flex-row justify-end">
-      <View className="max-w-[85%] min-w-0 items-end gap-1.5">
+      <View className="max-w-[88%] min-w-0 items-end gap-1.5">
         {item.cron ? (
           <View className="flex-row items-center gap-1 px-1">
             <Icon icon={Clock} size={12} color={colors.ink40} />
@@ -255,7 +255,7 @@ function UserBubble({
           >
             {(hold) => (
               <MessageText
-                className="text-[16px] leading-[23px] text-bubble-user-fg"
+                className="text-[17px] leading-[24px] text-bubble-user-fg"
                 style={bubble ? { color: bubble.text } : undefined}
               >
                 {(bots
@@ -321,7 +321,7 @@ function FromBotBubble({
           <Icon icon={BotIcon} size={20} color={colors.ink40} />
         </View>
       )}
-      <View className="max-w-[85%] min-w-0 items-start gap-1">
+      <View className="max-w-[88%] min-w-0 items-start gap-1">
         <Text className="px-1 text-[13px] leading-[18px] text-ink-40">From {name}</Text>
         <HeldBubble
           message={{
@@ -335,7 +335,7 @@ function FromBotBubble({
           className="max-w-full rounded-[20px] bg-card px-3.5 py-2"
         >
           {(hold) => (
-            <MessageText className="text-[16px] leading-[23px]">
+            <MessageText className="text-[17px] leading-[24px]">
               <LinkedText text={item.text} onHold={hold} />
             </MessageText>
           )}
@@ -499,7 +499,7 @@ function AssistantBubble({
   if (!item.text.trim()) return null;
   return (
     <View>
-      <View className="max-w-[85%] min-w-0 items-start self-start">
+      <View className="max-w-[88%] min-w-0 items-start self-start">
         <HeldBubble
           message={{
             threadId,

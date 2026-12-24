@@ -9,7 +9,7 @@ import { useNameColor } from "../../theme.ts";
 import { PICTURE } from "./columns.ts";
 
 /** The picture at the usual text size; it grows along with the text. PICTURE is with its gap. */
-const SIZE = 16;
+const SIZE = 17;
 /** Down from where the line puts it to the middle of the letters: iOS already sets it lower. */
 const LOWER = Platform.OS === "ios" ? 1 : 3;
 

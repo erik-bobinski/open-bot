@@ -52,7 +52,7 @@ export function ChatHeader({
     >
       <Shade edge="top" height={insets.top + ROW + SHADE_REACH} />
       <View
-        className="flex-row items-center gap-1.5 px-2.5"
+        className="flex-row items-center gap-1.5 px-4"
         style={{ height: ROW }}
         pointerEvents="box-none"
       >
@@ -60,7 +60,7 @@ export function ChatHeader({
         <View className="flex-1" pointerEvents="none" />
         {children}
         <View
-          className="absolute inset-x-[64px] top-0 bottom-0 items-center justify-center"
+          className="absolute inset-x-[68px] top-0 bottom-0 items-center justify-center"
           pointerEvents="box-none"
         >
           <Pressable
