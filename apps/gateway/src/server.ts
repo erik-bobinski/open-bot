@@ -226,8 +226,8 @@ const PairingRoutes = Layer.mergeAll(
 );
 
 /**
- * `POST /api/push/register` (Bearer: this device's own token) with `{ token, environment? }` to
- * receive remote notifications on the phone, or `{ token: null }` to stop (notifications turned
+ * `POST /api/push/register` (Bearer: this device's own token) with `{ token, environment?, muted? }`
+ * to receive remote notifications on the phone, but not of the bots in `muted`, or `{ token: null }` to stop (notifications turned
  * off). Only paired devices can register: the token is stored on the device, so revoking the
  * device ends it. `GET` reports whether this gateway can send them at all.
  */
@@ -260,10 +260,14 @@ const PushRoutes = Layer.mergeAll(
         body.environment === "production" || body.environment === "sandbox"
           ? body.environment
           : null;
+      // Apps from before muting a bot leave it out.
+      const muted = Array.isArray(body.muted)
+        ? body.muted.filter((id): id is string => typeof id === "string").slice(0, 1000)
+        : [];
       const store = yield* Store.Store;
       const saved = yield* store.setDevicePushToken(
         NodeCrypto.createHash("sha256").update(deviceToken!).digest("hex"),
-        token === null ? null : { token: token.toLowerCase(), environment },
+        token === null ? null : { token: token.toLowerCase(), environment, muted },
       );
       if (!saved)
         return json(

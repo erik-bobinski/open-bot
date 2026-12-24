@@ -1,4 +1,5 @@
 import { normalizeUrl, type ConnectionSettings } from "@open-bot/client/rpc/settings";
+import { useMuted } from "@open-bot/client/state/attention";
 import * as Notifications from "expo-notifications";
 import { create } from "zustand";
 import { Platform } from "react-native";
@@ -26,12 +27,16 @@ const setState = (state: PushState) => usePushState.setState({ state });
 let lastSent: string | null = null;
 let inFlight: Promise<void> | null = null;
 
-async function post(settings: ConnectionSettings, token: string | null): Promise<Response> {
+async function post(
+  settings: ConnectionSettings,
+  token: string | null,
+  muted: ReadonlyArray<string> = [],
+): Promise<Response> {
   return fetch(`${normalizeUrl(settings.url)}/api/push/register`, {
     method: "POST",
     // text/plain: same as pairing, no CORS preflight.
     headers: { "content-type": "text/plain", authorization: `Bearer ${settings.token}` },
-    body: JSON.stringify({ token }),
+    body: JSON.stringify({ token, muted }),
     signal: AbortSignal.timeout(10_000),
   });
 }
@@ -48,10 +53,11 @@ async function sync(settings: ConnectionSettings | null, pushToken?: string): Pr
     setState({ kind: "error", detail: error instanceof Error ? error.message : String(error) });
     return;
   }
-  const key = `${settings.url}\n${settings.token}\n${token ?? ""}`;
+  const muted = useMuted.getState().ids;
+  const key = [settings.url, settings.token, token ?? "", ...muted].join("\n");
   if (key === lastSent) return;
   try {
-    const response = await post(settings, token);
+    const response = await post(settings, token, muted);
     const body = (await response.json().catch(() => ({}))) as {
       configured?: boolean;
       detail?: string | null;

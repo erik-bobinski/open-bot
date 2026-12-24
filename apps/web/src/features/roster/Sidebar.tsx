@@ -564,6 +564,7 @@ const BotRow = memo(function BotRow({
   ...row
 }: RowProps & { bot: Bot; threads: ReadonlyArray<Thread> }) {
   const seen = useSeen((s) => s.seen);
+  const muted = useMuted((s) => s.ids.includes(bot.id));
   const [confirmDelete, setConfirmDelete] = useState(false);
   // The thread the row talks about: whoever needs you first, else the latest conversation.
   const focus =
@@ -597,6 +598,7 @@ const BotRow = memo(function BotRow({
             : status
         }
         unread={unread}
+        muted={muted}
         onOpen={() => {
           if (focus) openThread(focus.id);
           else openBot(bot.id).catch((e: unknown) => toast(errorText(e)));
@@ -607,6 +609,11 @@ const BotRow = memo(function BotRow({
             label: "Bot settings",
             icon: Settings,
             onSelect: () => openBotPage(bot.id),
+          },
+          {
+            label: muted ? "Unmute" : "Mute",
+            icon: muted ? Bell : BellOff,
+            onSelect: () => toggleMuted(bot.id),
           },
           ...(canGroup
             ? [

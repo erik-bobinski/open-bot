@@ -150,6 +150,7 @@ describe("cron push notifications", () => {
     const { thread } = await Effect.runPromise(scenario(2).pipe(Effect.provide(layer)));
     expect(sent).toEqual([
       {
+        botId: thread.botId,
         threadId: thread.id,
         title: "Personal",
         subtitle: "Cron · Release watch",

@@ -20,6 +20,8 @@ keep in its data directory. No Expo or third-party push service is involved.
   text }` to every registered phone. A token is first tried in production, then in the sandbox
   (development-signed builds get sandbox tokens), and the environment that worked is remembered.
   A token that Apple rejects as dead (410, or unknown to both environments) is dropped.
+- **Muted bots**: which bots are muted is this phone's own, so it's sent along with the token
+  (`devices.push_muted`), again whenever it changes. Their crons send it nothing.
 - **No duplicates**: the push's `apns-collapse-id` and the app's own banner for the same moment
   share one id (`<threadId>:<lastVisibleSeq>`). While the app is open, it leaves the push to its
   own banner, which knows whether that chat is already on screen.

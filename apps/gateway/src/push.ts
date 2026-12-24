@@ -32,6 +32,7 @@ export interface ApnsCredentials {
 }
 
 export interface PushMessage {
+  readonly botId: string;
   readonly threadId: string;
   readonly title: string;
   readonly subtitle?: string;
@@ -51,7 +52,7 @@ export interface PushStatus {
 
 export interface PushShape {
   readonly status: PushStatus;
-  /** Sends to every registered phone. Never fails; problems are logged. */
+  /** Sends to every registered phone that hasn't muted the bot. Never fails; problems are logged. */
   readonly notify: (message: PushMessage) => Effect.Effect<void>;
 }
 
@@ -285,6 +286,7 @@ export const make = (transport: ApnsTransport = http2Transport()) =>
           if (!credentials) return;
           const targets = yield* store.listPushTargets;
           for (const target of targets) {
+            if (target.muted.includes(message.botId)) continue;
             const outcome = yield* Effect.tryPromise(() =>
               deliver(transport, credentials, jwt, () => (cached = null), target, message),
             ).pipe(
