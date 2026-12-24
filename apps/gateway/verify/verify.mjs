@@ -952,13 +952,13 @@ async function ruleChecks(app) {
 
 async function deviceChecks(app) {
   const browser = await newBrowser();
+  const post = (what, body) =>
+    fetch(`${app.gateway}/api/pair/${what}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${app.token}` },
+      body: JSON.stringify(body),
+    }).then((r) => r.json());
   await check("a device that's removed is cut off while it's connected", async () => {
-    const post = (what, body) =>
-      fetch(`${app.gateway}/api/pair/${what}`, {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${app.token}` },
-        body: JSON.stringify(body),
-      }).then((r) => r.json());
     const { requestId, secret, code } = await post("request", { name: "Lost phone" });
     await post("approve", { code });
     const status = `${app.gateway}/api/pair/status?requestId=${requestId}&secret=${secret}`;
@@ -985,6 +985,35 @@ async function deviceChecks(app) {
     const late = new Promise((done) => setTimeout(() => done("still open"), 5000));
     const end = await Promise.race([closed, late]);
     expect(end === "close", "its connection is still open");
+    page.close();
+  });
+  // After the one above: it revokes the only device there is.
+  await check("a new device is let in from the notice, by its code", async () => {
+    const page = await openChat(browser, app, app.seeded.short, { theme: "light" });
+    const { requestId, secret, code } = await post("request", { name: "New phone" });
+    await page.until(
+      "the notice shows the device and its code",
+      (shown) => {
+        const notice = [...document.querySelectorAll("[role=status]")].map((n) => n.innerText);
+        return notice.some((n) => n.includes("New phone wants to connect") && n.includes(shown));
+      },
+      `${code.slice(0, 3)}-${code.slice(3)}`,
+    );
+    await page.screenshot(path.join(out, "connect.png"));
+    await page.until("Approve can be clicked", () => {
+      const button = [...document.querySelectorAll("[role=status] button")].find(
+        (b) => b.textContent === "Approve" && !b.disabled,
+      );
+      button?.click();
+      return Boolean(button);
+    });
+    await page.until(
+      "the notice goes",
+      () => !document.body.innerText.includes("New phone wants to connect"),
+    );
+    const status = `${app.gateway}/api/pair/status?requestId=${requestId}&secret=${secret}`;
+    const { token } = await fetch(status).then((r) => r.json());
+    expect(token, "the device wasn't let in");
     page.close();
   });
 }

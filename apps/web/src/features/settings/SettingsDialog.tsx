@@ -1,5 +1,5 @@
 import { PROTOCOL_VERSION } from "@open-bot/contracts";
-import type { PairedDevice } from "@open-bot/contracts";
+import type { PairedDevice, PairingRequest } from "@open-bot/contracts";
 import {
   BarChart3,
   Bot,
@@ -62,7 +62,7 @@ import {
   useGatewaySettings,
 } from "@open-bot/client/state/gatewaySettings";
 import { canPick, TRACKS, trackText, useUpdates } from "@open-bot/client/state/updates";
-import { usePendingPairings } from "@open-bot/client/state/devices";
+import { useAnswer, usePendingPairings } from "@open-bot/client/state/devices";
 import { loadProviders, useProviders } from "@open-bot/client/state/providers";
 import {
   closeSettings,
@@ -93,29 +93,50 @@ export function SettingsHost() {
   return <>{section ? <SettingsDialog section={section} /> : <PairingToast />}</>;
 }
 
-/** "A device wants to connect" — floating, top-centre, like the status pills. */
+/** "A device wants to connect", answered right there: compare the code, and it's in. */
 function PairingToast() {
-  const { pending } = usePendingPairings(30000);
+  const { pending, answer } = usePendingPairings(4000);
   const first = pending[0];
   if (!first) return null;
+  return <PairingCard key={first.code} request={first} more={pending.length - 1} answer={answer} />;
+}
+
+function PairingCard({
+  request,
+  more,
+  answer,
+}: {
+  request: PairingRequest;
+  more: number;
+  answer: (code: string, approve: boolean) => Promise<void>;
+}) {
+  const { ready, say } = useAnswer(request, answer);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 top-[68px] z-40 flex justify-center px-4">
       <div
         role="status"
-        className="pointer-events-auto flex animate-pop-in items-center gap-3 rounded-full bg-[#141414] py-1.5 pr-1.5 pl-4 text-[14px] text-[#fcfcfc] shadow-pop"
+        className="pointer-events-auto w-full max-w-[320px] animate-pop-in rounded-[22px] bg-elevated p-4 text-center shadow-pop"
       >
-        <Laptop className={ICON} />
-        <span>
-          <span className="font-medium">{first.name}</span> wants to connect
-          {pending.length > 1 ? ` (+${pending.length - 1} more)` : ""}
-        </span>
-        <button
-          type="button"
-          onClick={() => openSettings("devices")}
-          className="h-7 rounded-full bg-[#fcfcfc] px-3 font-medium text-[#141414] hover:bg-white"
-        >
-          Review
-        </button>
+        <div className="flex items-center justify-center gap-2 text-[15px] leading-[22px]">
+          <Laptop className={cx(ICON, "shrink-0 text-ink-60")} />
+          <span className="min-w-0 truncate">
+            <span className="font-medium">{request.name}</span> wants to connect
+          </span>
+        </div>
+        <div className="mt-1.5 font-mono text-[28px] leading-9 font-semibold tracking-[0.1em]">
+          {formatCode(request.code)}
+        </div>
+        <p className="mt-1 text-[13.5px] leading-[18px] text-ink-60">
+          Approve it if it shows this code.{more ? ` ${more} more waiting.` : ""}
+        </p>
+        <div className="mt-3.5 flex gap-2">
+          <Button className="flex-1" variant="tonal" disabled={!ready} onClick={() => say(false)}>
+            Deny
+          </Button>
+          <Button className="flex-1" variant="primary" disabled={!ready} onClick={() => say(true)}>
+            Approve
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -340,7 +361,7 @@ function UpdateRow({ update }: { update: UpdateState }) {
 }
 
 function DevicesSection() {
-  const { pending, refresh } = usePendingPairings(2500);
+  const { pending, refresh, answer } = usePendingPairings(2500);
   const [devices, setDevices] = useState<ReadonlyArray<PairedDevice> | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null);
@@ -399,9 +420,7 @@ function DevicesSection() {
                 size="sm"
                 variant="ghost"
                 disabled={busy !== null}
-                onClick={() =>
-                  void act(`deny:${p.code}`, () => call((c) => c["pairing.deny"]({ code: p.code })))
-                }
+                onClick={() => void act(`deny:${p.code}`, () => answer(p.code, false))}
               >
                 Deny
               </Button>
@@ -410,11 +429,7 @@ function DevicesSection() {
                 variant="primary"
                 loading={busy === `approve:${p.code}`}
                 disabled={busy !== null}
-                onClick={() =>
-                  void act(`approve:${p.code}`, () =>
-                    call((c) => c["pairing.approve"]({ code: p.code })),
-                  )
-                }
+                onClick={() => void act(`approve:${p.code}`, () => answer(p.code, true))}
               >
                 Approve
               </Button>
