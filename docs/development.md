@@ -51,8 +51,9 @@ was only in one of them. (The phone app has a second one, the version of what's 
 it only goes up when that has to be installed again.)
 
 **Tracks**, like T3 Code's: all work goes to `main`, and a merge there that passes the Checks on GitHub
-is the next **Nightly**, some ten minutes later (one that changes nothing that ships, like docs or
-tests, isn't). **Stable** only changes when someone says so, and is always a nightly
+goes into the next **Nightly**. There's one a day, made at 4 AM on the gateway's machine, unless
+nothing that ships has changed (docs and tests don't). To have one now:
+`node apps/gateway/src/releases/cli.ts sync --now`. **Stable** only changes when someone says so, and is always a nightly
 that has been tried:
 
 ```sh

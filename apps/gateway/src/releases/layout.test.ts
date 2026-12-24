@@ -8,6 +8,7 @@ import {
   desktopFeed,
   keepFor,
   newestFor,
+  nightlyDue,
   phoneUpdateFor,
   phoneUpdates,
   point,
@@ -75,6 +76,19 @@ describe("what a gateway offers its apps", () => {
   });
 });
 
+it("makes one nightly a day, at night, and catches up on one it slept through", () => {
+  const at = (day: number, hour: number, minute = 0) =>
+    new Date(2026, 11, day, hour, minute).getTime();
+  const made = at(23, 20, 52);
+  expect(nightlyDue(made, at(23, 23, 59))).toBe(false);
+  expect(nightlyDue(made, at(24, 3, 59))).toBe(false);
+  expect(nightlyDue(made, at(24, 4, 0))).toBe(true);
+  expect(nightlyDue(at(24, 4, 1), at(24, 23, 0))).toBe(false);
+  expect(nightlyDue(at(24, 4, 1), at(25, 3, 0))).toBe(false);
+  expect(nightlyDue(at(24, 4, 1), at(25, 4, 2))).toBe(true);
+  expect(nightlyDue(at(24, 4, 1), at(27, 15, 0))).toBe(true); // it was off for days
+});
+
 describe("tidying up", () => {
   it("keeps Stable's builds however old they are", () => {
     const all = ["0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.3.5", "0.3.6"];
@@ -118,5 +132,6 @@ it("remembers the pick, the pointers and how the move is going", () => {
     moving: { to: "0.3.86", waitingFor: ["Scout"] },
     problem: "It broke.",
     failed: null,
+    lookedAt: 0,
   });
 });

@@ -5,7 +5,7 @@ import * as NodePath from "node:path";
 
 import { afterAll, beforeAll, expect, it } from "vite-plus/test";
 
-import { desktopBuilds, READY, versionAt } from "./layout.ts";
+import { desktopBuilds, READY, versionAt, writeState } from "./layout.ts";
 
 /** The command itself, start to end, with a tiny project instead of this one and no GitHub. */
 let home: string;
@@ -62,6 +62,9 @@ it("makes the commit that passed the nightly, once, and Stable only when told", 
     "gh",
     `case "$1 $2" in "run list") echo '[{"headSha":"${commit}"}]';; *) echo '[]';; esac`,
   );
+  // It looked before and there was nothing: that was today's. At the next 4 AM there is.
+  expect(cli("sync").said).not.toContain("Making");
+  writeState(data, { lookedAt: Date.now() - 25 * 60 * 60_000 });
   const first = cli("sync");
   expect(first.said).toContain("Nightly is now 0.3.1.");
   expect(first.code).toBe(0);
@@ -95,17 +98,20 @@ it("makes no version of a change that doesn't ship", () => {
   };
   for (const file of ["docs/a.md", "packages/client/src/a.test.ts", "apps/gateway/verify/a.mjs"]) {
     push(file);
-    cli("sync");
+    cli("sync", "--now");
     expect(versionAt(data, "nightly"), file).toBe("0.3.1");
   }
   push("packages/client/src/a.ts");
-  expect(cli("sync").said).toContain("Nightly is now 0.3.5.");
+  // One a day, unless it's asked for.
+  expect(cli("sync").code).toBe(0);
+  expect(versionAt(data, "nightly")).toBe("0.3.1");
+  expect(cli("sync", "--now").said).toContain("Nightly is now 0.3.5.");
   // The checks of an older commit, run again, don't take it back.
   standIn(
     "gh",
     `case "$1 $2" in "run list") echo '[{"headSha":"${commit}"}]';; *) echo '[]';; esac`,
   );
-  cli("sync");
+  cli("sync", "--now");
   expect(versionAt(data, "nightly")).toBe("0.3.5");
 });
 
@@ -162,7 +168,7 @@ it("gets a Mac app of every version in use, however long GitHub takes", () => {
 
 it("says what broke, and does the rest", () => {
   standIn("gh", "echo 'GitHub is down' >&2; exit 1");
-  const { code, said } = cli("sync");
+  const { code, said } = cli("sync", "--now");
   expect(code).toBe(1);
   expect(said).toContain("The nightly:");
   expect(said).toContain("The Mac app:");

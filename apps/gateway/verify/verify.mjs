@@ -47,6 +47,11 @@ const connected = (gateway, token) =>
   )});`;
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+/**
+ * The desktops bring a browser each. A small machine (GitHub's has 4 cores) takes them after the
+ * rest: everything at once, and browsers don't start in time.
+ */
+const atOnce = os.availableParallelism() >= 8;
 const SHIFT_KEY = { code: "ShiftLeft", key: "Shift", windowsVirtualKeyCode: 16 };
 /** Whether this machine can run bots' own desktops. */
 const hasDesktops = () =>
@@ -126,9 +131,6 @@ async function verifyBuild() {
   await up(gateway);
   const token = fs.readFileSync(path.join(dataDir, "token"), "utf8").trim();
   const app = { gateway, token, init: connected(gateway, token), seeded, dataDir };
-  // The desktops bring a browser each. A small machine (GitHub's has 4 cores) takes them after the
-  // rest: everything at once, and browsers don't start in time.
-  const atOnce = os.availableParallelism() >= 8;
   await Promise.all([
     themeChecks(app, "dark"),
     themeChecks(app, "light"),
@@ -151,13 +153,13 @@ async function verifyBuild() {
  * app itself. Needs what bot desktops need; GitHub's checks have it, so there it can't be skipped.
  */
 async function keyboardChecks(app) {
+  // Four desktops with a browser each: a small machine does this one's after the others'.
+  const inApp = atOnce ? typingChecks(app) : null;
   const typed = spawn("node", ["apps/gateway/verify/keyboard.ts"], { cwd: root });
   let said = "";
   for (const stream of [typed.stdout, typed.stderr]) stream.on("data", (part) => (said += part));
-  const [code] = await Promise.all([
-    new Promise((done) => typed.once("exit", done)),
-    typingChecks(app),
-  ]);
+  const code = await new Promise((done) => typed.once("exit", done));
+  await (inApp ?? typingChecks(app));
   if (code === 2 && !process.env.CI) return console.log(`  skip  a bot's computer: ${said.trim()}`);
   await check("a bot's computer gets every key and character", () =>
     expect(code === 0, said.trim().replaceAll("\n", "\n        ")),
@@ -231,6 +233,11 @@ async function typingChecks(app) {
     expect(
       seen.every(([r]) => r < 90),
       `the browser's title bar stops short: toward its right end it's ${seen.map((c) => `rgb(${c})`).join(", ")} (see computer.png)`,
+    );
+    // The page is there before its window has the keyboard: what's typed until then goes nowhere.
+    expect(
+      (await there.until((s) => s.focused, 10_000)).focused,
+      "the page never got the keyboard",
     );
     const text = `user.name+tag@example.com ${PRINTING_KEYS.map(([, , a, b]) => a + b).join("")}`;
     await type(text);

@@ -7,7 +7,7 @@ const HTML = `<!doctype html><meta charset="utf-8"><title>Keys</title>
 <textarea autofocus spellcheck="false"></textarea>
 <script>
   const field = document.querySelector("textarea");
-  const state = { keys: [], clicks: [], value: "", selected: "" };
+  const state = { keys: [], clicks: [], value: "", selected: "", focused: false };
   let dirty = true;
   addEventListener("keydown", (e) => {
     state.keys.push({ key: e.key, code: e.code, repeat: e.repeat,
@@ -17,6 +17,7 @@ const HTML = `<!doctype html><meta charset="utf-8"><title>Keys</title>
     dirty = true;
   }, true);
   addEventListener("click", (e) => { state.clicks.push(e.ctrlKey ? "ctrl" : ""); dirty = true; });
+  for (const change of ["focus", "blur"]) addEventListener(change, () => (dirty = true));
   addEventListener("input", () => (dirty = true));
   addEventListener("selectionchange", () => (dirty = true));
   (async () => {
@@ -24,6 +25,7 @@ const HTML = `<!doctype html><meta charset="utf-8"><title>Keys</title>
       if (dirty) {
         dirty = false;
         state.value = field.value;
+        state.focused = document.hasFocus();
         state.selected = field.value.slice(field.selectionStart, field.selectionEnd);
         await fetch(location.pathname, { method: "POST", body: JSON.stringify(state) }).catch(() => {});
       } else await new Promise((done) => setTimeout(done, 10));

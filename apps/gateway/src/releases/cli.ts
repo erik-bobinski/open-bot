@@ -1,14 +1,15 @@
 /**
  * Releases on the gateway's machine (docs/development.md, "Stable and Nightly"):
  *
- *   node apps/gateway/src/releases/cli.ts sync               make the newest nightly, then move the
- *                                                            gateway to the version its track is on
+ *   node apps/gateway/src/releases/cli.ts sync [--now]       make the day's nightly if it's due (or a
+ *                                                            new one now), then move the gateway to
+ *                                                            the version its track is on
  *   node apps/gateway/src/releases/cli.ts stable [version]   make a nightly the Stable release
  *   node apps/gateway/src/releases/cli.ts status
  *
  * `sync` is safe to run any time and does nothing when there's nothing to do; the open-bot-releases
  * timer runs it, and so does picking another track. A nightly is the newest commit on main whose
- * Checks passed on GitHub, if it changed anything that ships. The gateway and every app are made from
+ * Checks passed on GitHub, once a day, if it changed anything that ships. The gateway and every app are made from
  * it, so they all have the same version. Uses this machine's `gh` login; the apps never need one.
  *
  *   OPEN_BOT_HOME             data dir (~/.open-bot)
@@ -30,6 +31,7 @@ import {
   keepFor,
   list,
   newestFor,
+  nightlyDue,
   point,
   prunePhone,
   READY,
@@ -39,6 +41,7 @@ import {
   releases,
   releasesDir,
   versionAt,
+  writeState,
 } from "./layout.ts";
 import { follow } from "./move.ts";
 import { buildWindows } from "./windows.ts";
@@ -65,6 +68,9 @@ const SHIPS = [
   ":(exclude)*.test.tsx",
   ":(exclude)apps/desktop/verify.mjs",
 ];
+
+/** `sync --now`: a nightly now, whenever the last one was. */
+const now = process.argv.includes("--now");
 
 const capture = (cmd: string, args: ReadonlyArray<string>, cwd = repo) =>
   NodeChild.execFileSync(cmd, args, { cwd, encoding: "utf8" }).trim();
@@ -114,6 +120,15 @@ const moveGateway = async () => {
 };
 
 const makeNightly = async () => {
+  const last = versionAt(dataDir, "nightly");
+  const looked = Math.max(readState(dataDir).lookedAt, last ? madeAt(last) : 0);
+  if (!now && !nightlyDue(looked, Date.now())) return;
+  await newestNightly(last);
+  // Not when that failed: then it's tried again in a while.
+  writeState(dataDir, { lookedAt: Date.now() });
+};
+
+const newestNightly = async (last: string | null) => {
   NodeFS.mkdirSync(releasesDir(dataDir), { recursive: true });
   if (!NodeFS.existsSync(NodePath.join(repo, ".git")))
     capture(
@@ -133,7 +148,6 @@ const makeNightly = async () => {
   const commit = passed[0]?.headSha;
   if (!commit) return;
   const version = versionOf(commit);
-  const last = versionAt(dataDir, "nightly");
   if (last && compareVersions(version, last) <= 0) return;
   if (last && !shipsSince(commitOf(last), commit)) return;
   await build(version, commit);
@@ -141,6 +155,8 @@ const makeNightly = async () => {
   console.log(`Nightly is now ${version}.`);
 };
 
+const madeAt = (version: string) =>
+  NodeFS.statSync(NodePath.join(releaseDir(dataDir, version), READY)).mtimeMs;
 const commitOf = (version: string) =>
   NodeFS.readFileSync(NodePath.join(releaseDir(dataDir, version), READY), "utf8").trim();
 const shipsSince = (from: string, to: string) => {
@@ -343,7 +359,7 @@ try {
   else if (command === "stable") await locked(() => makeStable(wanted));
   else if (command === "status") status();
   else {
-    console.error("usage: cli.ts sync | stable [version] | status");
+    console.error("usage: cli.ts sync [--now] | stable [version] | status");
     process.exit(2);
   }
 } catch (error) {

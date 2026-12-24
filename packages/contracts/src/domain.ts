@@ -363,7 +363,7 @@ export const GatewaySettings = Schema.Struct({
 });
 export type GatewaySettings = typeof GatewaySettings.Type;
 
-/** Nightly: every change that passed the checks. Stable: the nightly that was last made Stable. */
+/** Nightly: every change that passed the checks, once a day. Stable: the nightly that was last made Stable. */
 export const Track = Schema.Literals(["stable", "nightly"]);
 export type Track = typeof Track.Type;
 

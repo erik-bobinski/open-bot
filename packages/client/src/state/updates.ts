@@ -43,7 +43,7 @@ export function useUpdates() {
 }
 
 const STABLE = "Only versions you’ve approved.";
-const NIGHTLY = "Every change, as soon as it passes its checks. Things may break.";
+const NIGHTLY = "The newest changes, once a day. Things may break.";
 export const TRACKS = [
   { value: "stable", label: "Stable", detail: STABLE },
   { value: "nightly", label: "Nightly", detail: NIGHTLY },

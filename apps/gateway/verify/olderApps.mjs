@@ -45,6 +45,14 @@ const MENDED = {
 `,
     },
   ],
+  "16293624d2209b1b9eb4ac8131e1c1911342375c": [
+    {
+      // It typed into a page as soon as that had loaded, and on a slow machine its window doesn't have
+      // the keyboard yet.
+      from: "    const text = `user.name+tag@example.com ",
+      to: "    await sleep(3000);\n    const text = `user.name+tag@example.com ",
+    },
+  ],
 };
 
 const wanted = process.argv.slice(2).find((arg) => arg !== "--") ?? "stable";
@@ -104,6 +112,11 @@ if (!fs.existsSync(ready)) {
   fs.writeFileSync(ready, "");
 }
 
+// This one starts desktops with that version's own code, not with this gateway: nothing to learn here.
+fs.writeFileSync(
+  path.join(older, "apps/gateway/verify/keyboard.ts"),
+  'console.log("not tried: it only runs that version\'s own code");\n',
+);
 const checks = path.join(older, "apps/gateway/verify/verify.mjs");
 for (const { from, to } of MENDED[commit] ?? []) {
   const before = fs.readFileSync(checks, "utf8");
@@ -185,13 +198,16 @@ const olderApp = async () => {
   return bad.length || !said.includes("FAIL") ? bad.join("\n") || said.slice(-3000) : null;
 };
 
-await Promise.all([
-  step("every message is understood both ways", async () => {
-    const { ok, said } = await run("node", ["apps/gateway/verify/wire.ts", older], { cwd: root });
-    return ok ? null : said;
-  }),
-  leftBehind && step("the older app is told to update", turnedAway),
-  leftBehind ||
+/** What to check, each to be started when it's its turn. */
+const steps = [
+  () =>
+    step("every message is understood both ways", async () => {
+      const { ok, said } = await run("node", ["apps/gateway/verify/wire.ts", older], { cwd: root });
+      return ok ? null : said;
+    }),
+  () => leftBehind && step("the older app is told to update", turnedAway),
+  () =>
+    leftBehind ||
     step("the older app works on this gateway", async () => {
       // Its checks can't be mended any more, and one or two depend on how fast the machine is: what's
       // really broken is broken the second time too.
@@ -200,19 +216,24 @@ await Promise.all([
         problem && (console.log(`        (once more, because of: ${problem.trim()})`), olderApp())
       );
     }),
-  step("the older gateway can take over the data again", async () => {
-    const trial = path.join(older, "apps/gateway/src/releases/trial.ts");
-    if (!fs.existsSync(trial)) return false; // cli.ts won't go back to it either
-    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "open-bot-older-"));
-    try {
-      await must("node", ["apps/gateway/verify/seed.ts", dataDir], { cwd: root });
-      const { ok, said } = await run("node", [trial, dataDir]);
-      return ok ? null : said;
-    } finally {
-      fs.rmSync(dataDir, { recursive: true, force: true });
-    }
-  }),
-]);
+  () =>
+    step("the older gateway can take over the data again", async () => {
+      const trial = path.join(older, "apps/gateway/src/releases/trial.ts");
+      if (!fs.existsSync(trial)) return false; // cli.ts won't go back to it either
+      const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "open-bot-older-"));
+      try {
+        await must("node", ["apps/gateway/verify/seed.ts", dataDir], { cwd: root });
+        const { ok, said } = await run("node", [trial, dataDir]);
+        return ok ? null : said;
+      } finally {
+        fs.rmSync(dataDir, { recursive: true, force: true });
+      }
+    }),
+];
+// A small machine (GitHub's has 4 cores) does them one by one: the older app opens a dozen browsers.
+if (os.availableParallelism() >= 8) await Promise.all(steps.map((start) => start()));
+else for (const start of steps) await start();
+
 console.log(
   failed
     ? "Stable's apps wouldn't work with this gateway"

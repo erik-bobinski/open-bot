@@ -37,6 +37,17 @@ export const newestFor = (versions: Iterable<string>, running: string): string |
     .sort(compareVersions)
     .at(-1);
 
+/** When nightlies are made (local time): bots and people are quiet, so nobody waits for a restart. */
+const NIGHTLY_HOUR = 4;
+
+/** One a day: due when the hour has come round since the last time. */
+export const nightlyDue = (last: number, now: number): boolean => {
+  const hour = new Date(now);
+  if (hour.getHours() < NIGHTLY_HOUR) hour.setDate(hour.getDate() - 1);
+  hour.setHours(NIGHTLY_HOUR, 0, 0, 0);
+  return last < hour.getTime();
+};
+
 /** The version a pointer is on. */
 export const versionAt = (dataDir: string, pointer: Pointer): string | null => {
   try {
@@ -104,6 +115,8 @@ export interface State {
   readonly problem: string | null;
   /** The version that didn't work, not to be tried over and over. */
   readonly failed: string | null;
+  /** When it last looked for a nightly to make (also when there was nothing new). */
+  readonly lookedAt: number;
 }
 export const readState = (dataDir: string): State => {
   const raw = readJson(NodePath.join(releasesDir(dataDir), "state.json"));
@@ -117,6 +130,7 @@ export const readState = (dataDir: string): State => {
         : null,
     problem: typeof raw.problem === "string" ? raw.problem : null,
     failed: typeof raw.failed === "string" ? raw.failed : null,
+    lookedAt: typeof raw.lookedAt === "number" ? raw.lookedAt : 0,
   };
 };
 export const writeState = (dataDir: string, patch: Partial<State>) =>
