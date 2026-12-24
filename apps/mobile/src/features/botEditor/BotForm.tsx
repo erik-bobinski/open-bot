@@ -71,31 +71,29 @@ export function AvatarPicker({
   onChange: (avatar: Avatar) => void;
 }) {
   return (
-    <View className="gap-3">
+    <View>
       {AVATAR_GROUPS.map((group) => (
-        <View key={group.label}>
-          <Text className="mb-1 px-1 text-[13px] text-ink-60">{group.label}</Text>
-          <View
-            accessibilityRole="radiogroup"
-            accessibilityLabel={group.label}
-            className="flex-row flex-wrap"
-          >
-            {group.shapes.map((shape) => (
-              <ShapeCell
-                key={shape}
-                shape={shape}
-                color={value.color}
-                selected={value.shape === shape}
-                onPress={() => onChange({ ...value, shape })}
-              />
-            ))}
-          </View>
+        <View
+          key={group.label}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={group.label}
+          className="flex-row flex-wrap"
+        >
+          {group.shapes.map((shape) => (
+            <ShapeCell
+              key={shape}
+              shape={shape}
+              color={value.color}
+              selected={value.shape === shape}
+              onPress={() => onChange({ ...value, shape })}
+            />
+          ))}
         </View>
       ))}
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel="Color"
-        className="flex-row flex-wrap justify-between pt-1"
+        className="flex-row flex-wrap justify-between pt-3"
       >
         {AVATAR_COLORS.map((color) => {
           const selected = value.color === color;
@@ -273,6 +271,22 @@ function PickerField<T extends string>({
   );
 }
 
+/** A new bot starts on the first provider that can be used, once it's known which can. */
+export function useUsableProvider(form: BotInput, set: SetField) {
+  const providers = useProviders((s) => s.list);
+  useEffect(() => {
+    revalidateProviders();
+  }, []);
+  useEffect(() => {
+    const first = providers && usableProviderFallback(providers, form.provider);
+    if (first) {
+      set("provider", first);
+      set("model", null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [providers]);
+}
+
 /** Provider / model / cwd / runtime mode / computer: shared by Create and Bot settings. */
 export function RuntimeFields({
   form,
@@ -304,17 +318,6 @@ export function RuntimeFields({
   useEffect(() => {
     revalidateProviders();
   }, []);
-
-  // New bot: start on the first provider that is actually usable.
-  useEffect(() => {
-    if (!isNew || !providers) return;
-    const first = usableProviderFallback(providers, form.provider);
-    if (first) {
-      set("provider", first);
-      set("model", null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [providers, isNew]);
 
   const current = providers?.find((p) => p.kind === form.provider);
   const models = useMemo(() => current?.models ?? [], [current]);
@@ -370,9 +373,11 @@ export function RuntimeFields({
           onChange={(id) => set("model", id === "" ? null : id)}
         />
       </Field>
-      <Text className="-mt-1 pl-3.5 text-[14px] text-ink-60" numberOfLines={1}>
-        {summary}
-      </Text>
+      {isNew ? null : (
+        <Text className="-mt-1 pl-3.5 text-[14px] text-ink-60" numberOfLines={1}>
+          {summary}
+        </Text>
+      )}
       {form.provider === "antigravity" ? null : (
         <Field label="Reasoning">
           <PickerField
@@ -425,7 +430,9 @@ export function RuntimeFields({
             },
           ]}
           onChange={(value) => {
-            if (value === "full-access" && form.runtimeMode !== value) setConfirm("full-access");
+            // A new bot has it to begin with: going back to it is nothing to ask about.
+            if (value === "full-access" && form.runtimeMode !== value && !isNew)
+              setConfirm("full-access");
             else set("runtimeMode", value);
           }}
         />
