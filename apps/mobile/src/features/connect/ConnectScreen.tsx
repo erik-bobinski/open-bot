@@ -2,7 +2,12 @@ import { platform } from "@open-bot/client/platform";
 import { connectWith, retryNow } from "@open-bot/client/rpc/gateway";
 import { formatCode, usePairing } from "@open-bot/client/rpc/pairing";
 import { explainProbe, needsUpdate, probeAuth } from "@open-bot/client/rpc/probe";
-import { draftSettings, EXAMPLE_GATEWAY_URL, normalizeUrl } from "@open-bot/client/rpc/settings";
+import {
+  draftSettings,
+  EXAMPLE_GATEWAY_URL,
+  INSTALL_GATEWAY,
+  normalizeUrl,
+} from "@open-bot/client/rpc/settings";
 import { useConnection } from "@open-bot/client/state/connection";
 import * as Clipboard from "expo-clipboard";
 import { Eye, EyeOff } from "lucide-react-native";
@@ -207,11 +212,14 @@ export function ConnectScreen() {
           <View className="mt-6 rounded-2xl bg-card px-4 py-3.5">
             <Text className="text-[15px] font-medium">No gateway yet?</Text>
             <Text className="mt-0.5 text-[14.5px] leading-[20px] text-ink-60">
-              The gateway runs on an always-on machine with your Codex, Claude or Antigravity
-              logins. On that machine, run{" "}
-              <Text className="font-mono text-[14px] text-ink">open-bot-gateway setup</Text>. It
-              checks everything, shares the gateway on your tailnet and prints the URL to paste
-              here.
+              It runs on a Linux machine that stays on, with your Codex, Claude or Antigravity
+              login. Run this there, and paste the URL it gives you here:
+            </Text>
+            <Text
+              selectable
+              className="mt-2 rounded-lg bg-panel px-2.5 py-2 font-mono text-[13px] leading-[19px]"
+            >
+              {INSTALL_GATEWAY}
             </Text>
           </View>
         </View>

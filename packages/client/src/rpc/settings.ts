@@ -9,6 +9,10 @@ export interface ConnectionSettings {
 
 export const EXAMPLE_GATEWAY_URL = "https://my-server.your-tailnet.ts.net:8448";
 
+/** Installs a gateway, on the machine it's run on (install.sh in the repository). */
+export const INSTALL_GATEWAY =
+  "curl -fsSL https://raw.githubusercontent.com/erik-bobinski/open-bot/main/install.sh | sh";
+
 /** Where the access token lives — for the Connect screen's hint. */
 export const settingsSource = () => platform().kind;
 
