@@ -41,12 +41,12 @@ chat with them from your phone, desktop or browser.
 ```sh
 git clone https://github.com/erik-bobinski/open-bot && cd open-bot
 pnpm install && pnpm run build
-ln -s "$PWD/apps/gateway/dist/bin.mjs" ~/.local/bin/open-bot-gateway
-open-bot-gateway setup
+node apps/gateway/dist/bin.mjs setup
 ```
 
 `setup` checks your machine and tells you what's missing, keeps the gateway running in the
-background, shares it on your tailnet, and prints your **Gateway URL**.
+background, shares it on your tailnet, and prints your **Gateway URL**. From then on the command is
+`open-bot-gateway`.
 
 ## Connect your devices
 
