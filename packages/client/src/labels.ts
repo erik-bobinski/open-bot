@@ -23,7 +23,7 @@ export const runtimeModeInfo: Record<
   "full-access": {
     label: "Full access",
     short: "Full access",
-    detail: "Never asks. The provider's bypass mode, for trusted work only.",
+    detail: "Never asks, and can work anywhere on the gateway.",
   },
 };
 
