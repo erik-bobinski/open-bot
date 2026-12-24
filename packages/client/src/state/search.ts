@@ -1,10 +1,12 @@
-import { type SearchHit, searchWords } from "@open-bot/contracts";
+import { type Bot, type Group, type SearchHit, searchWords } from "@open-bot/contracts";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 
 import { platform } from "../platform.ts";
 import { call } from "../rpc/gateway.ts";
+import { useActivity } from "./activity.ts";
 import { useConnection } from "./connection.ts";
+import { groupTitle, useGroups } from "./groups.ts";
 import { loadOlder } from "./threads.ts";
 import type { ThreadView } from "./threadReducer.ts";
 
@@ -12,8 +14,42 @@ const NONE: ReadonlyArray<SearchHit> = [];
 /** One letter is in every message. */
 const SHORTEST = 2;
 
+/** A message that was found, with the chat it's in: a bot's, or a group. */
+export interface Found {
+  readonly hit: SearchHit;
+  readonly bot: Bot | undefined;
+  readonly group: Group | undefined;
+  readonly title: string;
+  /** What was said, after who said it when that isn't plain. */
+  readonly line: string;
+}
+
 /** Messages with every word of `query` in them, in any chat, newest first. */
-export function useMessageSearch(query: string): ReadonlyArray<SearchHit> {
+export function useMessageSearch(query: string): Found[] {
+  const hits = useHits(query);
+  const { bots, threads } = useActivity();
+  const groups = useGroups((s) => s.groups);
+  return hits.flatMap((hit) => {
+    const group = groups[hit.threadId];
+    const bot = bots[threads[hit.threadId]?.botId ?? ""];
+    if (!group && !bot) return []; // deleted since
+    const by =
+      hit.botId === undefined
+        ? "You"
+        : group || hit.botId !== bot?.id
+          ? bots[hit.botId]?.name
+          : undefined;
+    return {
+      hit,
+      bot,
+      group,
+      title: group ? groupTitle(group, bots) : bot!.name,
+      line: by ? `${by}: ${hit.text}` : hit.text,
+    };
+  });
+}
+
+function useHits(query: string): ReadonlyArray<SearchHit> {
   const client = useConnection((s) => s.client);
   const can = useConnection((s) => s.serverInfo?.search === true);
   const wanted = can && client && query.trim().length >= SHORTEST ? query.trim() : "";

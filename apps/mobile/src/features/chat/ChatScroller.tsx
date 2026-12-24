@@ -1,6 +1,7 @@
 import { LATER_EVENTS } from "@open-bot/contracts";
 import { useGatewayStream } from "@open-bot/client/rpc/hooks";
 import { markSeen, userIsLooking } from "@open-bot/client/state/attention";
+import { goTo, useGoTo } from "@open-bot/client/state/search";
 import type { ThreadView } from "@open-bot/client/state/threadReducer";
 import {
   applyThreadItem,
@@ -27,6 +28,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, Spinner } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
 import { useChatHeaderHeight } from "./ChatHeader.tsx";
+import {
+  askForNewer,
+  coming,
+  DRAWN,
+  moved,
+  newestAfter,
+  newestAround,
+  rowsFrom,
+} from "./around.ts";
 import { AT_NEWEST, holdPosition, scrolled } from "./follow.ts";
 import { Shade, SHADE_REACH } from "./Shade.tsx";
 import { SwipeForTimes, TIMES } from "./swipes.tsx";
@@ -149,11 +159,70 @@ export function ChatScroller<T>({
   const list = useRef<FlatList<ListRow<T>>>(null);
   const [following, setFollowing] = useState(true);
   const follow = useRef(AT_NEWEST);
+  /** The newest row in the list, when it was opened at an old message; null: they all are. */
+  const [newest, setNewest] = useState<string | null>(null);
+  const shown = rowsFrom(data, newest);
+  /** The newer rows on their way back in. */
+  const newer = useRef(coming(0));
   const jump = () => {
     follow.current = AT_NEWEST;
     setFollowing(true);
+    setNewest(null);
+    setAt(null);
     list.current?.scrollToOffset({ offset: 0, animated: true });
   };
+
+  // ── opened from the search: at the message that was found (around.ts) ──
+  const hit = useGoTo((s) => (s.hit?.threadId === chatId ? s.hit : null));
+  /** The row it's at, marked for a moment. */
+  const [at, setAt] = useState<string | null>(null);
+  const [marked, setMarked] = useState(false);
+  useEffect(() => {
+    if (!hit || !view) return;
+    goTo(hit, view, () => {
+      const index = data.findIndex((item) => item.row !== null && item.key === hit.itemId);
+      if (index < 0) return false;
+      follow.current = { ...AT_NEWEST, following: false };
+      newer.current = coming(Date.now());
+      setFollowing(false);
+      setNewest(newestAround(data, index));
+      setAt(hit.itemId);
+      setMarked(true);
+      return true;
+    });
+  }, [data, hit, view]);
+  const partial = newest !== null;
+  useEffect(() => {
+    if (!partial) return;
+    const timer = setInterval(() => {
+      const next = askForNewer(newer.current, Date.now());
+      if (!next) return;
+      newer.current = next;
+      setNewest((last) => last && newestAfter(data, last));
+    }, 50);
+    return () => clearInterval(timer);
+  }, [data, partial]);
+  const show = () => {
+    const index = shown.findIndex((item) => item.key === at);
+    if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false });
+  };
+  useEffect(() => {
+    if (!marked) return;
+    show();
+    // One of the last messages: the list is at its end already, and there was nothing to scroll.
+    const end = setTimeout(() => {
+      if (newest !== null || follow.current.offset > 0) return;
+      follow.current = AT_NEWEST;
+      setFollowing(true);
+    }, 300);
+    const timer = setTimeout(() => setMarked(false), 1600);
+    return () => {
+      clearTimeout(end);
+      clearTimeout(timer);
+    };
+    // Once, when the list for it is there: after that, it's wherever it's scrolled to.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marked, at]);
 
   // ── the composer, floating over the end of the list ──
   const [composerHeight, setComposerHeight] = useState(COMPOSER);
@@ -199,11 +268,15 @@ export function ChatScroller<T>({
         ) : (
           <SwipeForTimes>
             <FlatList
+              // A list of its own for the message it's opened at: it starts there.
+              key={at}
               ref={list}
               inverted
-              data={data}
+              data={shown}
               keyExtractor={(item) => item.key}
               extraData={view}
+              // The rows around it are taller than the first ones laid out: once more are.
+              onScrollToIndexFailed={() => setTimeout(show, 50)}
               renderItem={({ item }) =>
                 item.row === null ? (
                   <View className={rows.length ? "mt-3" : ""}>
@@ -211,7 +284,10 @@ export function ChatScroller<T>({
                     {streamError ? <StreamError message={streamError} /> : null}
                   </View>
                 ) : (
-                  <>{renderRow(item.row, item.index)}</>
+                  <>
+                    {marked && item.key === at ? <Mark /> : null}
+                    {renderRow(item.row, item.index)}
+                  </>
                 )
               }
               ListHeaderComponent={<View style={{ height: covered + 24 }} />}
@@ -234,13 +310,18 @@ export function ChatScroller<T>({
               maintainVisibleContentPosition={holdPosition(following)}
               keyboardDismissMode="interactive"
               keyboardShouldPersistTaps="handled"
-              initialNumToRender={20}
+              initialNumToRender={DRAWN}
               windowSize={15}
               scrollEventThrottle={16}
               onScrollBeginDrag={() => (held.current = true)}
               onScrollEndDrag={() => (held.current = false)}
               onScroll={({ nativeEvent: { contentOffset, contentSize } }) => {
                 follow.current = scrolled(follow.current, contentOffset.y, contentSize.height);
+                if (newest !== null) {
+                  // The end of the list isn't the newest message while some are left out.
+                  follow.current = { ...follow.current, following: false };
+                  newer.current = moved(newer.current, contentOffset.y, Date.now());
+                }
                 setFollowing(follow.current.following);
               }}
             />
@@ -276,6 +357,18 @@ export function ChatScroller<T>({
         </View>
       </View>
     </View>
+  );
+}
+
+/** Behind the message that was looked for, for a moment. */
+function Mark() {
+  return (
+    <Animated.View
+      entering={FadeIn.duration(150)}
+      exiting={FadeOut.duration(500)}
+      pointerEvents="none"
+      className="absolute -inset-x-2 top-1 -bottom-1.5 rounded-[22px] bg-selected"
+    />
   );
 }
 

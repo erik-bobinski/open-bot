@@ -144,31 +144,17 @@ function CommandPalette() {
       run: () => setComputerOpen(true),
     },
   ];
-  const messages = useMessageSearch(query).flatMap((hit): Entry[] => {
-    const chat = groupChats.groups[hit.threadId];
-    const bot = bots[threads[hit.threadId]?.botId ?? ""];
-    if (!chat && !bot) return [];
-    // In a chat with one bot, only "You" needs saying.
-    const by =
-      hit.botId === undefined
-        ? "You"
-        : chat || hit.botId !== bot?.id
-          ? bots[hit.botId]?.name
-          : null;
-    return [
-      {
-        id: `message-${hit.threadId}-${hit.itemId}`,
-        group: "Messages",
-        title: chat ? groupTitle(chat, bots) : bot!.name,
-        preview: by ? `${by}: ${hit.text}` : hit.text,
-        icon: BotIcon,
-        avatar: bot?.avatar,
-        chat,
-        at: hit.at,
-        run: () => openHit(hit),
-      },
-    ];
-  });
+  const messages = useMessageSearch(query).map(({ hit, bot, group, title, line }): Entry => ({
+    id: `message-${hit.threadId}-${hit.itemId}`,
+    group: "Messages",
+    title,
+    preview: line,
+    icon: BotIcon,
+    avatar: bot?.avatar,
+    chat: group,
+    at: hit.at,
+    run: () => openHit(hit),
+  }));
   const filtered = [...filterPalette(entries, query), ...messages];
   const active = filtered[Math.min(index, filtered.length - 1)];
   useLayoutEffect(() => {
