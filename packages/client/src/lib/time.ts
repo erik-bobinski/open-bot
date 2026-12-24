@@ -1,14 +1,17 @@
 /** Timestamps from the gateway: seconds or milliseconds. */
 const ms = (at: number) => (at < 1e12 ? at * 1000 : at);
 
+/** "1:59 PM". */
+export const clockTime = (at: number): string =>
+  new Date(ms(at)).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+
 /** Roster-style time: "1:59 PM", "Yesterday", "Monday", "Nov 3". */
 export function shortTime(at: number, now = Date.now()): string {
   const d = new Date(ms(at));
   const today = new Date(now);
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const t = d.getTime();
-  if (t >= startOfToday)
-    return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  if (t >= startOfToday) return clockTime(at);
   if (t >= startOfToday - 86_400_000) return "Yesterday";
   if (t >= startOfToday - 6 * 86_400_000)
     return d.toLocaleDateString(undefined, { weekday: "long" });
@@ -18,7 +21,7 @@ export function shortTime(at: number, now = Date.now()): string {
 /** Transcript stamp: "Today 1:55 PM", "Yesterday 9:02 AM", "Mon, Nov 3 4:10 PM". */
 export function stampTime(at: number, now = Date.now()): string {
   const d = new Date(ms(at));
-  const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const time = clockTime(at);
   const today = new Date(now);
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   if (d.getTime() >= startOfToday) return `Today ${time}`;

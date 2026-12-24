@@ -61,6 +61,7 @@ import { ReactionChips } from "./MessageActions.tsx";
 import { MessageAttachments } from "./MessageAttachments.tsx";
 import { HeldBubble } from "./MessageMenu.tsx";
 import { SecretCard } from "./SecretCard.tsx";
+import { SentAt } from "./swipes.tsx";
 import { LinkedText, MessageText, Text } from "./Text.tsx";
 
 /** Port of web's ChatItems.tsx: one transcript block (bubble, activity log, card or line). */
@@ -241,7 +242,14 @@ function UserBubble({
           : null}
         {item.text ? (
           <HeldBubble
-            message={{ threadId, itemId: item.id, text: item.text, yours: true, reply: false }}
+            message={{
+              threadId,
+              itemId: item.id,
+              text: item.text,
+              at: item.at,
+              yours: true,
+              reply: false,
+            }}
             className="max-w-full rounded-[20px] bg-bubble-user px-3.5 py-2"
             style={bubble ? { backgroundColor: bubble.background } : undefined}
           >
@@ -267,6 +275,7 @@ function UserBubble({
         <ReactionChips threadId={threadId} itemId={item.id} yours />
         {queued ? <Text className="px-1 text-[13px] text-ink-60">Queued</Text> : null}
       </View>
+      <SentAt at={item.at} />
     </View>
   );
 }
@@ -315,7 +324,14 @@ function FromBotBubble({
       <View className="max-w-[85%] min-w-0 items-start gap-1">
         <Text className="px-1 text-[13px] leading-[18px] text-ink-40">From {name}</Text>
         <HeldBubble
-          message={{ threadId, itemId: item.id, text: item.text, yours: false, reply: false }}
+          message={{
+            threadId,
+            itemId: item.id,
+            text: item.text,
+            at: item.at,
+            yours: false,
+            reply: false,
+          }}
           className="max-w-full rounded-[20px] bg-card px-3.5 py-2"
         >
           {(hold) => (
@@ -326,6 +342,7 @@ function FromBotBubble({
         </HeldBubble>
         {queued ? <Text className="px-1 text-[13px] text-ink-60">Queued</Text> : null}
       </View>
+      <SentAt at={item.at} />
     </View>
   );
 }
@@ -481,15 +498,25 @@ function AssistantBubble({
   const named = useOtherBots(botId);
   if (!item.text.trim()) return null;
   return (
-    <View className="max-w-[85%] min-w-0 items-start self-start">
-      <HeldBubble
-        message={{ threadId, itemId: item.id, text: item.text, yours: false, reply: true }}
-        disabled={item.streaming}
-        className="max-w-full min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2"
-      >
-        {(hold) => <Markdown text={item.text} bots={named} onHold={hold} />}
-      </HeldBubble>
-      <ReactionChips threadId={threadId} itemId={item.id} yours={false} />
+    <View>
+      <View className="max-w-[85%] min-w-0 items-start self-start">
+        <HeldBubble
+          message={{
+            threadId,
+            itemId: item.id,
+            text: item.text,
+            at: item.at,
+            yours: false,
+            reply: true,
+          }}
+          disabled={item.streaming}
+          className="max-w-full min-w-0 rounded-[20px] bg-bubble-bot px-3.5 py-2"
+        >
+          {(hold) => <Markdown text={item.text} bots={named} onHold={hold} />}
+        </HeldBubble>
+        <ReactionChips threadId={threadId} itemId={item.id} yours={false} />
+      </View>
+      <SentAt at={item.at} />
     </View>
   );
 }

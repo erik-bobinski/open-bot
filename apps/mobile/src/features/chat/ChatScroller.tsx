@@ -29,6 +29,7 @@ import { useColors } from "../../theme.ts";
 import { useChatHeaderHeight } from "./ChatHeader.tsx";
 import { AT_NEWEST, holdPosition, scrolled } from "./follow.ts";
 import { Shade, SHADE_REACH } from "./Shade.tsx";
+import { SwipeForTimes, TIMES } from "./swipes.tsx";
 import { Text } from "./Text.tsx";
 
 /**
@@ -182,7 +183,7 @@ export function ChatScroller<T>({
 
   return (
     <View className="min-h-0 flex-1">
-      <View className="relative min-h-0 flex-1">
+      <View className="relative min-h-0 flex-1 overflow-hidden">
         {loading ? (
           <View
             className="flex-1 items-center justify-center gap-3 px-4"
@@ -196,52 +197,54 @@ export function ChatScroller<T>({
             {empty}
           </View>
         ) : (
-          <FlatList
-            ref={list}
-            inverted
-            data={data}
-            keyExtractor={(item) => item.key}
-            extraData={view}
-            renderItem={({ item }) =>
-              item.row === null ? (
-                <View className={rows.length ? "mt-3" : ""}>
-                  {status}
-                  {streamError ? <StreamError message={streamError} /> : null}
-                </View>
-              ) : (
-                <>{renderRow(item.row, item.index)}</>
-              )
-            }
-            ListHeaderComponent={<View style={{ height: covered + 24 }} />}
-            // Inverted: the "end" is the top, the oldest message. Near it, fetch the page before.
-            onEndReached={() => void loadOlder(chatId)}
-            onEndReachedThreshold={1.5}
-            ListFooterComponent={
-              // The top of the chat, clear of the header floating over it.
-              <View style={{ paddingTop: header + 8 }}>
-                {view?.loadingOlder ? (
-                  <View className="items-center py-4">
-                    <Spinner />
+          <SwipeForTimes>
+            <FlatList
+              ref={list}
+              inverted
+              data={data}
+              keyExtractor={(item) => item.key}
+              extraData={view}
+              renderItem={({ item }) =>
+                item.row === null ? (
+                  <View className={rows.length ? "mt-3" : ""}>
+                    {status}
+                    {streamError ? <StreamError message={streamError} /> : null}
                   </View>
-                ) : null}
-              </View>
-            }
-            contentContainerClassName="px-4"
-            // Upside down, like the list: its bottom is the top of the screen.
-            scrollIndicatorInsets={{ top: covered, bottom: header }}
-            maintainVisibleContentPosition={holdPosition(following)}
-            keyboardDismissMode="interactive"
-            keyboardShouldPersistTaps="handled"
-            initialNumToRender={20}
-            windowSize={15}
-            scrollEventThrottle={16}
-            onScrollBeginDrag={() => (held.current = true)}
-            onScrollEndDrag={() => (held.current = false)}
-            onScroll={({ nativeEvent: { contentOffset, contentSize } }) => {
-              follow.current = scrolled(follow.current, contentOffset.y, contentSize.height);
-              setFollowing(follow.current.following);
-            }}
-          />
+                ) : (
+                  <>{renderRow(item.row, item.index)}</>
+                )
+              }
+              ListHeaderComponent={<View style={{ height: covered + 24 }} />}
+              // Inverted: the "end" is the top, the oldest message. Near it, fetch the page before.
+              onEndReached={() => void loadOlder(chatId)}
+              onEndReachedThreshold={1.5}
+              ListFooterComponent={
+                // The top of the chat, clear of the header floating over it.
+                <View style={{ paddingTop: header + 8 }}>
+                  {view?.loadingOlder ? (
+                    <View className="items-center py-4">
+                      <Spinner />
+                    </View>
+                  ) : null}
+                </View>
+              }
+              contentContainerStyle={{ paddingLeft: 16, paddingRight: 16 + TIMES }}
+              // Upside down, like the list: its bottom is the top of the screen.
+              scrollIndicatorInsets={{ top: covered, bottom: header, right: TIMES }}
+              maintainVisibleContentPosition={holdPosition(following)}
+              keyboardDismissMode="interactive"
+              keyboardShouldPersistTaps="handled"
+              initialNumToRender={20}
+              windowSize={15}
+              scrollEventThrottle={16}
+              onScrollBeginDrag={() => (held.current = true)}
+              onScrollEndDrag={() => (held.current = false)}
+              onScroll={({ nativeEvent: { contentOffset, contentSize } }) => {
+                follow.current = scrolled(follow.current, contentOffset.y, contentSize.height);
+                setFollowing(follow.current.following);
+              }}
+            />
+          </SwipeForTimes>
         )}
         <Shade edge="bottom" height={covered + SHADE_REACH} />
         {!following && !loading && !empty ? (

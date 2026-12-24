@@ -1,6 +1,7 @@
 import { REACTIONS } from "@open-bot/contracts";
 import { messageParts } from "@open-bot/client/lib/parts";
 import { react } from "@open-bot/client/state/actions";
+import { stampTime } from "@open-bot/client/lib/time";
 import { useActivity } from "@open-bot/client/state/activity";
 import { markUnread } from "@open-bot/client/state/attention";
 import { addCitation, citeProblem, replyTo } from "@open-bot/client/state/citations";
@@ -45,6 +46,7 @@ import { useColors } from "../../theme.ts";
 import { SelectableMarkdown } from "./Markdown.tsx";
 import { menuLayout, type Box } from "./menuLayout.ts";
 import { tick } from "./MessageActions.tsx";
+import { SwipeToReply } from "./swipes.tsx";
 import { SelectableText, Text } from "./Text.tsx";
 
 interface Message {
@@ -53,6 +55,7 @@ interface Message {
   readonly text: string;
   /** On the right. */
   readonly yours: boolean;
+  readonly at: number;
   /** A bot's reply: written in Markdown, and it can be reacted to. */
   readonly reply: boolean;
 }
@@ -137,34 +140,38 @@ export function HeldBubble({
       ),
     );
   };
+  const { threadId, itemId, text } = message;
+  const reply = useCallback(() => replyTo(threadId, itemId, text), [threadId, itemId, text]);
   const actions = disabled ? [] : actionsFor(message);
   return (
-    <Pressable
-      ref={setBubble}
-      accessible={false}
-      delayLongPress={350}
-      onLongPress={hold}
-      className={className}
-      style={[style, lifted && { opacity: 0 }]}
-    >
-      {children(hold)}
-      {disabled ? null : (
-        // For screen readers, which can't hold: an element of its own, so that links and bot names
-        // in the text stay ones too.
-        <View
-          pointerEvents="none"
-          accessible
-          accessibilityRole="button"
-          accessibilityLabel="Message actions"
-          accessibilityActions={actions.map(({ key, label }) => ({ name: key, label }))}
-          onAccessibilityAction={(e) =>
-            actions.find((a) => a.key === e.nativeEvent.actionName)?.onPress()
-          }
-          onAccessibilityTap={hold}
-          className="absolute right-0 bottom-0 size-6"
-        />
-      )}
-    </Pressable>
+    <SwipeToReply disabled={disabled} onReply={reply}>
+      <Pressable
+        ref={setBubble}
+        accessible={false}
+        delayLongPress={350}
+        onLongPress={hold}
+        className={className}
+        style={[style, lifted && { opacity: 0 }]}
+      >
+        {children(hold)}
+        {disabled ? null : (
+          // For screen readers, which can't hold: an element of its own, so that links and bot names
+          // in the text stay ones too.
+          <View
+            pointerEvents="none"
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel={`Message actions. Sent ${stampTime(message.at)}`}
+            accessibilityActions={actions.map(({ key, label }) => ({ name: key, label }))}
+            onAccessibilityAction={(e) =>
+              actions.find((a) => a.key === e.nativeEvent.actionName)?.onPress()
+            }
+            onAccessibilityTap={hold}
+            className="absolute right-0 bottom-0 size-6"
+          />
+        )}
+      </Pressable>
+    </SwipeToReply>
   );
 }
 

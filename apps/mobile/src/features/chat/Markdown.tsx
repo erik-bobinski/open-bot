@@ -15,11 +15,9 @@ import {
   Linking,
   Platform,
   Pressable,
-  ScrollView,
   Text as Span,
   useWindowDimensions,
   View,
-  type ScrollViewProps,
 } from "react-native";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
@@ -30,6 +28,7 @@ import { useColors } from "../../theme.ts";
 import { columnWidth } from "./columns.ts";
 import { MessageText, SelectableText, Text } from "./Text.tsx";
 import { Mention } from "./Mention.tsx";
+import { Sideways } from "./swipes.tsx";
 
 /**
  * Chat markdown (web's Markdown.tsx + the `.md` styles in index.css), parsed with remark + GFM
@@ -308,16 +307,6 @@ const plain = (node: { children?: unknown[]; value?: unknown }): string =>
     : Array.isArray(node.children)
       ? node.children.map((c) => plain(c as { children?: unknown[]; value?: unknown })).join("")
       : "";
-
-/**
- * What's too wide for a bubble scrolls sideways in it. A ScrollView grows to fill its parent, and
- * a bubble is as tall as what's in it: on iOS the two made a bubble thousands of points tall.
- */
-function Sideways(props: ScrollViewProps) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="grow-0" {...props} />
-  );
-}
 
 function TableView({ table, ctx }: { table: Table; ctx: Ctx }) {
   const cols = Math.max(...table.children.map((r) => r.children.length));
