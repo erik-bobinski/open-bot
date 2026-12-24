@@ -12,7 +12,15 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 import { ArrowDown } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AppState, FlatList, Keyboard, Platform, Pressable, View } from "react-native";
+import {
+  AppState,
+  FlatList,
+  Keyboard,
+  Platform,
+  Pressable,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,11 +28,12 @@ import { Icon, Spinner } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
 import { useChatHeaderHeight } from "./ChatHeader.tsx";
 import { AT_NEWEST, holdPosition, scrolled } from "./follow.ts";
+import { Shade, SHADE_REACH } from "./Shade.tsx";
 import { Text } from "./Text.tsx";
 
 /**
  * What a bot's chat and a group's share (web's ChatScroller): the live stream, the read state, and
- * a transcript that sticks to the bottom with the composer under it.
+ * a transcript that sticks to the bottom, with the composer floating over its end.
  */
 
 /** Keeps a chat's transcript coming, resuming from the last seq seen. Null: nothing to stream. */
@@ -83,6 +92,9 @@ function useKeyboardShown(): boolean {
   return shown;
 }
 
+/** A composer with one row in it, until it has been measured. */
+const COMPOSER = 49;
+
 /** A transcript row, or (null) the live status line at the very bottom. */
 interface ListRow<T> {
   readonly key: string;
@@ -112,8 +124,8 @@ export function ChatScroller<T>({
   streamError: string | null;
   /** Shown instead of a transcript that has nothing in it. */
   empty: ReactNode;
-  /** `bottomInset`: the space below it, for the home indicator or the keyboard. */
-  composer: (bottomInset: number) => ReactNode;
+  /** Floats over the end of the chat, which stays clear of it however tall it gets. */
+  composer: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const header = useChatHeaderHeight();
@@ -142,18 +154,47 @@ export function ChatScroller<T>({
     list.current?.scrollToOffset({ offset: 0, animated: true });
   };
 
+  // ── the composer, floating over the end of the list ──
+  const [composerHeight, setComposerHeight] = useState(COMPOSER);
+  const below = keyboard ? 8 : Math.max(insets.bottom - 4, 12);
+  const covered = composerHeight + below;
+  const measure = (e: LayoutChangeEvent) => {
+    const height = e.nativeEvent.layout.height;
+    // The list holds its place when this shrinks. Near its end there's no place left to hold.
+    if (!following && follow.current.offset < composerHeight - height) jump();
+    setComposerHeight(height);
+  };
+
+  // iOS drops the scroll to a new row when the row it held on to goes away meanwhile (the status line,
+  // for the answer), and then rests a little off the end. A moment after each change, make sure.
+  const held = useRef(false);
+  const settling = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    settling.current ??= setTimeout(() => {
+      settling.current = undefined;
+      if (follow.current.following && !held.current)
+        list.current?.scrollToOffset({ offset: 0, animated: true });
+    }, 400);
+  }, [data, covered]);
+  useEffect(() => () => clearTimeout(settling.current), []);
+
   const loading = !view?.synchronized && rows.length === 0;
 
   return (
     <View className="min-h-0 flex-1">
       <View className="relative min-h-0 flex-1">
         {loading ? (
-          <View className="flex-1 items-center justify-center gap-3 px-4">
+          <View
+            className="flex-1 items-center justify-center gap-3 px-4"
+            style={{ paddingBottom: covered }}
+          >
             <Spinner />
             {streamError ? <StreamError message={streamError} /> : null}
           </View>
         ) : empty ? (
-          empty
+          <View className="flex-1" style={{ paddingBottom: covered }}>
+            {empty}
+          </View>
         ) : (
           <FlatList
             ref={list}
@@ -171,7 +212,7 @@ export function ChatScroller<T>({
                 <>{renderRow(item.row, item.index)}</>
               )
             }
-            ListHeaderComponent={<View className="pb-6" />}
+            ListHeaderComponent={<View style={{ height: covered + 24 }} />}
             // Inverted: the "end" is the top, the oldest message. Near it, fetch the page before.
             onEndReached={() => void loadOlder(chatId)}
             onEndReachedThreshold={1.5}
@@ -187,25 +228,29 @@ export function ChatScroller<T>({
             }
             contentContainerClassName="px-4"
             // Upside down, like the list: its bottom is the top of the screen.
-            scrollIndicatorInsets={{ bottom: header }}
+            scrollIndicatorInsets={{ top: covered, bottom: header }}
             maintainVisibleContentPosition={holdPosition(following)}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
             initialNumToRender={20}
             windowSize={15}
             scrollEventThrottle={16}
+            onScrollBeginDrag={() => (held.current = true)}
+            onScrollEndDrag={() => (held.current = false)}
             onScroll={({ nativeEvent: { contentOffset, contentSize } }) => {
               follow.current = scrolled(follow.current, contentOffset.y, contentSize.height);
               setFollowing(follow.current.following);
             }}
           />
         )}
+        <Shade edge="bottom" height={covered + SHADE_REACH} />
         {!following && !loading && !empty ? (
           <Animated.View
             entering={FadeIn.duration(140)}
             exiting={FadeOut.duration(120)}
             pointerEvents="box-none"
-            className="absolute inset-x-0 bottom-3 items-center"
+            className="absolute inset-x-0 items-center"
+            style={{ bottom: covered + 12 }}
           >
             <Pressable
               accessibilityRole="button"
@@ -218,8 +263,15 @@ export function ChatScroller<T>({
             </Pressable>
           </Animated.View>
         ) : null}
+        <View
+          pointerEvents="box-none"
+          className="absolute inset-x-0"
+          style={{ bottom: below }}
+          onLayout={measure}
+        >
+          {composer}
+        </View>
       </View>
-      {composer(keyboard ? 8 : Math.max(insets.bottom, 12))}
     </View>
   );
 }
