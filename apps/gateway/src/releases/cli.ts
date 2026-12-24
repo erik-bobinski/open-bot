@@ -74,20 +74,6 @@ const run = (
     );
   });
 
-const [command, wanted] = process.argv.slice(2);
-try {
-  if (command === "sync") await locked(sync);
-  else if (command === "stable") await locked(() => makeStable(wanted));
-  else if (command === "status") status();
-  else {
-    console.error("usage: cli.ts sync | stable [version] | status");
-    process.exit(2);
-  }
-} catch (error) {
-  console.error((error as Error).message);
-  process.exit(1);
-}
-
 async function sync() {
   // One part failing (GitHub is down, a build broke) doesn't keep the others from happening.
   const problems: Array<string> = [];
@@ -309,4 +295,19 @@ async function locked(work: () => Promise<void>) {
   } finally {
     NodeFS.rmSync(lock, { force: true });
   }
+}
+
+// Last, once everything above is there.
+const [command, wanted] = process.argv.slice(2);
+try {
+  if (command === "sync") await locked(sync);
+  else if (command === "stable") await locked(() => makeStable(wanted));
+  else if (command === "status") status();
+  else {
+    console.error("usage: cli.ts sync | stable [version] | status");
+    process.exit(2);
+  }
+} catch (error) {
+  console.error((error as Error).message);
+  process.exit(1);
 }
