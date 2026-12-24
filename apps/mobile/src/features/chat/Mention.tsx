@@ -15,7 +15,7 @@ const LOWER = Platform.OS === "ios" ? 1 : 3;
 
 /**
  * A bot named inside a message's text, in its color; a tap opens its chat. With `avatar` its picture
- * takes the place of the @, like web's, which needs text that can hold one (SelectableText's `rich`).
+ * takes the place of the @, like web's, which SelectableText can't hold.
  */
 export function Mention({
   id,

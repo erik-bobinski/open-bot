@@ -22,6 +22,7 @@ import { Text } from "./components/ui.tsx";
 import { BotDetailsScreen } from "./features/botEditor/BotDetailsScreen.tsx";
 import { CreateBotScreen } from "./features/botEditor/CreateBotScreen.tsx";
 import { ChatScreen } from "./features/chat/ChatScreen.tsx";
+import { MessageMenu } from "./features/chat/MessageMenu.tsx";
 import { ComputerScreen } from "./features/computer/ComputerScreen.tsx";
 import { ConnectScreen } from "./features/connect/ConnectScreen.tsx";
 import { ReconnectPill } from "./features/connect/ConnectionStatus.tsx";
@@ -236,6 +237,7 @@ function Shell() {
       </NavigationContainer>
       <ReconnectPill />
       <PairingToast />
+      <MessageMenu />
     </View>
   );
 }

@@ -28,7 +28,7 @@ import { unified } from "unified";
 import { cx, Icon } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
 import { columnWidth } from "./columns.ts";
-import { SelectableText, Text } from "./Text.tsx";
+import { MessageText, SelectableText, Text } from "./Text.tsx";
 import { Mention } from "./Mention.tsx";
 
 /**
@@ -48,9 +48,11 @@ interface Ctx {
   readonly defs: ReadonlyMap<string, Definition>;
   /** The bots it can name, each a link to that bot's chat. */
   readonly bots: ReadonlyArray<Mentionable> | undefined;
-  /** It names one: its text has pictures and things to tap (SelectableText's `rich`). */
+  /** Its text has pictures or things to tap, which SelectableText can't. */
   readonly rich: boolean;
   readonly onHold: (() => void) | undefined;
+  /** All of it in one text, to select across. */
+  readonly onSelect?: (selected: string) => void;
   readonly key: string;
 }
 
@@ -58,6 +60,35 @@ const tones = {
   body: { typo: "text-[16px] leading-[23px]", color: "text-ink", size: 16, lineHeight: 23 },
   muted: { typo: "text-[14px] leading-[20px]", color: "text-ink-60", size: 14, lineHeight: 20 },
 } as const;
+
+const parse = (text: string) => {
+  const tree = processor.parse(text) as Root;
+  const defs = new Map<string, Definition>();
+  for (const node of tree.children)
+    if (node.type === "definition") defs.set(node.identifier.toLowerCase(), node);
+  return { tree, defs };
+};
+
+/** A message to select text in, across everything in it. */
+export function SelectableMarkdown({
+  text,
+  onSelect,
+}: {
+  text: string;
+  onSelect: (selected: string) => void;
+}) {
+  const { tree, defs } = useMemo(() => parse(text), [text]);
+  const ctx: Ctx = {
+    ...tones.body,
+    defs,
+    bots: undefined,
+    rich: false,
+    onHold: undefined,
+    onSelect,
+    key: "md",
+  };
+  return <View className="min-w-0">{segments(tree.children, ctx)}</View>;
+}
 
 export const Markdown = memo(function Markdown({
   text,
@@ -69,23 +100,17 @@ export const Markdown = memo(function Markdown({
   tone?: keyof typeof tones;
   /** The bots it can name, each a link to that bot's chat (useOtherBots). */
   bots?: ReadonlyArray<Mentionable> | undefined;
-  /** Holding text that names a bot, on iOS (SelectableText's `onHold`). */
+  /** A message in the chat, where holding it opens its menu: links and names in it do that too. */
   onHold?: () => void;
 }) {
-  const tree = useMemo(() => processor.parse(text) as Root, [text]);
-  const defs = useMemo(() => {
-    const map = new Map<string, Definition>();
-    for (const node of tree.children)
-      if (node.type === "definition") map.set(node.identifier.toLowerCase(), node);
-    return map;
-  }, [tree]);
-  const rich = useMemo(() => bots !== undefined && namesBot(tree, bots), [tree, bots]);
+  const { tree, defs } = useMemo(() => parse(text), [text]);
+  const named = useMemo(() => bots !== undefined && namesBot(tree, bots), [tree, bots]);
   const ctx: Ctx = {
     ...tones[tone],
     defs,
-    bots,
-    rich,
-    onHold: rich && Platform.OS === "ios" ? onHold : undefined,
+    bots: named ? bots : undefined,
+    rich: named || onHold !== undefined,
+    onHold,
     key: "md",
   };
   return <View className="min-w-0">{segments(tree.children, ctx)}</View>;
@@ -129,9 +154,15 @@ function segments(nodes: ReadonlyArray<RootContent>, ctx: Ctx): ReactNode[] {
   const flush = () => {
     if (!runs.length) return;
     push(
-      <SelectableText className={base(ctx)} rich={ctx.rich} onHold={ctx.onHold}>
-        {runs}
-      </SelectableText>,
+      ctx.rich ? (
+        <MessageText selectable={!ctx.onHold} className={base(ctx)}>
+          {runs}
+        </MessageText>
+      ) : (
+        <SelectableText className={base(ctx)} onSelect={ctx.onSelect}>
+          {runs}
+        </SelectableText>
+      ),
     );
     runs = [];
     prev = undefined;
@@ -139,11 +170,11 @@ function segments(nodes: ReadonlyArray<RootContent>, ctx: Ctx): ReactNode[] {
   nodes.forEach((node, i) => {
     const key = `${ctx.key}.${i}`;
     if (node.type === "definition" || node.type === "yaml") return;
-    if (node.type === "code" || node.type === "table") {
+    if (!ctx.onSelect && (node.type === "code" || node.type === "table")) {
       flush();
       push(
         node.type === "code" ? (
-          <CodeBlock code={node.value} language={node.lang ?? undefined} />
+          <CodeBlock code={node.value} language={node.lang ?? undefined} selectable={!ctx.onHold} />
         ) : (
           <TableView table={node} ctx={ctx} />
         ),
@@ -229,7 +260,7 @@ function prose(node: RootContent, ctx: Ctx, indent: string): ReactNode[] {
       return [
         <Span
           key="code"
-          className="bg-inset font-mono text-code-fg"
+          className={cx("font-mono", ctx.onSelect ? ctx.color : "bg-inset text-code-fg")}
           style={{ fontSize: Math.round(ctx.size * 0.86 * 10) / 10 }}
         >
           {node.value}
@@ -295,7 +326,7 @@ function TableView({ table, ctx }: { table: Table; ctx: Ctx }) {
     columnWidth(
       table.children.map((row) => row.children[c]),
       fontScale,
-      ctx.rich ? ctx.bots : undefined,
+      ctx.bots,
     ),
   );
   const align = (c: number) =>
@@ -313,18 +344,17 @@ function TableView({ table, ctx }: { table: Table; ctx: Ctx }) {
                   style={{ width: widths[c] }}
                   className="border-r-[0.5px] border-b-[0.5px] border-ink-15 px-2 py-1"
                 >
-                  <SelectableText
+                  <MessageText
+                    selectable={!ctx.onHold}
                     className={cx(
                       "text-[14px] leading-[20px]",
                       ctx.color,
                       r === 0 && "font-semibold",
                     )}
                     style={{ textAlign: align(c) }}
-                    rich={ctx.rich}
-                    onHold={ctx.onHold}
                   >
                     {cell ? inlines(cell.children, ctx) : null}
-                  </SelectableText>
+                  </MessageText>
                 </View>
               );
             })}
@@ -342,9 +372,9 @@ const open = (url: string) => {
 };
 
 /**
- * A link. On iOS, unless the text is `rich`, the text sits in a native text view where a run can't have its own tap handler,
- * so a named link shows its address after it ("docs (https://…)"), which the text view detects
- * and opens; a bare address is detected as it is.
+ * A link. On iOS, unless the text is `rich`, it's in a native text view where a run can't have its own
+ * tap handler, so a named link shows its address after it ("docs (https://…)"), which the text view
+ * detects and opens; a bare address is detected as it is.
  */
 function link(url: string, label: ReactNode, text: string, key: number, ctx: Ctx): ReactNode {
   const named = text.replace(/^mailto:/, "") !== url.replace(/^mailto:/, "");
@@ -357,7 +387,9 @@ function link(url: string, label: ReactNode, text: string, key: number, ctx: Ctx
       onLongPress={ctx.onHold}
     >
       {label}
-      {Platform.OS === "ios" && !ctx.rich && named && openable(url) ? ` (${url})` : null}
+      {Platform.OS === "ios" && !ctx.rich && !ctx.onSelect && named && openable(url)
+        ? ` (${url})`
+        : null}
     </Span>
   );
 }
@@ -391,7 +423,7 @@ function inlines(
 function inline(node: PhrasingContent, ctx: Ctx, key: number, whole: boolean): ReactNode {
   switch (node.type) {
     case "text":
-      return ctx.bots && ctx.rich ? (
+      return ctx.bots ? (
         <Span key={key}>
           {namedParts(node.value, ctx.bots, whole).map((part, i) =>
             part.type === "mention" ? (
@@ -471,7 +503,15 @@ function inline(node: PhrasingContent, ctx: Ctx, key: number, whole: boolean): R
 }
 
 // ── code block ───────────────────────────────────────────────────────────────
-function CodeBlock({ code, language }: { code: string; language: string | undefined }) {
+function CodeBlock({
+  code,
+  language,
+  selectable,
+}: {
+  code: string;
+  language: string | undefined;
+  selectable: boolean;
+}) {
   const colors = useColors();
   const [copied, setCopied] = useState(false);
   const copy = () => {
@@ -501,7 +541,7 @@ function CodeBlock({ code, language }: { code: string; language: string | undefi
       </View>
       <Sideways contentContainerClassName="px-3 py-2.5">
         <Text
-          selectable
+          selectable={selectable}
           maxFontSizeMultiplier={0}
           className="font-mono text-[14px] leading-[21px] text-ink"
         >
