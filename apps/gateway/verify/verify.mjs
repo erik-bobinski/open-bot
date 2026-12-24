@@ -1186,6 +1186,18 @@ async function updateChecks(app) {
     await says("Stable is 0.3.1, Nightly is 0.3.2.");
     await page.screenshot(path.join(out, "track.png"));
     await press("Update track");
+    await page.until("both tracks say what they are", () =>
+      ["tried out on Nightly first", "once a day"].every((words) =>
+        document.body.innerText.includes(words),
+      ),
+    );
+    await page.screenshot(path.join(out, "track-menu.png"));
+    const cut = await page.run(() =>
+      [...document.querySelectorAll("[role=option] .truncate")]
+        .filter((label) => label.scrollWidth > label.clientWidth)
+        .map((label) => label.textContent),
+    );
+    expect(!cut.length, `cut off: ${cut.join(", ")}`);
     await press("Stable");
     await says("Moving to 0.3.1…");
     const { track } = JSON.parse(fs.readFileSync(path.join(releases, "track.json"), "utf8"));

@@ -42,7 +42,7 @@ export function useUpdates() {
   return { updates: follows ? updates : null, error, pick };
 }
 
-const STABLE = "Only versions you’ve approved.";
+const STABLE = "Fewer updates, each tried out on Nightly first.";
 const NIGHTLY = "The newest changes, once a day. Things may break.";
 export const TRACKS = [
   { value: "stable", label: "Stable", detail: STABLE },
