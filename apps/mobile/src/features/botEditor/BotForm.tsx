@@ -161,7 +161,7 @@ function ShapeCell({
 /** Text with `code` spans (provider details like "run `codex login`"). */
 export function DetailText({
   text,
-  className = "px-0.5 text-[13px] leading-[18px] text-ink-40",
+  className = "pl-3.5 text-[13px] leading-[18px] text-ink-40",
 }: {
   text: string;
   className?: string;
@@ -370,7 +370,7 @@ export function RuntimeFields({
           onChange={(id) => set("model", id === "" ? null : id)}
         />
       </Field>
-      <Text className="-mt-1 px-0.5 text-[14px] text-ink-60" numberOfLines={1}>
+      <Text className="-mt-1 pl-3.5 text-[14px] text-ink-60" numberOfLines={1}>
         {summary}
       </Text>
       {form.provider === "antigravity" ? null : (
