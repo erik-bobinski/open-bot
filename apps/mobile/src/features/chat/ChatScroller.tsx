@@ -32,6 +32,7 @@ import {
   askForNewer,
   coming,
   DRAWN,
+  keepsFound,
   moved,
   newestAfter,
   newestAround,
@@ -162,9 +163,12 @@ export function ChatScroller<T>({
   /** The newest row in the list, when it was opened at an old message; null: they all are. */
   const [newest, setNewest] = useState<string | null>(null);
   const shown = rowsFrom(data, newest);
+  /** When it was opened at a message, and whether someone has scrolled since. */
+  const opening = useRef<{ at: number | null; touched: boolean }>({ at: null, touched: false });
   /** The newer rows on their way back in. */
   const newer = useRef(coming(0));
   const jump = () => {
+    opening.current.touched = true;
     follow.current = AT_NEWEST;
     setFollowing(true);
     setNewest(null);
@@ -184,6 +188,7 @@ export function ChatScroller<T>({
       if (index < 0) return false;
       follow.current = { ...AT_NEWEST, following: false };
       newer.current = coming(Date.now());
+      opening.current = { at: Date.now(), touched: false };
       setFollowing(false);
       setNewest(newestAround(data, index));
       setAt(hit.itemId);
@@ -313,7 +318,13 @@ export function ChatScroller<T>({
               initialNumToRender={DRAWN}
               windowSize={15}
               scrollEventThrottle={16}
-              onScrollBeginDrag={() => (held.current = true)}
+              onScrollBeginDrag={() => {
+                held.current = true;
+                opening.current.touched = true;
+              }}
+              onContentSizeChange={() => {
+                if (keepsFound(opening.current.at, opening.current.touched, Date.now())) show();
+              }}
               onScrollEndDrag={() => (held.current = false)}
               onScroll={({ nativeEvent: { contentOffset, contentSize } }) => {
                 follow.current = scrolled(follow.current, contentOffset.y, contentSize.height);

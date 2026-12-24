@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { askForNewer, coming, moved, newestAfter, newestAround, rowsFrom } from "./around.ts";
+import {
+  askForNewer,
+  coming,
+  keepsFound,
+  moved,
+  newestAfter,
+  newestAround,
+  rowsFrom,
+} from "./around.ts";
 
 /** Newest first, as the list has them. */
 const rows = Array.from({ length: 200 }, (_, i) => ({ key: `row ${i}` }));
@@ -40,6 +48,13 @@ describe("a chat opened at an old message", () => {
     expect(list.settledAt).toBeNull();
     // Nothing came of it: it doesn't wait forever.
     expect(askForNewer(list, 2100)).not.toBeNull();
+  });
+
+  it("keeps the message in the middle while it's opening, but not from someone scrolling", () => {
+    expect(keepsFound(null, false, 100)).toBe(false); // opened normally
+    expect(keepsFound(0, false, 100)).toBe(true);
+    expect(keepsFound(0, true, 100)).toBe(false);
+    expect(keepsFound(0, false, 60_000)).toBe(false); // a reply, much later
   });
 
   it("leaves them out while there's plenty below", () => {
