@@ -141,17 +141,17 @@ export const modelChoices = (
   };
 };
 
+/** Under Working directory: it isn't a fence. */
+export const START_FOLDER_HINT = "Where it starts. With full access it can work anywhere.";
+
 /** Under Permissions: full access spells out what the bot may do without asking. */
 export const permissionsHint = (
   form: Pick<BotInput, "runtimeMode" | "computerUse">,
   hostname: string,
-): { text: string; warn: boolean } =>
+): string =>
   form.runtimeMode === "full-access"
-    ? {
-        text: `This bot can run commands${form.computerUse ? ` and click on ${hostname}` : ""} without asking.`,
-        warn: true,
-      }
-    : { text: runtimeModeInfo[form.runtimeMode].detail, warn: false };
+    ? `This bot can run commands${form.computerUse ? ` and click on ${hostname}` : ""} without asking.`
+    : runtimeModeInfo[form.runtimeMode].detail;
 
 /** Body of the "Enable full access?" / "Enable computer access?" confirmation. */
 export const fullAccessWarning = (

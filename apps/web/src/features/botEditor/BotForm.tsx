@@ -45,6 +45,7 @@ import {
   permissionsHint,
   providerHint,
   PROVIDERS,
+  START_FOLDER_HINT,
   usableProviderFallback,
 } from "@open-bot/client/botForm";
 
@@ -222,7 +223,7 @@ export function RuntimeFields({
           />
         </Field>
       )}
-      <Field label="Working directory" hint="A folder on the gateway host.">
+      <Field label="Working directory" hint={START_FOLDER_HINT}>
         <input
           className={cx(inputClass, "font-mono text-[14px]")}
           value={form.cwd}
@@ -233,10 +234,7 @@ export function RuntimeFields({
           autoCorrect="off"
         />
       </Field>
-      <Field
-        label="Permissions"
-        hint={<span className={cx(permissions.warn && "text-orange")}>{permissions.text}</span>}
-      >
+      <Field label="Permissions" hint={permissions}>
         <Select
           value={form.runtimeMode}
           onChange={(mode) => {

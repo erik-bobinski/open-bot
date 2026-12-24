@@ -6,16 +6,16 @@ A free, self-hosted home for your AI bots. Run them as "teammates" on your own L
 using the **Codex**, **Claude Code** or **Antigravity** subscription you already pay for, and
 chat with them from your phone, desktop or browser.
 
-- **Bots**: give each one a name, an AI model, a folder to work in and its own instructions.
+- **Bots**: give each one a name, an AI model and its own instructions.
+- **They work on their own**: in the background, anywhere on the server, without stopping to ask you.
+  You can have a bot ask first instead, with rules for what it may run and what it never may.
 - **Group chats**: put several bots in one chat. They all read it, answer when they have something to
   add, and hand work to each other with @mentions ([how it works](docs/group-chats.md)).
-- **Approvals**: bots ask before running commands or editing files, unless you let them.
 - **Memory**: bots remember what you tell them, across chats.
 - **Computer**: watch the server's screen, take control of it, or let a bot use it.
 - **Cards**: a package on its way, a price drop or a failed build shows as a card with its progress and
   links, not as a paragraph.
 - **Apps**: connect MCP servers (GitHub, Notion, a browser, Home Assistant…) that your bots can use.
-- **Permission rules**: let bots run what you trust without asking, and never run what you don't.
 - **No API keys**: the agents use their normal logins on your server.
 - **Private**: everything runs on your server and is shared only with your own devices, over
   [Tailscale](https://tailscale.com).

@@ -297,8 +297,10 @@ form first (`hl.dsp.cursor.move{…}`) and falls back to the classic `dispatch m
     after every update. The token can be revoked in Settings → Devices;
   - IPC only answers frames from the app origin;
   - CSP is set on the custom scheme, and external links open in the system browser.
-- The bots have real power on the gateway host. Default new bots to **approval-required**, and keep
-  full-access for bots whose cwd you're happy for them to own.
+- The bots have real power on the gateway host: a new one gets **full-access** and can work anywhere
+  on it, as the user the gateway runs as. They're there to get on with things. A folder is where a
+  bot starts, not a limit. One that should ask has its own setting; permission rules only reach those,
+  since a bot with full access never asks.
 
 ## Roadmap
 
