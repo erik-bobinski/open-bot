@@ -505,8 +505,8 @@ function Home() {
             <BlobAvatar avatar={{ shape: "owl", color: "purple" }} size={96} state="idle" />
             <h1 className="mt-5 text-[22px] leading-7 font-semibold">Create your first bot</h1>
             <p className="mt-2 text-[15px] leading-[22px] text-ink-60">
-              A bot is a coworker that runs Codex, Claude or Antigravity on your gateway, in a
-              folder you choose, with its own rules.
+              A bot is a coworker that runs Codex, Claude or Antigravity on your gateway, and gets
+              on with things by itself.
             </p>
             <Button
               variant="primary"
