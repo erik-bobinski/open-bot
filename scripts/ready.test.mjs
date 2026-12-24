@@ -22,6 +22,7 @@ test("a change gets the checks it needs", () => {
   assert.equal(of("apps/web/src/App.tsx"), "code app desktop");
   assert.equal(of("apps/desktop/src/main.ts"), "code desktop");
   assert.equal(of("apps/mobile/src/App.tsx"), "code");
+  assert.equal(of("install.sh"), "code");
   assert.equal(of("pnpm-lock.yaml"), "code app older desktop");
 });
 
