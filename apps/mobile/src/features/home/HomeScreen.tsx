@@ -1,5 +1,4 @@
 import type { Bot, Group, Thread } from "@open-bot/contracts";
-import { AGENT_FIX, type AgentFix } from "@open-bot/client/labels";
 import { markdownPreview } from "@open-bot/client/lib/preview";
 import { shortTime } from "@open-bot/client/lib/time";
 import { deleteBot, errorText, openBot } from "@open-bot/client/state/actions";
@@ -15,7 +14,6 @@ import {
 import { useDrafts } from "@open-bot/client/state/drafts";
 import { groupLine, groupTitle, useGroups } from "@open-bot/client/state/groups";
 import { usePhraseStep } from "@open-bot/client/state/phrases";
-import { loadProviders, useProviders } from "@open-bot/client/state/providers";
 import {
   type RosterRow,
   rosterRows,
@@ -46,12 +44,13 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react-native";
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useMemo, useRef, useState, type ReactNode } from "react";
 import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useShallow } from "zustand/react/shallow";
 
+import { AgentReadiness } from "../../components/AgentReadiness.tsx";
 import { BlobAvatar, blobStateFor } from "../../components/BlobAvatar.tsx";
 import { GroupAvatar } from "../../components/GroupAvatar.tsx";
 import {
@@ -795,55 +794,11 @@ function FirstBot() {
           >
             Create bot
           </Button>
-          <AgentReadiness />
+          <View className="mt-6 w-full">
+            <AgentReadiness />
+          </View>
         </View>
       }
     />
-  );
-}
-
-function AgentReadiness() {
-  const list = useProviders((s) => s.list);
-  useEffect(() => {
-    void loadProviders();
-  }, []);
-  if (!list) return null;
-  return (
-    <View className="mt-6 w-full rounded-2xl bg-card p-2">
-      <Text className="px-2.5 pt-1.5 pb-1 text-[14px] text-ink-60">Agents on your gateway</Text>
-      {list.map((p) => {
-        const ready = p.installed && p.authenticated !== false;
-        const fix = AGENT_FIX[p.kind];
-        return (
-          <View key={p.kind} className="flex-row items-start gap-2.5 rounded-lg px-2.5 py-2">
-            <View className={cx("mt-1.5 size-2 rounded-full", ready ? "bg-green" : "bg-orange")} />
-            <View className="min-w-0 flex-1">
-              <Text className="text-[15px]">
-                {p.label}
-                <Text className="text-ink-60">{ready ? ` · ${p.detail}` : ""}</Text>
-              </Text>
-              {!ready && fix ? <FixLine fix={p.installed ? fix.login : fix.install} /> : null}
-            </View>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-function FixLine({ fix }: { fix: AgentFix }) {
-  return (
-    <Text className="mt-0.5 text-[14px] leading-[20px] text-ink-60">
-      {fix.lead}
-      {fix.cmd ? (
-        <>
-          {" "}
-          <Text selectable className="font-mono text-[13.5px] text-ink">
-            {fix.cmd}
-          </Text>
-        </>
-      ) : null}
-      {fix.tail ? ` ${fix.tail}` : null}
-    </Text>
   );
 }

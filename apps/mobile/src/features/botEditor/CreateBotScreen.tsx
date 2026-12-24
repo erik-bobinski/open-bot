@@ -11,22 +11,31 @@ import { createBot, errorText, replaceDesktop } from "@open-bot/client/state/act
 import { toast } from "@open-bot/client/state/toast";
 import { useActivity } from "@open-bot/client/state/activity";
 import { useConnection } from "@open-bot/client/state/connection";
+import { providerUsable, useBotModelSummary, useProviders } from "@open-bot/client/state/providers";
 import { useNavigation } from "@react-navigation/native";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown, X } from "lucide-react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AgentReadiness } from "../../components/AgentReadiness.tsx";
 import { BlobAvatar } from "../../components/BlobAvatar.tsx";
-import { BAR_TEXT_GROWS, cx, Field, Spinner, Text, TextField } from "../../components/ui.tsx";
-import { AvatarPicker, RuntimeFields } from "./BotForm.tsx";
+import { SheetHeader } from "../../components/SheetHeader.tsx";
+import { Button, cx, Icon, IconButton, Text, TextField } from "../../components/ui.tsx";
+import { useFocusedInView } from "../../components/useFocusedInView.ts";
+import { useColors } from "../../theme.ts";
+import { useKeyboardHeight } from "../computer/useKeyboardHeight.ts";
+import { AvatarPicker, RuntimeFields, useUsableProvider } from "./BotForm.tsx";
 
 /**
- * Web's CreateBotDialog as an iOS sheet: Cancel / "Create bot" / Create in the header. Creating
- * opens the new bot's chat (the shared openThread pops this sheet and pushes the chat).
+ * Web's CreateBotDialog as an iOS sheet: the new bot and its name first, then how it looks, and the
+ * rest folded away, since what it starts with is fine for most. Creating opens the new bot's chat
+ * (the shared openThread pops this sheet and pushes the chat).
  */
 export function CreateBotScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const colors = useColors();
   const defaultCwd = useConnection((s) => s.serverInfo?.defaultCwd ?? "~");
   const [form, setForm] = useState<BotInput>(() =>
     newBotInput(defaultCwd, Object.values(useActivity.getState().bots)),
@@ -56,6 +65,15 @@ export function CreateBotScreen() {
     setForm((f) => ({ ...f, [key]: value }));
   const close = () => navigation.goBack();
   const valid = inputValid(form);
+  useUsableProvider(form, set);
+  const summary = useBotModelSummary(form);
+  // Unknown until the gateway has said, or when it can't: nothing to warn about yet.
+  const ready = useProviders((s) => s.list?.some(providerUsable));
+  const keyboard = useKeyboardHeight();
+  const [advanced, setAdvanced] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const inView = useFocusedInView(scroll);
+  const advancedAt = useRef(0);
   const hop = useHopOnChange(`${form.avatar.shape}:${form.avatar.color}`);
 
   const submit = async () => {
@@ -82,53 +100,24 @@ export function CreateBotScreen() {
     }
   };
 
+  const pad = keyboard ? keyboard + 8 : Math.max(insets.bottom, 16);
   return (
     <View className="flex-1 bg-panel">
-      <View className="h-14 flex-row items-center px-2">
-        <Pressable
-          accessibilityRole="button"
-          onPress={close}
-          className="h-10 min-w-[72px] justify-center rounded-xl px-2.5 active:bg-pressed"
-        >
-          <Text className="text-[16px]" maxFontSizeMultiplier={BAR_TEXT_GROWS}>
-            Cancel
-          </Text>
-        </Pressable>
-        <Text
-          className="flex-1 text-center text-[17px] font-medium"
-          numberOfLines={1}
-          maxFontSizeMultiplier={BAR_TEXT_GROWS}
-        >
-          Create bot
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Create"
-          accessibilityState={{ disabled: !valid || saving, busy: saving }}
-          disabled={!valid || saving}
-          onPress={() => void submit()}
-          className="h-10 min-w-[72px] items-end justify-center rounded-xl px-2.5 active:bg-pressed"
-        >
-          {saving ? (
-            <Spinner />
-          ) : (
-            <Text
-              className={cx("text-[16px] font-semibold", !valid && "text-ink-30")}
-              maxFontSizeMultiplier={BAR_TEXT_GROWS}
-            >
-              {template ? "Start" : "Create"}
-            </Text>
-          )}
-        </Pressable>
-      </View>
+      <SheetHeader
+        title="New bot"
+        left={<IconButton label="Cancel" icon={X} size={22} round onPress={close} />}
+      />
       <ScrollView
+        ref={scroll}
+        {...inView}
         className="flex-1"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
-        automaticallyAdjustKeyboardInsets
-        contentContainerClassName="gap-4 px-5 pt-1"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentContainerClassName="gap-4 px-5 pb-5"
       >
+        <View className="items-center pt-1 pb-2">
+          <BlobAvatar avatar={form.avatar} size={132} state="idle" seed="new" hopping={hop} />
+        </View>
         {error ? (
           <Text
             accessibilityRole="alert"
@@ -137,72 +126,120 @@ export function CreateBotScreen() {
             {error}
           </Text>
         ) : null}
-        <View>
-          <Text className="mb-2 px-0.5 text-[14px] text-ink-60">Start from a template</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="-mx-5"
-            contentContainerClassName="gap-2 px-5"
-          >
-            {BOT_TEMPLATES.map((t) => {
-              const on = template?.id === t.id;
-              return (
-                <Pressable
-                  key={t.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${t.name}: ${t.tagline}`}
-                  onPress={() => pick(on ? null : t)}
-                  className={cx(
-                    "w-[140px] gap-1.5 rounded-2xl border p-3",
-                    on ? "border-ink-30 bg-selected" : "border-ink-10 bg-card active:bg-pressed",
-                  )}
-                >
-                  <BlobAvatar avatar={t.avatar} size={30} state="idle" seed={t.id} />
-                  <Text className="text-[15px] font-medium">{t.name}</Text>
-                  <Text className="text-[13px] leading-[18px] text-ink-60" numberOfLines={3}>
-                    {t.tagline}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          {template ? (
-            <Text className="mt-2 px-0.5 text-[14px] leading-[20px] text-ink-60">
-              It starts by asking you a couple of questions, then sets up its own crons.
-              {template.apps?.length
-                ? ` Works best with ${template.apps.map((id) => catalogApp(id)?.name ?? id).join(" and ")} (Settings → Connect apps).`
-                : ""}
-            </Text>
-          ) : null}
-        </View>
-        <View className="items-center pt-1">
-          <View className="size-[96px] items-center justify-center">
-            <BlobAvatar avatar={form.avatar} size={80} state="idle" seed="new" hopping={hop} />
-          </View>
-        </View>
-        <AvatarPicker value={form.avatar} onChange={(a) => set("avatar", a)} />
-        <Field label="Name">
-          <TextField
-            accessibilityLabel="Name"
-            maxLength={40}
-            value={form.name}
-            onChangeText={(v) => set("name", v)}
-            placeholder="e.g. Dotfiles"
-            autoComplete="off"
-            autoCorrect={false}
-            returnKeyType="done"
-          />
-        </Field>
-        <RuntimeFields
-          form={form}
-          set={set}
-          defaultCwd={defaultCwd}
-          isNew
-          desktopStart={{ from: desktopFrom, setFrom: setDesktopFrom }}
+        <TextField
+          accessibilityLabel="Name"
+          maxLength={40}
+          value={form.name}
+          onChangeText={(v) => set("name", v)}
+          placeholder="Name your bot"
+          autoComplete="off"
+          autoCorrect={false}
+          returnKeyType="done"
+          textAlign="center"
+          className="h-[58px] rounded-2xl text-[21px] font-medium"
         />
+        {ready === false ? <AgentReadiness /> : null}
+        <Templates picked={template} onPick={pick} />
+        <AvatarPicker value={form.avatar} onChange={(a) => set("avatar", a)} />
+        <View onLayout={(e) => (advancedAt.current = e.nativeEvent.layout.y)}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Advanced. ${summary}`}
+            accessibilityState={{ expanded: advanced }}
+            onPress={() => {
+              setAdvanced(!advanced);
+              if (!advanced)
+                // Once it's there to scroll to.
+                setTimeout(
+                  () => scroll.current?.scrollTo({ y: advancedAt.current - 8, animated: true }),
+                  50,
+                );
+            }}
+            className="min-h-[56px] flex-row items-center gap-3 rounded-2xl border border-line-strong bg-card px-3.5 py-2 active:bg-pressed"
+          >
+            <View className="min-w-0 flex-1">
+              <Text className="text-[16px] leading-[21px]">Advanced</Text>
+              <Text className="text-[14px] leading-[19px] text-ink-60" numberOfLines={1}>
+                {summary}
+              </Text>
+            </View>
+            <View style={{ transform: [{ rotate: advanced ? "180deg" : "0deg" }] }}>
+              <Icon icon={ChevronDown} size={18} color={colors.ink40} />
+            </View>
+          </Pressable>
+        </View>
+        {advanced ? (
+          <RuntimeFields
+            form={form}
+            set={set}
+            defaultCwd={defaultCwd}
+            isNew
+            desktopStart={{ from: desktopFrom, setFrom: setDesktopFrom }}
+          />
+        ) : null}
       </ScrollView>
+      <View className="border-t border-line px-[30px] pt-2.5" style={{ paddingBottom: pad }}>
+        <Button
+          variant="primary"
+          size="lg"
+          disabled={!valid}
+          loading={saving}
+          onPress={() => void submit()}
+        >
+          {template ? "Create and start" : "Create"}
+        </Button>
+      </View>
+    </View>
+  );
+}
+
+/** Ready-made bots, in one row: a tap fills in the rest, another tap takes it back. */
+function Templates({
+  picked,
+  onPick,
+}: {
+  picked: BotTemplate | null;
+  onPick: (template: BotTemplate | null) => void;
+}) {
+  return (
+    <View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        accessibilityLabel="Start from a template"
+        keyboardShouldPersistTaps="handled"
+        className="-mx-5"
+        contentContainerClassName="gap-2 px-5"
+      >
+        {BOT_TEMPLATES.map((t) => {
+          const on = picked?.id === t.id;
+          return (
+            <Pressable
+              key={t.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${t.name}: ${t.tagline}`}
+              onPress={() => onPick(on ? null : t)}
+              className={cx(
+                "h-10 flex-row items-center gap-2 rounded-full border pr-3.5 pl-2",
+                on ? "border-ink-30 bg-selected" : "border-line bg-card active:bg-pressed",
+              )}
+            >
+              <BlobAvatar avatar={t.avatar} size={24} state="still" seed={t.id} />
+              <Text className="text-[15px]">{t.name}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      {picked ? (
+        <Text className="mt-2.5 px-1 text-[14px] leading-[20px] text-ink-60">
+          {picked.tagline} It starts by asking you a couple of questions, then sets up its own
+          crons.
+          {picked.apps?.length
+            ? ` Works best with ${picked.apps.map((id) => catalogApp(id)?.name ?? id).join(" and ")} (Settings → Connect apps).`
+            : ""}
+        </Text>
+      ) : null}
     </View>
   );
 }
