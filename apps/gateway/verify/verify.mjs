@@ -115,36 +115,10 @@ async function verifyBuild() {
   });
   const accounts = JSON.stringify([account("Work", 26), account("Home", 93)]);
   fs.writeFileSync(usage, `#!/bin/sh\necho '${accounts}'\n`, { mode: 0o755 });
-  const server = spawn(
-    "node",
-    [
-      "apps/gateway/src/bin.ts",
-      "serve",
-      "--host",
-      "127.0.0.1",
-      "--port",
-      String(port),
-      "--data-dir",
-      dataDir,
-    ],
-    {
-      cwd: root,
-      env: {
-        ...process.env,
-        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
-        OPEN_BOT_CLAUDE_USAGE: usage,
-      },
-      stdio: ["ignore", "ignore", fs.openSync(path.join(out, "gateway.log"), "w")],
-    },
-  );
-  cleanups.push(async () => {
-    const gone = new Promise((done) => server.once("exit", done));
-    server.kill();
-    await gone;
-    fs.rmSync(dataDir, { recursive: true, force: true });
+  const token = await serve(dataDir, port, {
+    PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+    OPEN_BOT_CLAUDE_USAGE: usage,
   });
-  await up(gateway);
-  const token = fs.readFileSync(path.join(dataDir, "token"), "utf8").trim();
   const app = { gateway, token, init: connected(gateway, token), seeded, dataDir };
   await Promise.all([
     themeChecks(app, "dark"),
@@ -155,6 +129,7 @@ async function verifyBuild() {
     workingChecks(app).then(() => fileChecks(app)), // in the same chat
     nameChecks(app),
     deviceChecks(app),
+    firstRunChecks(),
     sendChecks(app),
     searchChecks(app),
     ruleChecks(app),
@@ -162,6 +137,50 @@ async function verifyBuild() {
     ...(atOnce ? [keyboardChecks(app)] : []),
   ]);
   if (!atOnce) await keyboardChecks(app);
+}
+
+/** Runs this checkout's gateway on a data dir until the end, and returns its token once it's up. */
+async function serve(dataDir, port, env = {}) {
+  const log = fs.openSync(path.join(out, `gateway-${port}.log`), "w");
+  const server = spawn(
+    "node",
+    [
+      "apps/gateway/src/bin.ts",
+      "serve",
+      ...["--host", "127.0.0.1"],
+      ...["--port", String(port)],
+      ...["--data-dir", dataDir],
+    ],
+    { cwd: root, env: { ...process.env, ...env }, stdio: ["ignore", "ignore", log] },
+  );
+  cleanups.push(async () => {
+    const gone = new Promise((done) => server.once("exit", done));
+    server.kill();
+    await gone;
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
+  await up(`http://127.0.0.1:${port}`);
+  return fs.readFileSync(path.join(dataDir, "token"), "utf8").trim();
+}
+
+/** What someone sees right after setting Open Bot up: no bots yet. */
+async function firstRunChecks() {
+  await check("a new gateway says what a bot is, and how to make one", async () => {
+    const port = await freePort();
+    const gateway = `http://127.0.0.1:${port}`;
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "open-bot-verify-new-"));
+    const init = connected(gateway, await serve(dataDir, port));
+    const page = await (await newBrowser()).open({ url: gateway, init, theme: "dark" });
+    const said = await page.until("the first screen shows", () => {
+      const button = [...document.querySelectorAll("button")].find((b) =>
+        /^Create (your first )?bot$/.test(b.textContent.trim()),
+      );
+      return button && document.body.innerText;
+    });
+    await page.screenshot(path.join(out, "first-run.png"));
+    expect(said.includes("by itself"), "it doesn't say bots work by themselves");
+    page.close();
+  });
 }
 
 /**
