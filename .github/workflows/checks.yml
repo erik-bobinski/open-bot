@@ -33,6 +33,25 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run ${{ matrix.run }}
 
+  # The README's one line, as someone new runs it: no pnpm, nothing set up beforehand.
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version's patch is the commit count
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: |
+          git switch -c this-one
+          export OPEN_BOT_REPO="$PWD" OPEN_BOT_BRANCH=this-one
+          cd /tmp
+          sh -s -- --no-service --no-tailscale < "$OPEN_BOT_REPO/install.sh"
+          ~/.local/bin/open-bot-gateway serve --host 127.0.0.1 &
+          for _ in $(seq 60); do curl -fs 127.0.0.1:4773/health && break; sleep 1; done
+          curl -fs 127.0.0.1:4773/ | grep '<title>Open Bot'
+
   apps:
     runs-on: ubuntu-latest
     strategy:

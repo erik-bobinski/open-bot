@@ -22,7 +22,7 @@ chat with them from your phone, desktop or browser.
 
 ## What you need
 
-- A Linux machine that stays on (your **gateway**), with Node 26+, pnpm and Tailscale.
+- A Linux machine that stays on (your **gateway**), with git, Node 26+ and Tailscale.
 - At least one agent, installed and signed in on that machine:
   [Codex](https://github.com/openai/codex) (`codex login`),
   [Claude Code](https://docs.claude.com/en/docs/claude-code) (`claude auth login`) or
@@ -39,14 +39,16 @@ chat with them from your phone, desktop or browser.
 ## Set up the gateway
 
 ```sh
-git clone https://github.com/erik-bobinski/open-bot && cd open-bot
-pnpm install && pnpm run build
-node apps/gateway/dist/bin.mjs setup
+curl -fsSL https://raw.githubusercontent.com/erik-bobinski/open-bot/main/install.sh | sh
 ```
 
-`setup` checks your machine and tells you what's missing, keeps the gateway running in the
-background, shares it on your tailnet, and prints your **Gateway URL**. From then on the command is
-`open-bot-gateway`.
+[The script](install.sh) gets the Stable version, builds it, and runs `setup`. That checks your machine
+and tells you what's missing, keeps the gateway running in the background, shares it on your tailnet,
+and prints your **Gateway URL**. It asks before each of those, and doesn't need root. Run the same line
+again to update.
+
+By hand, with pnpm, it's `git clone`, `pnpm install && pnpm run build`, then
+`node apps/gateway/dist/bin.mjs setup`. From then on the command is `open-bot-gateway`.
 
 ## Connect your devices
 

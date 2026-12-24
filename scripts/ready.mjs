@@ -16,7 +16,8 @@ const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8"
 export const needed = (files) => {
   const any = (...starts) => files.some((file) => starts.some((start) => file.startsWith(start)));
   const setup = any("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "vite.config.ts");
-  const code = setup || any("apps/", "packages/", "scripts/", ".github/", ".vite-hooks/");
+  const code =
+    setup || any("apps/", "packages/", "scripts/", ".github/", ".vite-hooks/", "install.sh");
   const app = setup || any("apps/gateway/", "apps/web/", "packages/");
   return {
     code,
