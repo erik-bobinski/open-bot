@@ -895,7 +895,7 @@ function FirstBot() {
           >
             Create bot
           </Button>
-          <View className="mt-6 w-full">
+          <View className="mt-6 self-stretch">
             <AgentReadiness />
           </View>
         </View>
