@@ -115,7 +115,7 @@ function OpenMenu({
   const colors = useColors();
   const safe = useSafeAreaInsets();
   // Over the keyboard, where the composer's is.
-  const keyboard = Keyboard.metrics()?.height ?? 0;
+  const keyboard = Keyboard.metrics?.()?.height ?? 0;
   const insets = { top: safe.top, bottom: Math.max(safe.bottom, keyboard) };
   const wide = useMenuWidth(width);
   const at = menuPlace({
