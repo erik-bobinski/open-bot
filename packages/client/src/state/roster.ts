@@ -1,7 +1,7 @@
 import type { Bot, Group, Thread } from "@open-bot/contracts";
 import { create } from "zustand";
 
-import { readJson, writeJson } from "../lib/storage.ts";
+import { isBoolean, readJson, writeJson } from "../lib/storage.ts";
 import { sortBots } from "./activity.ts";
 
 const KEY = "open-bot.pinned";
@@ -76,6 +76,27 @@ export function rosterRows(
     if (pb !== undefined) return -1;
     return recency(a, b);
   });
+}
+
+const UNREAD_KEY = "open-bot.unreadOnly";
+/** Whether the roster only shows chats with something to read, on this device. */
+export const useUnreadOnly = create<{ on: boolean }>(() => ({
+  on: readJson(UNREAD_KEY, false, isBoolean),
+}));
+
+export function setUnreadOnly(on: boolean) {
+  useUnreadOnly.setState({ on });
+  writeJson(UNREAD_KEY, on);
+}
+
+/** The rows to show, and how many aren't because of it. */
+export function unreadRows(
+  rows: readonly RosterRow[],
+  isUnread: (row: RosterRow) => boolean,
+  only: boolean,
+): { readonly rows: readonly RosterRow[]; readonly hidden: number } {
+  const shown = only ? rows.filter(isUnread) : rows;
+  return { rows: shown, hidden: rows.length - shown.length };
 }
 
 /**

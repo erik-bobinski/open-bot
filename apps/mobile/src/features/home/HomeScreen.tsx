@@ -17,9 +17,12 @@ import { usePhraseStep } from "@open-bot/client/state/phrases";
 import {
   type RosterRow,
   rosterRows,
+  setUnreadOnly,
   togglePin,
+  unreadRows,
   useBotOrder,
   usePinned,
+  useUnreadOnly,
 } from "@open-bot/client/state/roster";
 import { type Found, matches, openHit, useMessageSearch } from "@open-bot/client/state/search";
 import { useThreadViews } from "@open-bot/client/state/threads";
@@ -31,6 +34,7 @@ import {
   ArrowUpDown,
   Bell,
   BellOff,
+  ListFilter,
   Mail,
   MailOpen,
   Pencil,
@@ -113,7 +117,8 @@ export function HomeScreen() {
   const query = search.trim().toLowerCase();
   // Pinned chats up top as big avatars, the rest in the list (both in the order you arranged
   // them, else most recently active first). Searching lists every match.
-  const { pinnedRows, rows } = useMemo(() => {
+  const only = useUnreadOnly((s) => s.on);
+  const { pinnedRows, rows, hidden } = useMemo(() => {
     const all = rosterRows(
       Object.values(bots),
       Object.values(threads),
@@ -126,16 +131,22 @@ export function HomeScreen() {
       row.group
         ? [groupTitle(row.group, bots), ...row.group.memberIds.map((id) => bots[id]?.name ?? "")]
         : [row.bot.name];
-    return query
-      ? {
-          pinnedRows: [],
-          rows: all.filter((row) => words(row).some((w) => w.toLowerCase().includes(query))),
-        }
-      : {
-          pinnedRows: all.filter((row) => pinned.includes(row.id)),
-          rows: all.filter((row) => !pinned.includes(row.id)),
-        };
-  }, [bots, threads, groups, pinned, order, query]);
+    // A search is for something in particular: in all of them.
+    if (query)
+      return {
+        pinnedRows: [],
+        rows: all.filter((row) => words(row).some((w) => w.toLowerCase().includes(query))),
+        hidden: 0,
+      };
+    const unread = (row: RosterRow) =>
+      (row.group ? [row.group] : (byBot.get(row.id) ?? [])).some((t) => isUnread(t, seen));
+    const shown = unreadRows(all, unread, only);
+    return {
+      pinnedRows: shown.rows.filter((row) => pinned.includes(row.id)),
+      rows: shown.rows.filter((row) => !pinned.includes(row.id)),
+      hidden: shown.hidden,
+    };
+  }, [bots, byBot, threads, groups, only, pinned, order, query, seen]);
 
   const found = useMessageSearch(query);
 
@@ -181,7 +192,10 @@ export function HomeScreen() {
           <ProfileButton />
           <View className="flex-1" />
           {empty ? null : (
-            <CircleButton label="Search" icon={Search} onPress={() => setSearching(true)} />
+            <>
+              <CircleButton label="Search" icon={Search} onPress={() => setSearching(true)} />
+              <FilterButton />
+            </>
           )}
           <NewButton />
         </View>
@@ -204,9 +218,12 @@ export function HomeScreen() {
             onViewableItemsChanged={onViewable}
             viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
             ListHeaderComponent={
-              pinnedRows.length > 0 ? (
-                <PinnedRow rows={pinnedRows} byBot={byBot} onRearrange={setRearranging} />
-              ) : undefined
+              <>
+                {only && !query ? <Hiding count={hidden} /> : null}
+                {pinnedRows.length > 0 ? (
+                  <PinnedRow rows={pinnedRows} byBot={byBot} onRearrange={setRearranging} />
+                ) : null}
+              </>
             }
             renderItem={({ item }) => (
               <EntryFor
@@ -239,6 +256,10 @@ export function HomeScreen() {
               query && !found.length ? (
                 <Text className="px-3 py-6 text-center text-[15px] text-ink-60">
                   Nothing matches “{search.trim()}”.
+                </Text>
+              ) : only && !query && pinnedRows.length === 0 ? (
+                <Text className="px-3 py-6 text-center text-[15px] text-ink-60">
+                  Nothing unread.
                 </Text>
               ) : undefined
             }
@@ -301,11 +322,14 @@ function CircleButton({
   label,
   icon,
   onPress,
+  on = false,
   ref,
 }: {
   label: string;
   icon: LucideIcon;
   onPress: () => void;
+  /** It's doing something right now. */
+  on?: boolean;
   ref?: Ref<ComponentRef<typeof View>>;
 }) {
   const colors = useColors();
@@ -316,9 +340,14 @@ function CircleButton({
       accessibilityLabel={label}
       hitSlop={4}
       onPress={onPress}
-      className="size-10 items-center justify-center rounded-full border border-line bg-elevated active:bg-elevated-hover"
+      className={cx(
+        "size-10 items-center justify-center rounded-full",
+        on
+          ? "bg-accent active:opacity-85"
+          : "border border-line bg-elevated active:bg-elevated-hover",
+      )}
     >
-      <Icon icon={icon} size={20} strokeWidth={1.7} color={colors.icon} />
+      <Icon icon={icon} size={20} strokeWidth={1.7} color={on ? "#ffffff" : colors.icon} />
     </Pressable>
   );
 }
@@ -351,6 +380,53 @@ function NewButton() {
         ]}
       />
     </>
+  );
+}
+
+/** All chats, or only the ones with something to read. Blue while that leaves any out. */
+function FilterButton() {
+  const only = useUnreadOnly((s) => s.on);
+  const [menu, setMenu] = useState(false);
+  const at = useRef<ComponentRef<typeof View>>(null);
+  return (
+    <>
+      <CircleButton
+        ref={at}
+        label={only ? "Filter: unread only" : "Filter"}
+        icon={ListFilter}
+        on={only}
+        onPress={() => setMenu(true)}
+      />
+      <Menu
+        anchor={at}
+        visible={menu}
+        onClose={() => setMenu(false)}
+        width={200}
+        items={[
+          { key: "all", label: "All chats", checked: !only, onPress: () => setUnreadOnly(false) },
+          { key: "unread", label: "Unread", checked: only, onPress: () => setUnreadOnly(true) },
+        ]}
+      />
+    </>
+  );
+}
+
+/** Says the list isn't all of it, with the way back. */
+function Hiding({ count }: { count: number }) {
+  return (
+    <View className="flex-row items-center gap-1 py-1 pr-1 pl-2.5">
+      <Text className="min-w-0 flex-1 text-[14px] leading-[20px] text-ink-60">
+        Unread only{count > 0 ? ` · ${count} hidden` : ""}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        hitSlop={8}
+        onPress={() => setUnreadOnly(false)}
+        className="rounded-full px-2.5 py-1 active:bg-pressed"
+      >
+        <Text className="text-[14px] font-medium text-link">Show all</Text>
+      </Pressable>
+    </View>
   );
 }
 
