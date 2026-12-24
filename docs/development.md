@@ -71,7 +71,8 @@ moves to another version (`apps/gateway/src/releases/move.ts`), the gateway
 
 1. starts that version on a copy of your data and opens every chat (`trial.ts`), which also catches
    going back to a Stable that can't read what Nightly has written;
-2. waits for bots that are busy;
+2. waits for bots that are busy, and once none are, starts nothing new: a message sent just then stays
+   in its box, and crons that come due run after the restart;
 3. backs up the database to `~/.open-bot/backups` (the last five are kept);
 4. restarts, and goes back to where it was if the new version doesn't answer.
 

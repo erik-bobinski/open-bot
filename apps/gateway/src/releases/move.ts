@@ -93,7 +93,7 @@ export async function follow(o: MoveOptions): Promise<boolean> {
       tried = to;
       continue; // that took a moment
     }
-    const answer = await get(`${o.gateway}/api/updates/busy`, token);
+    const answer = await get(`${o.gateway}/api/updates/busy?hold=1`, token);
     const waitingFor = (answer?.busy ?? []) as ReadonlyArray<string>;
     if (waitingFor.length) {
       writeState(dataDir, { moving: { to, waitingFor } });

@@ -91,6 +91,9 @@ import { Vault } from "./vault.ts";
  * into persisted `ThreadEvent`s, fans them out to every connected client, and brokers
  * approvals (any client can answer; first answer wins).
  */
+/** Longer than a restart takes, with a backup before it and bots' desktops closing. */
+const PAUSE_MS = 60_000;
+
 export interface OrchestratorShape {
   readonly activity: Stream.Stream<ActivityEvent>;
   readonly createBot: (input: BotInput) => Effect.Effect<Bot, GatewayError>;
@@ -168,6 +171,15 @@ export interface OrchestratorShape {
     words: string,
   ) => Effect.Effect<string, NotFoundError | GatewayError>;
   readonly interrupt: (threadId: string) => Effect.Effect<void, NotFoundError>;
+  /**
+   * The gateway is about to restart for an update: nothing new starts from here on, so that nothing
+   * is cut off. Messages are turned away (the app keeps what was typed) and crons wait. Done once the
+   * messages on their way in are there. Ends by itself when there's no restart after all.
+   */
+  readonly pause: Effect.Effect<void>;
+  readonly resume: Effect.Effect<void>;
+  /** Bots in a turn, from the moment their message is in. */
+  readonly atWork: Effect.Effect<ReadonlyArray<string>>;
   readonly respondApproval: (
     threadId: string,
     requestId: string,
@@ -1169,6 +1181,11 @@ export const make = Effect.gen(function* () {
       yield* FiberSet.run(turns, drive(threadId, message));
     });
 
+  /** Until when nothing new starts (see `pause`). */
+  let pausedUntil = 0;
+  const paused = () => Date.now() < pausedUntil;
+  let delivering = 0;
+
   /** Messages on their way in, by the id their app gave them. */
   const arriving = new Map<string, Deferred.Deferred<void, GatewayError | NotFoundError>>();
 
@@ -1195,10 +1212,12 @@ export const make = Effect.gen(function* () {
         }
         const done = yield* Deferred.make<void, GatewayError | NotFoundError>();
         if (key) arriving.set(key, done);
+        delivering++;
         yield* FiberSet.run(
           turns,
           delivery.pipe(
             Effect.onExit((exit) => {
+              delivering--;
               if (key) arriving.delete(key);
               return Deferred.done(done, exit);
             }),
@@ -1502,16 +1521,36 @@ export const make = Effect.gen(function* () {
         }),
       ),
 
+    // A cron's comes from one that had already begun.
     send: (threadId, text, uploads, citations = [], from = {}) =>
-      takeIn(
-        threadId,
-        from.id,
-        rooms.isGroup(threadId)
-          ? checkMessage(text, uploads, citations).pipe(
-              Effect.andThen(rooms.send(threadId, text, uploads, citations, from.id)),
+      Effect.suspend(() =>
+        paused() && !from.cron
+          ? Effect.fail(
+              new GatewayError({
+                message: "The gateway is restarting for an update. Send it again in a few seconds.",
+              }),
             )
-          : deliver(threadId, text, uploads, citations, from),
+          : takeIn(
+              threadId,
+              from.id,
+              rooms.isGroup(threadId)
+                ? checkMessage(text, uploads, citations).pipe(
+                    Effect.andThen(rooms.send(threadId, text, uploads, citations, from.id)),
+                  )
+                : deliver(threadId, text, uploads, citations, from),
+            ),
       ),
+    pause: Effect.gen(function* () {
+      pausedUntil = Date.now() + PAUSE_MS;
+      for (let i = 0; i < 250 && delivering > 0; i++) yield* Effect.sleep("20 millis");
+    }),
+    resume: Effect.sync(() => {
+      pausedUntil = 0;
+    }),
+    atWork: Effect.gen(function* () {
+      const threads = yield* Effect.forEach([...busy], store.getThread);
+      return [...new Set(threads.flatMap((t) => t?.botId ?? []))];
+    }),
 
     listTeammates: (botId) =>
       Effect.gen(function* () {
@@ -1988,6 +2027,7 @@ export const make = Effect.gen(function* () {
   }
 
   const tick = Effect.gen(function* () {
+    if (paused()) return; // they stay due, for after the restart
     const now = Date.now();
     for (const cron of yield* store.listCrons()) {
       if (!cron.active) continue;

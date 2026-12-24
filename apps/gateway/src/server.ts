@@ -109,23 +109,29 @@ const HealthRoute = HttpRouter.add(
 /**
  * `GET /api/updates/busy` (owner token) → the names of the bots a restart would cut off, which an
  * update waits for (releases/move.ts): mid-turn, waiting for an answer, or with someone at their
- * desktop.
+ * desktop. With `?hold=1`, when there are none, nothing new starts either: the restart comes now.
  */
 const BusyRoute = HttpRouter.add(
   "GET",
   "/api/updates/busy",
   Effect.gen(function* () {
-    if (!(yield* isOwner(yield* HttpServerRequest.HttpServerRequest)))
-      return json({ error: "unauthorized" }, 401);
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    if (!(yield* isOwner(request))) return json({ error: "unauthorized" }, 401);
     const store = yield* Store.Store;
     const desktops = yield* Desktops.Desktops;
+    const orchestrator = yield* Orchestrator.Orchestrator;
+    const hold = queryOf(request).get("hold") === "1";
+    // First, then look: the other way round something could start in between.
+    if (hold) yield* orchestrator.pause;
     const threads = yield* store.listAllThreads;
     const busy = new Set([
+      ...(yield* orchestrator.atWork),
       ...threads
         .filter((t) => t.status === "running" || t.status === "waiting")
         .map((t) => t.botId),
       ...desktops.inUse(),
     ]);
+    if (hold && busy.size) yield* orchestrator.resume;
     const bots = yield* store.listBots;
     return json({ busy: bots.filter((b) => busy.has(b.id)).map((b) => b.name) });
   }),
