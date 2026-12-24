@@ -113,7 +113,8 @@ it("makes no version of a change that doesn't ship", () => {
   );
   cli("sync", "--now");
   expect(versionAt(data, "nightly")).toBe("0.3.5");
-});
+  // It starts some 25 programs, one after the other: on a busy machine that takes a while.
+}, 60_000);
 
 it("gets a Mac app of every version in use, however long GitHub takes", () => {
   const data = NodePath.join(home, "data");
