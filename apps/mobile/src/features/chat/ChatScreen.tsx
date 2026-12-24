@@ -13,27 +13,26 @@ import {
   workingPhrase,
   quietCronTurn,
 } from "@open-bot/client/state/transcript";
-import { useRoute, type RouteProp } from "@react-navigation/native";
 import { Monitor } from "lucide-react-native";
 import { useMemo } from "react";
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { Keyboard, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BlobAvatar, blobStateFor } from "../../components/BlobAvatar.tsx";
 import { LiveText } from "../../components/LiveText.tsx";
 import { cx, IconButton, Spinner } from "../../components/ui.tsx";
-import { navigate, openComputerFor, type RootStackParams } from "../../navigation.ts";
+import { navigate, openComputerFor } from "../../navigation.ts";
 import { useColors } from "../../theme.ts";
 import { GroupChat } from "../groups/GroupChat.tsx";
-import { BackButton, ChatHeader } from "./ChatHeader.tsx";
+import { ChatFrame } from "./ChatKeyboard.tsx";
+import { ChatHeader, ChatsButton } from "./ChatHeader.tsx";
 import { BlockView } from "./ChatItems.tsx";
 import { ChatScroller, useChatStream, useMarkSeen } from "./ChatScroller.tsx";
 import { Composer } from "./Composer.tsx";
 import { Text } from "./Text.tsx";
 
 /** The open chat: a bot's, or a group's (they share the id space). */
-export function ChatScreen() {
-  const { threadId } = useRoute<RouteProp<RootStackParams, "Chat">>().params;
+export function ChatScreen({ threadId }: { threadId: string }) {
   const group = useGroups((s) => s.groups[threadId]);
   return group ? (
     <GroupChat key={threadId} group={group} />
@@ -64,7 +63,7 @@ function BotChat({ threadId }: { threadId: string }) {
     return (
       <View className="flex-1 bg-panel" style={{ paddingTop: insets.top }}>
         <View className="h-14 flex-row items-center px-4">
-          <BackButton />
+          <ChatsButton />
         </View>
         <View className="flex-1 items-center justify-center">
           {activityReady && groupsSettled ? (
@@ -79,10 +78,7 @@ function BotChat({ threadId }: { threadId: string }) {
 
   const active = computerActive(view);
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-panel"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <ChatFrame>
       <ChatHeader
         name={bot.name}
         avatar={(pressed) => (
@@ -105,7 +101,7 @@ function BotChat({ threadId }: { threadId: string }) {
         />
       </ChatHeader>
       <Transcript bot={bot} thread={thread} view={view} streamError={streamError} />
-    </KeyboardAvoidingView>
+    </ChatFrame>
   );
 }
 

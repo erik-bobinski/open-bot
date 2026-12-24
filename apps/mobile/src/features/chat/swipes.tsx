@@ -14,6 +14,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { Icon } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
+import { swipeRight } from "../home/drawer.ts";
 import { tick } from "./MessageActions.tsx";
 import { Text } from "./Text.tsx";
 
@@ -25,7 +26,7 @@ const START = 12;
 const NOT = 10;
 
 /** The swipes around something: what scrolls sideways itself goes before them. */
-const Around = createContext<ReadonlyArray<GestureType>>([]);
+export const SwipesAround = createContext<ReadonlyArray<GestureType>>([]);
 
 const BACK = { duration: 180, easing: Easing.out(Easing.cubic) };
 
@@ -49,16 +50,17 @@ export function SwipeForTimes({ children }: { children: ReactNode }) {
         }),
     [moved],
   );
-  const around = useMemo(() => [pan], [pan]);
+  const outer = useContext(SwipesAround);
+  const around = useMemo(() => [...outer, pan], [outer, pan]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: moved.get() }] }));
   return (
-    <Around value={around}>
+    <SwipesAround value={around}>
       <GestureDetector gesture={pan}>
         <Animated.View className="flex-1" style={[{ marginRight: -TIMES }, style]}>
           {children}
         </Animated.View>
       </GestureDetector>
-    </Around>
+    </SwipesAround>
   );
 }
 
@@ -95,7 +97,7 @@ export function SwipeToReply({
   children: ReactNode;
 }) {
   const colors = useColors();
-  const outer = useContext(Around);
+  const outer = useContext(SwipesAround);
   const moved = useSharedValue(0);
   const armed = useSharedValue(false);
   const pan = useMemo(
@@ -105,6 +107,11 @@ export function SwipeToReply({
         .activeOffsetX(START)
         .failOffsetX(-NOT)
         .failOffsetY([-NOT, NOT])
+        // From the edge it's the drawer's; anywhere else on the message, this goes before it.
+        .onTouchesDown((e, state) => {
+          if (swipeRight(e.allTouches[0]?.absoluteX ?? 0, true) === "drawer") state.fail();
+        })
+        .blocksExternalGesture(...outer)
         .onUpdate((e) => {
           const pulled = Math.max(0, e.translationX - START);
           // Past where it stops, it still gives a little.
@@ -122,7 +129,7 @@ export function SwipeToReply({
           armed.set(false);
           moved.set(withTiming(0, BACK));
         }),
-    [armed, disabled, moved, onReply],
+    [armed, disabled, moved, onReply, outer],
   );
   const around = useMemo(() => [...outer, pan], [outer, pan]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: moved.get() }] }));
@@ -140,15 +147,29 @@ export function SwipeToReply({
           <Icon icon={Reply} size={18} color={colors.primaryFg} strokeWidth={2} />
         </Animated.View>
       </View>
-      <Around value={around}>
+      <SwipesAround value={around}>
         <GestureDetector gesture={pan}>
           <Animated.View className="max-w-full min-w-0" style={style}>
             {children}
           </Animated.View>
         </GestureDetector>
-      </Around>
+      </SwipesAround>
     </View>
   );
+}
+
+/** Around a text field: dragging sideways in it moves the caret or selects, and nothing else. */
+export function NoSwipes({ children }: { children: ReactNode }) {
+  const swipes = useContext(SwipesAround);
+  const pan = useMemo(
+    () =>
+      Gesture.Pan()
+        .runOnJS(true)
+        .activeOffsetX([-NOT, NOT])
+        .blocksExternalGesture(...swipes),
+    [swipes],
+  );
+  return <GestureDetector gesture={pan}>{children}</GestureDetector>;
 }
 
 /**
@@ -156,7 +177,7 @@ export function SwipeToReply({
  * a bubble is as tall as what's in it: on iOS the two made a bubble thousands of points tall.
  */
 export function Sideways({ children, ...props }: ScrollViewProps) {
-  const swipes = useContext(Around);
+  const swipes = useContext(SwipesAround);
   const [width, setWidth] = useState(0);
   const [content, setContent] = useState(0);
   const scrolls = content > width + 1;

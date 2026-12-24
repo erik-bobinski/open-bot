@@ -1,24 +1,62 @@
-import { useNavigation } from "@react-navigation/native";
-import { ChevronLeft } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
+import { useActivity } from "@open-bot/client/state/activity";
+import { isUnread, useMuted, useSeen } from "@open-bot/client/state/attention";
+import { useGroups } from "@open-bot/client/state/groups";
+import { Menu } from "lucide-react-native";
+import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BAR_TEXT_GROWS, IconButton } from "../../components/ui.tsx";
-import { openHome } from "../../navigation.ts";
+import { setDrawer, useShown } from "../../navigation.ts";
+import { useColors } from "../../theme.ts";
+import { othersUnread } from "../home/drawer.ts";
 import { Shade, SHADE_REACH } from "./Shade.tsx";
 import { Text } from "./Text.tsx";
 
-export function BackButton() {
-  const navigation = useNavigation();
+/** Opens the chat list. Its dot: something to read in another chat. */
+export function ChatsButton() {
+  const colors = useColors();
+  const open = useShown((s) => s.threadId);
+  const seen = useSeen((s) => s.seen);
+  const muted = useMuted((s) => s.ids);
+  const threads = useActivity((s) => s.threads);
+  const groups = useGroups((s) => s.groups);
+  const unread = useMemo(
+    () =>
+      othersUnread(
+        [
+          ...Object.values(threads).map((t) => ({
+            id: t.id,
+            unread: isUnread(t, seen),
+            muted: muted.includes(t.botId),
+          })),
+          ...Object.values(groups).map((g) => ({
+            id: g.id,
+            unread: isUnread(g, seen),
+            muted: muted.includes(g.id),
+          })),
+        ],
+        open,
+      ),
+    [groups, muted, open, seen, threads],
+  );
   return (
-    <IconButton
-      label="Back to chats"
-      icon={ChevronLeft}
-      size={26}
-      round
-      onPress={() => (navigation.canGoBack() ? navigation.goBack() : openHome())}
-    />
+    <View>
+      <IconButton
+        label={unread ? "Open the chat list. Something is unread" : "Open the chat list"}
+        icon={Menu}
+        size={22}
+        round
+        onPress={() => setDrawer(true)}
+      />
+      {unread ? (
+        <View
+          pointerEvents="none"
+          className="absolute top-0 right-0 size-3 rounded-full border-2 border-panel"
+          style={{ backgroundColor: colors.blue }}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -56,7 +94,7 @@ export function ChatHeader({
         style={{ height: ROW }}
         pointerEvents="box-none"
       >
-        <BackButton />
+        <ChatsButton />
         <View className="flex-1" pointerEvents="none" />
         {children}
         <View

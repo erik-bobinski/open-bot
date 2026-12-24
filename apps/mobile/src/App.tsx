@@ -22,7 +22,6 @@ import { MenuLayer } from "./components/Menu.tsx";
 import { Text } from "./components/ui.tsx";
 import { BotDetailsScreen } from "./features/botEditor/BotDetailsScreen.tsx";
 import { CreateBotScreen } from "./features/botEditor/CreateBotScreen.tsx";
-import { ChatScreen } from "./features/chat/ChatScreen.tsx";
 import { MessageMenu } from "./features/chat/MessageMenu.tsx";
 import { ComputerScreen } from "./features/computer/ComputerScreen.tsx";
 import { ConnectScreen } from "./features/connect/ConnectScreen.tsx";
@@ -30,9 +29,9 @@ import { ReconnectPill } from "./features/connect/ConnectionStatus.tsx";
 import { GroupDetailsScreen } from "./features/groups/GroupDetailsScreen.tsx";
 import { GroupSettingsScreen, NewGroupScreen } from "./features/groups/GroupForm.tsx";
 import { PairingToast } from "./features/settings/PairingToast.tsx";
-import { HomeScreen } from "./features/home/HomeScreen.tsx";
+import { MainScreen } from "./features/home/MainScreen.tsx";
 import { SettingsScreen } from "./features/settings/SettingsScreen.tsx";
-import { flushPendingNavigation, navigationRef, type RootStackParams } from "./navigation.ts";
+import { navigationRef, type RootStackParams } from "./navigation.ts";
 import { installMobilePlatform } from "./platform.ts";
 import { applyThemePreference, useColors, useIsDark } from "./theme.ts";
 
@@ -179,7 +178,6 @@ function Shell() {
       <MenuLayer>
         <NavigationContainer
           ref={navigationRef}
-          onReady={flushPendingNavigation}
           theme={{
             ...base,
             colors: {
@@ -193,8 +191,7 @@ function Shell() {
           }}
         >
           <Stack.Navigator screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="Home" component={HomeScreen} />
-            <Stack.Screen name="Chat" component={ChatScreen} />
+            <Stack.Screen name="Main" component={MainScreen} />
             <Stack.Screen
               name="BotDetails"
               component={BotDetailsScreen}

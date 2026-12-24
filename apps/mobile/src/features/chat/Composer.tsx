@@ -70,6 +70,7 @@ import {
 } from "./pendingFiles.ts";
 import { PendingCitations } from "./MessageActions.tsx";
 import { StashBadge, StashSheet } from "./StashSheet.tsx";
+import { NoSwipes } from "./swipes.tsx";
 import { Text } from "./Text.tsx";
 
 const NO_CITATIONS: ReadonlyArray<never> = [];
@@ -504,59 +505,61 @@ export function Composer({
           ) : null}
           <View className={tall ? "" : "flex-row items-end gap-2"}>
             {tall ? null : attachButton}
-            <TextInput
-              ref={input}
-              maxFontSizeMultiplier={TEXT_GROWS}
-              value={text}
-              multiline
-              // react-native-web only: one row tall until there's more (native grows by itself).
-              {...(Platform.OS === "web" ? { rows: 1 } : {})}
-              // iOS closes the keyboard when its field stops being editable, so sending would close it
-              // every time: there the field stays editable, and what's typed meanwhile is ignored.
-              editable={Platform.OS !== "web" || !busy}
-              onChangeText={(value) => {
-                if (!stashing && !useSending.getState().has(threadId)) setDraft(threadId, value);
-              }}
-              {...(mentions
-                ? {
-                    onSelectionChange: (e) => menu.onSelection(e.nativeEvent.selection),
-                    onFocus: () => menu.onFocused(true),
-                    onBlur: () => menu.onFocused(false),
-                    ...(menu.caret ? { selection: menu.caret } : {}),
-                  }
-                : {})}
-              // Native sizes the field to its text itself (up to maxHeight, then it scrolls); we only
-              // read the result back to round the box once it's more than one line.
-              onLayout={
-                Platform.OS === "web"
-                  ? undefined
-                  : (e) => setInputHeight(Math.round(e.nativeEvent.layout.height))
-              }
-              // Empty, iOS reads the placeholder ("Message …"); a label too would say it twice.
-              accessibilityLabel={text ? `Message ${botName}` : undefined}
-              placeholder={
-                connected
-                  ? `Message ${botName.length > 40 ? botName.slice(0, 39) + "…" : botName}`
-                  : "Waiting for the gateway…"
-              }
-              placeholderTextColor={colors.ink40}
-              selectionColor={colors.focus}
-              textAlignVertical="center"
-              // An explicit height on iOS lagged behind the text, clipping the first lines, so native
-              // sizes itself. Except when empty: iOS doesn't re-measure when the value is cleared in
-              // code (after sending a long message), leaving a tall empty box, so pin one row then.
-              style={
-                Platform.OS === "web"
-                  ? { height: inputHeight }
-                  : text
-                    ? { maxHeight: MAX_INPUT_HEIGHT }
-                    : { height: oneRow, maxHeight: oneRow }
-              }
-              className={cx(
-                "min-h-[34px] min-w-0 py-[6.5px] text-[16px] leading-[21px] text-ink",
-                tall ? "px-1.5" : "flex-1",
-              )}
-            />
+            <NoSwipes>
+              <TextInput
+                ref={input}
+                maxFontSizeMultiplier={TEXT_GROWS}
+                value={text}
+                multiline
+                // react-native-web only: one row tall until there's more (native grows by itself).
+                {...(Platform.OS === "web" ? { rows: 1 } : {})}
+                // iOS closes the keyboard when its field stops being editable, so sending would close it
+                // every time: there the field stays editable, and what's typed meanwhile is ignored.
+                editable={Platform.OS !== "web" || !busy}
+                onChangeText={(value) => {
+                  if (!stashing && !useSending.getState().has(threadId)) setDraft(threadId, value);
+                }}
+                {...(mentions
+                  ? {
+                      onSelectionChange: (e) => menu.onSelection(e.nativeEvent.selection),
+                      onFocus: () => menu.onFocused(true),
+                      onBlur: () => menu.onFocused(false),
+                      ...(menu.caret ? { selection: menu.caret } : {}),
+                    }
+                  : {})}
+                // Native sizes the field to its text itself (up to maxHeight, then it scrolls); we only
+                // read the result back to round the box once it's more than one line.
+                onLayout={
+                  Platform.OS === "web"
+                    ? undefined
+                    : (e) => setInputHeight(Math.round(e.nativeEvent.layout.height))
+                }
+                // Empty, iOS reads the placeholder ("Message …"); a label too would say it twice.
+                accessibilityLabel={text ? `Message ${botName}` : undefined}
+                placeholder={
+                  connected
+                    ? `Message ${botName.length > 40 ? botName.slice(0, 39) + "…" : botName}`
+                    : "Waiting for the gateway…"
+                }
+                placeholderTextColor={colors.ink40}
+                selectionColor={colors.focus}
+                textAlignVertical="center"
+                // An explicit height on iOS lagged behind the text, clipping the first lines, so native
+                // sizes itself. Except when empty: iOS doesn't re-measure when the value is cleared in
+                // code (after sending a long message), leaving a tall empty box, so pin one row then.
+                style={
+                  Platform.OS === "web"
+                    ? { height: inputHeight }
+                    : text
+                      ? { maxHeight: MAX_INPUT_HEIGHT }
+                      : { height: oneRow, maxHeight: oneRow }
+                }
+                className={cx(
+                  "min-h-[34px] min-w-0 py-[6.5px] text-[16px] leading-[21px] text-ink",
+                  tall ? "px-1.5" : "flex-1",
+                )}
+              />
+            </NoSwipes>
             <View className={cx("flex-row items-center gap-2", tall && "mt-1.5")}>
               {tall ? attachButton : null}
               {tall ? <View className="flex-1" /> : null}

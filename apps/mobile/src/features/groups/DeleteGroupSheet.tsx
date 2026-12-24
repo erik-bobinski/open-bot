@@ -6,6 +6,7 @@ import { toast } from "@open-bot/client/state/toast";
 import { useRef } from "react";
 
 import { ConfirmSheet } from "../../components/ui.tsx";
+import { leaveBot } from "../../navigation.ts";
 
 /** Web's DeleteGroupDialog, for the roster's menu and the group's details. */
 export function DeleteGroupSheet({
@@ -36,6 +37,7 @@ export function DeleteGroupSheet({
       onDismissed={() => {
         if (!confirmed.current) return;
         confirmed.current = false;
+        leaveBot(group.id);
         deleteGroup(group.id).catch((e: unknown) => toast(errorText(e)));
       }}
     >

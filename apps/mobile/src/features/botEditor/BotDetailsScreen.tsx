@@ -62,7 +62,7 @@ type Pages = {
 const Stack = createNativeStackNavigator<Pages>();
 const usePages = () => useNavigation<NativeStackNavigationProp<Pages>>();
 
-interface Sheet extends Pick<Parameters<typeof BotSettingsView>[0], "rename" | "beforeDelete"> {
+interface Sheet extends Pick<Parameters<typeof BotSettingsView>[0], "rename"> {
   readonly bot: Bot;
 }
 const SheetContext = createContext<Sheet | null>(null);
@@ -75,7 +75,7 @@ const useBot = (): Bot => useSheet().bot;
  * each opening a page. Edit is its look, name and settings; the chat list opens that directly.
  */
 export function BotDetailsScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParams, "BotDetails">>();
+  const navigation = useNavigation();
   const { params } = useRoute<RouteProp<RootStackParams, "BotDetails">>();
   const bot = useActivity((s) => s.bots[params.botId]);
   // Deleted (here or on another device): close.
@@ -83,18 +83,8 @@ export function BotDetailsScreen() {
     if (!bot && navigation.canGoBack()) navigation.goBack();
   }, [bot, navigation]);
   if (!bot) return <View className="flex-1 bg-panel" />;
-  const beforeDelete = () => {
-    // Take the chat out from under this sheet so deleting doesn't open another bot's chat; closing
-    // then lands on the roster.
-    const state = navigation.getState();
-    navigation.reset({
-      ...state,
-      index: 1,
-      routes: [state.routes[0]!, state.routes[state.index]!],
-    });
-  };
   return (
-    <SheetContext value={{ bot, rename: params.rename === true, beforeDelete }}>
+    <SheetContext value={{ bot, rename: params.rename === true }}>
       <MenuLayer>
         <Stack.Navigator
           key={bot.id}
