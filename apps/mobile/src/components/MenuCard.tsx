@@ -1,3 +1,4 @@
+import { Check } from "lucide-react-native";
 import type { ComponentProps } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -49,7 +50,10 @@ export function MenuCard({
             ) : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: item.disabled === true }}
+              accessibilityState={{
+                disabled: item.disabled === true,
+                ...(item.checked === undefined ? {} : { selected: item.checked }),
+              }}
               disabled={item.disabled}
               onPress={() => onPick(item)}
               style={[{ height: row }, item.disabled && { opacity: 0.4 }]}
@@ -69,6 +73,7 @@ export function MenuCard({
               >
                 {item.label}
               </Text>
+              {item.checked ? <Icon icon={Check} size={18} color={colors.ink} /> : null}
             </Pressable>
           </View>
         ))}

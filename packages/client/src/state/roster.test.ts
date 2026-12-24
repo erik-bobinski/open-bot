@@ -1,7 +1,14 @@
 import type { Bot } from "@open-bot/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { arrangeBots, moveBot, rosterOrder, useBotOrder } from "./roster.ts";
+import {
+  arrangeBots,
+  moveBot,
+  rosterOrder,
+  rosterRows,
+  unreadRows,
+  useBotOrder,
+} from "./roster.ts";
 
 const bot = (id: string, updatedAt: number): Bot => ({
   id,
@@ -51,5 +58,20 @@ describe("arranging", () => {
   it("ignores a bot that isn't in the group", () => {
     moveBot(["a", "b"], ["a", "b"], "z", 0);
     expect(useBotOrder.getState().ids).toEqual([]);
+  });
+});
+
+describe("unread only", () => {
+  const rows = rosterRows(bots, [], [], ["d"], []);
+  const unread = (row: { id: string }) => row.id === "a" || row.id === "d";
+  it("leaves out what's read, in the same order, and counts it", () => {
+    const shown = unreadRows(rows, unread, true);
+    expect(shown.rows.map((row) => row.id)).toEqual(["d", "a"]);
+    expect(shown.hidden).toBe(2);
+    expect(unreadRows(rows, () => false, true)).toEqual({ rows: [], hidden: 4 });
+  });
+
+  it("shows everything when it's off", () => {
+    expect(unreadRows(rows, unread, false)).toEqual({ rows, hidden: 0 });
   });
 });
