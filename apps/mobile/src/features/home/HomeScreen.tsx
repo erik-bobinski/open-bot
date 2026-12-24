@@ -21,6 +21,7 @@ import {
   useBotOrder,
   usePinned,
 } from "@open-bot/client/state/roster";
+import { type Found, matches, openHit, useMessageSearch } from "@open-bot/client/state/search";
 import { useThreadViews } from "@open-bot/client/state/threads";
 import { toast } from "@open-bot/client/state/toast";
 import { rowStatusLine, turnStartedAt } from "@open-bot/client/state/transcript";
@@ -127,6 +128,8 @@ export function HomeScreen() {
         };
   }, [bots, threads, groups, pinned, order, query]);
 
+  const found = useMessageSearch(query);
+
   const unreadIndexes = useMemo(
     () =>
       rows
@@ -204,8 +207,27 @@ export function HomeScreen() {
                 onRearrange={query || rows.length < 2 ? undefined : setRearranging}
               />
             )}
+            ListFooterComponent={
+              found.length ? (
+                <>
+                  <Text
+                    accessibilityRole="header"
+                    className="px-2.5 pt-4 pb-1 text-[14px] leading-5 text-ink-40"
+                  >
+                    Messages
+                  </Text>
+                  {found.map((message) => (
+                    <FoundRow
+                      key={`${message.hit.threadId}:${message.hit.itemId}`}
+                      {...message}
+                      query={query}
+                    />
+                  ))}
+                </>
+              ) : undefined
+            }
             ListEmptyComponent={
-              query ? (
+              query && !found.length ? (
                 <Text className="px-3 py-6 text-center text-[15px] text-ink-60">
                   Nothing matches “{search.trim()}”.
                 </Text>
@@ -367,6 +389,60 @@ function SearchBar({
       </Pressable>
     </View>
   );
+}
+
+/** A message the search found: tap it to open its chat there. */
+function FoundRow({ hit, bot, group, title, line, query }: Found & { query: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${shortTime(hit.at)}. ${line}`}
+      accessibilityHint="Opens the chat at this message"
+      onPress={() => openHit(hit)}
+      className="flex-row items-center gap-3 rounded-2xl px-2.5 py-2.5 active:bg-pressed"
+    >
+      {({ pressed }) => (
+        <>
+          <FoundAvatar bot={bot} group={group} pressed={pressed} />
+          <View className="min-w-0 flex-1">
+            <View className="flex-row items-baseline gap-2">
+              <Text
+                className="min-w-0 flex-1 text-[16px] leading-[21px] font-medium"
+                numberOfLines={1}
+              >
+                {title}
+              </Text>
+              <Text className="text-[14px] leading-[18px] text-ink-40">{shortTime(hit.at)}</Text>
+            </View>
+            <Text className="mt-0.5 text-[15px] leading-[21px] text-ink-60" numberOfLines={2}>
+              {matches(line, query).map((run, i) =>
+                run.match ? (
+                  <Text key={i} className="text-[15px] leading-[21px] font-medium">
+                    {run.text}
+                  </Text>
+                ) : (
+                  run.text
+                ),
+              )}
+            </Text>
+          </View>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+function FoundAvatar({ bot, group, pressed }: Pick<Found, "bot" | "group"> & { pressed: boolean }) {
+  const colors = useColors();
+  if (group)
+    return (
+      <GroupAvatar
+        group={group}
+        size={44}
+        on={pressed ? blend(colors.pressed, colors.panel) : colors.panel}
+      />
+    );
+  return bot ? <BlobAvatar avatar={bot.avatar} size={44} state="still" seed={bot.id} /> : null;
 }
 
 /** `row`: in the list. `tile`: pinned, a big avatar with its name. */
