@@ -784,8 +784,8 @@ function FirstBot() {
             Create your first bot
           </Text>
           <Text className="mt-2 text-center text-[15px] leading-[21px] text-ink-60">
-            A bot is a coworker that runs Codex, Claude or Antigravity on your gateway, in a folder
-            you choose, with its own rules.
+            A bot is a coworker that runs Codex, Claude or Antigravity on your gateway, and gets on
+            with things by itself.
           </Text>
           <Button
             variant="primary"
