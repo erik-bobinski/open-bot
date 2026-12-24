@@ -57,6 +57,17 @@ export const askForNewer = (was: Coming, now: number): Coming | null => {
   return ready && was.offset < CLOSE ? { ...was, settledAt: null, askedAt: now } : null;
 };
 
+/** Longer than any phone takes to bring in what's close to the message. */
+const OPENING = 5000;
+
+/**
+ * Whether the message that was found belongs in the middle of the screen: while newer rows come in, and
+ * until someone scrolls. A slow phone hasn't drawn the rows there yet when the next ones land, and holds
+ * on to another, so the list's own place isn't enough.
+ */
+export const keepsFound = (openedAt: number | null, touched: boolean, now: number): boolean =>
+  openedAt !== null && !touched && now - openedAt < OPENING;
+
 /** The rows from `newest` on, or all of them when it's null, or gone. */
 export const rowsFrom = <T extends Keyed>(rows: ReadonlyArray<T>, newest: string | null) =>
   newest === null
