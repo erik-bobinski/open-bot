@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, Spinner } from "../../components/ui.tsx";
 import { useColors } from "../../theme.ts";
 import { useChatHeaderHeight } from "./ChatHeader.tsx";
+import { AT_NEWEST, holdPosition, scrolled } from "./follow.ts";
 import { Text } from "./Text.tsx";
 
 /**
@@ -133,8 +134,13 @@ export function ChatScroller<T>({
 
   // ── stick to the bottom unless the user scrolled up ──
   const list = useRef<FlatList<ListRow<T>>>(null);
-  const [showJump, setShowJump] = useState(false);
-  const jump = () => list.current?.scrollToOffset({ offset: 0, animated: true });
+  const [following, setFollowing] = useState(true);
+  const follow = useRef(AT_NEWEST);
+  const jump = () => {
+    follow.current = AT_NEWEST;
+    setFollowing(true);
+    list.current?.scrollToOffset({ offset: 0, animated: true });
+  };
 
   const loading = !view?.synchronized && rows.length === 0;
 
@@ -182,18 +188,19 @@ export function ChatScroller<T>({
             contentContainerClassName="px-4"
             // Upside down, like the list: its bottom is the top of the screen.
             scrollIndicatorInsets={{ bottom: header }}
-            maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 48 }}
+            maintainVisibleContentPosition={holdPosition(following)}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
             initialNumToRender={20}
             windowSize={15}
-            // Every event, and each one sets it: a new row pushes the list up and it settles back within
-            // a few events. Comparing with what was last rendered skipped the one that hides the arrow.
             scrollEventThrottle={16}
-            onScroll={(e) => setShowJump(e.nativeEvent.contentOffset.y > 48)}
+            onScroll={({ nativeEvent: { contentOffset, contentSize } }) => {
+              follow.current = scrolled(follow.current, contentOffset.y, contentSize.height);
+              setFollowing(follow.current.following);
+            }}
           />
         )}
-        {showJump && !loading && !empty ? (
+        {!following && !loading && !empty ? (
           <Animated.View
             entering={FadeIn.duration(140)}
             exiting={FadeOut.duration(120)}
