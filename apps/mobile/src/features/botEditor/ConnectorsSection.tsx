@@ -8,7 +8,7 @@ import { Plug } from "lucide-react-native";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 
-import { CARD, cx, Icon, SectionLabel, Text, Toggle } from "../../components/ui.tsx";
+import { Button, CARD, cx, Icon, Text, Toggle } from "../../components/ui.tsx";
 import { navigate } from "../../navigation.ts";
 import { AppIcon } from "../settings/AppsSection.tsx";
 
@@ -19,20 +19,7 @@ export function ConnectorsSection({ bot }: { bot: Bot }) {
   const allIds = useMemo(() => Object.keys(botMap), [botMap]);
   const manage = () => navigate("Settings", { section: "apps" });
   return (
-    <View className="mb-2">
-      <SectionLabel
-        action={
-          <Pressable
-            accessibilityRole="button"
-            onPress={manage}
-            className="rounded-full px-2 py-1 active:bg-pressed"
-          >
-            <Text className="text-[14px] text-ink-60">Connect apps</Text>
-          </Pressable>
-        }
-      >
-        {bot.name}'s connectors
-      </SectionLabel>
+    <View className="gap-4">
       <View className={CARD}>
         {apps && apps.length > 0 ? (
           apps.map((app, i) => (
@@ -77,6 +64,11 @@ export function ConnectorsSection({ bot }: { bot: Bot }) {
           </Pressable>
         )}
       </View>
+      {apps && apps.length > 0 ? (
+        <Button variant="tonal" className="self-center" onPress={manage}>
+          Connect apps
+        </Button>
+      ) : null}
     </View>
   );
 }

@@ -16,23 +16,18 @@ import { AvatarPicker, InstructionsField, RuntimeFields } from "./BotForm.tsx";
 const botDrafts = new Map<string, BotInput>();
 
 /**
- * Bot details → Settings (web's BotSettingsView): the bot form with autosave.
+ * Bot details → Edit (web's BotSettingsView): the bot form with autosave.
  * Edits save 500 ms after you pause; leaving flushes anything not yet saved; typing that happens
  * while a save is in flight is kept.
  */
 export function BotSettingsView({
   bot,
   rename,
-  onRenamed,
   beforeDelete,
-  header,
 }: {
   bot: Bot;
-  /** Shown above the form, scrolling with it (the bot page's cover and tabs). */
-  header?: React.ReactNode;
   /** Focus and select the name (the roster menu's "Rename"). */
   rename: boolean;
-  onRenamed: () => void;
   /** Called just before deleting, so the screen can take the bot's chat out from under it. */
   beforeDelete: () => void;
 }) {
@@ -61,7 +56,6 @@ export function BotSettingsView({
       if (typeof input?.setSelection === "function")
         input.setSelection(0, formRef.current.name.length);
       else (input as { select?: () => void } | null)?.select?.();
-      onRenamed();
     }, 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
@@ -183,12 +177,7 @@ export function BotSettingsView({
         automaticallyAdjustKeyboardInsets
         contentContainerClassName="gap-4 px-4 pt-2 pb-6"
       >
-        {header}
-        <View
-          className={
-            header ? "flex-row flex-wrap items-center gap-3 pb-1" : "items-center gap-2 pb-1"
-          }
-        >
+        <View className="items-center gap-1 pb-1">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Change avatar"
@@ -199,7 +188,7 @@ export function BotSettingsView({
             {({ pressed }) => (
               <BlobAvatar
                 avatar={form.avatar}
-                size={header ? 44 : 72}
+                size={88}
                 state="idle"
                 seed={bot.id}
                 hopping={pressed}
