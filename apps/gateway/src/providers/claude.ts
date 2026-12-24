@@ -12,7 +12,13 @@ import {
   type SDKUserMessage,
   query,
 } from "@anthropic-ai/claude-agent-sdk";
-import type { Asks, ProviderModel, ProviderStatus, ToolKind } from "@open-bot/contracts";
+import type {
+  AgentUsage,
+  Asks,
+  ProviderModel,
+  ProviderStatus,
+  ToolKind,
+} from "@open-bot/contracts";
 
 import { attachmentNote, type SavedAttachment, VISION_MIME } from "../attachments.ts";
 import {
@@ -30,6 +36,7 @@ import {
 } from "../mcp/computerServer.ts";
 import { MEMORY_SERVER_NAME, MEMORY_TOOL_IDS, memoryCommand } from "../mcp/memoryServer.ts";
 import { claudeServers } from "../apps.ts";
+import { printedWindows, reportedWindows } from "./claudeUsage.ts";
 import { agentEnv, firstLine, run, which } from "./process.ts";
 
 /**
@@ -182,8 +189,8 @@ export const claudeModels = (
   return [...models.values()].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
 };
 
-/** Asks Claude Code which models it offers. Starts it without a prompt, so it costs no usage. */
-const listModels = async (bin: string): Promise<ReadonlyArray<ProviderModel>> => {
+/** Asks Claude Code something about itself. Starts it without a prompt, so it costs no usage. */
+const askClaude = async <A>(bin: string, ask: (q: Query) => Promise<A>): Promise<A> => {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 15_000);
   const idle = new InputQueue();
@@ -199,12 +206,42 @@ const listModels = async (bin: string): Promise<ReadonlyArray<ProviderModel>> =>
         persistSession: false,
       },
     });
-    return claudeModels(await q.supportedModels());
+    return await ask(q);
   } finally {
     clearTimeout(timer);
     idle.close();
     abort.abort();
   }
+};
+
+const listModels = (bin: string): Promise<ReadonlyArray<ProviderModel>> =>
+  askClaude(bin, async (q) => claudeModels(await q.supportedModels()));
+
+const claudeUsage = async (): Promise<AgentUsage> => {
+  const base = { kind: "claude" as const, label: "Claude", plan: null, windows: [], daily: [] };
+  const program = process.env.OPEN_BOT_CLAUDE_USAGE;
+  if (program) {
+    const { code, stdout } = await run(program, [], { timeoutMs: 15_000 });
+    const windows = code === 0 ? printedWindows(stdout) : null;
+    return windows
+      ? { ...base, windows, note: null }
+      : { ...base, note: `OPEN_BOT_CLAUDE_USAGE (${program}) didn't print any limits.` };
+  }
+  const bin = which("claude");
+  if (!bin) return { ...base, note: "Claude isn't installed." };
+  // Its name says it may change: without it there are no limits to show, and nothing else breaks.
+  const usage = await askClaude(bin, async (q) =>
+    q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
+  ).catch(() => null);
+  const windows = reportedWindows(usage?.rate_limits);
+  if (windows.length)
+    return { ...base, plan: usage?.subscription_type ?? null, windows, note: null };
+  return {
+    ...base,
+    note: agentEnv().ANTHROPIC_BASE_URL
+      ? "Claude goes through a proxy here, which hides its limits. OPEN_BOT_CLAUDE_USAGE can show them."
+      : "Claude only says its limits when it's signed in to a subscription.",
+  };
 };
 
 /** The last list Claude Code gave, for when it can't be asked. */
@@ -234,6 +271,7 @@ export const hasClaudeSession = (sessionId: string, cwd: string): boolean => {
 export const claudeAdapter: AgentAdapter = {
   kind: "claude",
   label: "Claude",
+  usage: claudeUsage,
   probe: async (): Promise<ProviderStatus> => {
     const base = { kind: "claude" as const, label: "Claude" };
     const bin = which("claude");
