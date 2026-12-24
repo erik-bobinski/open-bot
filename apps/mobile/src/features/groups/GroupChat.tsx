@@ -85,7 +85,7 @@ export function GroupChat({ group }: { group: Group }) {
         status={running ? <Presence group={group} /> : null}
         streamError={streamError}
         empty={empty ? <EmptyGroup group={group} members={members} /> : null}
-        composer={(bottomInset) => (
+        composer={
           <>
             <UsageNote />
             <Composer
@@ -94,10 +94,9 @@ export function GroupChat({ group }: { group: Group }) {
               running={running}
               botName={groupTitle(group, bots)}
               mentions={{ group, members, others }}
-              bottomInset={bottomInset}
             />
           </>
-        )}
+        }
       />
     </KeyboardAvoidingView>
   );
@@ -281,7 +280,7 @@ function UsageNote() {
   const [seen, setSeen] = useState(() => readJson(NOTE_KEY, false, isBoolean));
   if (seen) return null;
   return (
-    <View className="shrink-0 px-3 pb-1">
+    <View className="px-[30px] pb-2" pointerEvents="box-none">
       <View className="flex-row items-center gap-2 rounded-xl bg-card py-1.5 pr-1.5 pl-3.5">
         <Text className="min-w-0 flex-1 text-[14px] leading-[20px] text-ink-60">
           Group chats use more of your usage: every bot reads each message.

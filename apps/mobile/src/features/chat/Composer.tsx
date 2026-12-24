@@ -1,10 +1,12 @@
 import {
   type AttachmentUpload,
+  type AvatarColor,
   type Bot,
   type Group,
   MAX_GROUP_BOTS,
   mentionsIn,
 } from "@open-bot/contracts";
+import { BUBBLE_COLORS } from "@open-bot/client/avatar";
 import { fileSize, MAX_FILES, validateAttachments } from "@open-bot/client/lib/attachments";
 import { call } from "@open-bot/client/rpc/gateway";
 import { useIsConnected } from "@open-bot/client/rpc/hooks";
@@ -70,9 +72,12 @@ import { StashBadge, StashSheet } from "./StashSheet.tsx";
 import { Text } from "./Text.tsx";
 
 const NO_CITATIONS: ReadonlyArray<never> = [];
-const MIN_INPUT_HEIGHT = 33;
+const MIN_INPUT_HEIGHT = 34;
 const INPUT_LINE = 21;
 const MAX_INPUT_HEIGHT = 160;
+/** The round buttons, and the space beside each. */
+const BUTTON = 34;
+const GAP = 8;
 /** How far to drag the composer down before the keyboard closes. */
 const DISMISS_DISTANCE = 24;
 const inputHeightFor = (height: number) =>
@@ -90,7 +95,7 @@ export function Composer({
   running,
   botName,
   mentions,
-  bottomInset,
+  color,
 }: {
   threadId: string;
   /** Whose stashed prompts these are: the bot, or the group. */
@@ -105,8 +110,8 @@ export function Composer({
         readonly others: ReadonlyArray<Bot>;
       }
     | undefined;
-  /** Space below the pill: the home indicator, or a little when the keyboard is up. */
-  bottomInset: number;
+  /** The bot's: Send is in it, like your messages. */
+  color?: AvatarColor | undefined;
 }) {
   const colors = useColors();
   const connected = useIsConnected();
@@ -418,20 +423,49 @@ export function Composer({
   const pullStyle = useAnimatedStyle(() => ({ transform: [{ translateY: pull.get() }] }));
 
   const canSend = Boolean(text.trim() || files.length || citations.length);
+  const tint = color ? BUBBLE_COLORS[color] : null;
   const actionClass =
-    "size-8 shrink-0 items-center justify-center rounded-full bg-primary active:bg-primary-hover";
+    "size-[34px] shrink-0 items-center justify-center rounded-full bg-primary active:opacity-85";
+  const actionStyle = tint ? { backgroundColor: tint.background } : undefined;
+  const actionInk = tint?.text ?? colors.primaryFg;
+
+  // One row: the buttons are beside the text. More, or something with it: the text gets the whole
+  // width and the buttons a row of their own. The text is measured apart, at the width it has
+  // beside the buttons: in the wide layout it can fit one row again, and would go back and forth.
+  const [boxWidth, setBoxWidth] = useState(0);
+  const [wraps, setWraps] = useState(false);
+  if (!text && wraps) setWraps(false);
+  const buttons = 2 + (canSend ? 1 : 0) + (running && canSend ? 1 : 0);
+  const beside = boxWidth - 2 * 7 - 1 - buttons * (BUTTON + GAP);
+  const tall = files.length > 0 || citations.length > 0 || text.includes("\n") || wraps;
+  const attachButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Attach files"
+      disabled={busy}
+      onPress={() => {
+        Keyboard.dismiss();
+        setAttachOpen(true);
+      }}
+      className={cx(
+        "size-[34px] shrink-0 items-center justify-center rounded-full border-[0.5px] border-line bg-field active:bg-pressed",
+        busy && "opacity-40",
+      )}
+    >
+      <Icon icon={Plus} size={18} color={colors.ink60} />
+    </Pressable>
+  );
   const box = (
     <GestureDetector gesture={dismissDrag}>
-      <Animated.View
-        className="shrink-0 px-3 pt-1"
-        style={[{ paddingBottom: bottomInset }, pullStyle]}
-      >
+      <Animated.View className="px-[30px]" pointerEvents="box-none" style={pullStyle}>
         {error ? (
-          <Text accessibilityRole="alert" className="mb-2 px-3 text-[14px] text-ink-60">
-            {error}
-          </Text>
+          <View className="mb-2 rounded-xl border-[0.5px] border-line bg-elevated px-3.5 py-2">
+            <Text accessibilityRole="alert" className="text-[14px] leading-[20px] text-ink-60">
+              {error}
+            </Text>
+          </View>
         ) : null}
-        <View className="flex-row justify-end pr-5">
+        <View className="flex-row justify-end pr-5" pointerEvents="box-none">
           <StashBadge
             count={stashed.length}
             open={stashOpen}
@@ -440,14 +474,25 @@ export function Composer({
           />
         </View>
         <View
+          onLayout={(e) => setBoxWidth(e.nativeEvent.layout.width)}
           className={cx(
             // Composer: an elevated field floating on a soft shadow, no outline.
-            "border-[0.5px] border-line bg-elevated p-2 shadow-sm",
-            inputHeight > oneRow || files.length || citations.length
-              ? "rounded-[22px]"
-              : "rounded-full",
+            "border-[0.5px] border-line bg-elevated p-[7px] shadow-md",
+            tall ? "rounded-[23px]" : "rounded-full",
           )}
         >
+          {text && beside > 0 ? (
+            <View
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              className="absolute opacity-0"
+              style={{ width: beside }}
+              onLayout={(e) => setWraps(e.nativeEvent.layout.height > oneRow)}
+            >
+              <Text className="text-[16px] leading-[21px]">{text.slice(0, 200)}</Text>
+            </View>
+          ) : null}
           <PendingCitations threadId={threadId} />
           {files.length ? (
             <ScrollView
@@ -472,22 +517,8 @@ export function Composer({
               ))}
             </ScrollView>
           ) : null}
-          <View className="flex-row items-end gap-2">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Attach files"
-              disabled={busy}
-              onPress={() => {
-                Keyboard.dismiss();
-                setAttachOpen(true);
-              }}
-              className={cx(
-                "size-8 shrink-0 items-center justify-center rounded-full border-[0.5px] border-line bg-field active:bg-pressed",
-                busy && "opacity-40",
-              )}
-            >
-              <Icon icon={Plus} size={16} color={colors.ink60} />
-            </Pressable>
+          <View className={tall ? "" : "flex-row items-end gap-2"}>
+            {tall ? null : attachButton}
             <TextInput
               ref={input}
               maxFontSizeMultiplier={TEXT_GROWS}
@@ -536,61 +567,70 @@ export function Composer({
                     ? { maxHeight: MAX_INPUT_HEIGHT }
                     : { height: oneRow, maxHeight: oneRow }
               }
-              className="min-h-8 min-w-0 flex-1 py-1.5 text-[16px] leading-[21px] text-ink"
+              className={cx(
+                "min-h-[34px] min-w-0 py-[6.5px] text-[16px] leading-[21px] text-ink",
+                tall ? "px-1.5" : "flex-1",
+              )}
             />
-            {canSend ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Stash prompt"
-                accessibilityHint="Sets this prompt aside for later. Long press to see stashed prompts."
-                disabled={busy}
-                onPress={() => void stash()}
-                onLongPress={() => stashed.length && openStash()}
-                className={cx(
-                  "size-8 shrink-0 items-center justify-center rounded-full active:bg-pressed",
-                  busy && "opacity-40",
-                )}
-              >
-                <Icon icon={Bookmark} size={17} color={colors.ink60} />
-              </Pressable>
-            ) : null}
-            {running && canSend ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Stop"
-                disabled={!connected || stopping}
-                onPress={() => void stop()}
-                className={cx(
-                  "size-8 shrink-0 items-center justify-center rounded-full bg-field active:bg-pressed",
-                  (!connected || stopping) && "opacity-40",
-                )}
-              >
-                <Square size={10} color={colors.ink} fill={colors.ink} />
-              </Pressable>
-            ) : null}
-            {running && !canSend ? (
-              <Pressable
-                key="stop"
-                accessibilityRole="button"
-                accessibilityLabel="Stop"
-                disabled={!connected || stopping}
-                onPress={() => void stop()}
-                className={cx(actionClass, (!connected || stopping) && "opacity-40")}
-              >
-                <Square size={10} color={colors.primaryFg} fill={colors.primaryFg} />
-              </Pressable>
-            ) : (
-              <Pressable
-                key="send"
-                accessibilityRole="button"
-                accessibilityLabel={running ? "Queue message" : "Send"}
-                disabled={!canSend || busy || !connected}
-                onPress={() => void send()}
-                className={cx(actionClass, (!canSend || busy || !connected) && "opacity-40")}
-              >
-                <Icon icon={ArrowUp} size={16} color={colors.primaryFg} strokeWidth={2} />
-              </Pressable>
-            )}
+            <View className={cx("flex-row items-center gap-2", tall && "mt-1.5")}>
+              {tall ? attachButton : null}
+              {tall ? <View className="flex-1" /> : null}
+              {canSend ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Stash prompt"
+                  accessibilityHint="Sets this prompt aside for later. Long press to see stashed prompts."
+                  disabled={busy}
+                  onPress={() => void stash()}
+                  onLongPress={() => stashed.length && openStash()}
+                  className={cx(
+                    "size-[34px] shrink-0 items-center justify-center rounded-full active:bg-pressed",
+                    busy && "opacity-40",
+                  )}
+                >
+                  <Icon icon={Bookmark} size={17} color={colors.ink60} />
+                </Pressable>
+              ) : null}
+              {running && canSend ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Stop"
+                  disabled={!connected || stopping}
+                  onPress={() => void stop()}
+                  className={cx(
+                    "size-[34px] shrink-0 items-center justify-center rounded-full bg-field active:bg-pressed",
+                    (!connected || stopping) && "opacity-40",
+                  )}
+                >
+                  <Square size={10} color={colors.ink} fill={colors.ink} />
+                </Pressable>
+              ) : null}
+              {running && !canSend ? (
+                <Pressable
+                  key="stop"
+                  accessibilityRole="button"
+                  accessibilityLabel="Stop"
+                  disabled={!connected || stopping}
+                  onPress={() => void stop()}
+                  className={cx(actionClass, (!connected || stopping) && "opacity-40")}
+                  style={actionStyle}
+                >
+                  <Square size={11} color={actionInk} fill={actionInk} />
+                </Pressable>
+              ) : (
+                <Pressable
+                  key="send"
+                  accessibilityRole="button"
+                  accessibilityLabel={running ? "Queue message" : "Send"}
+                  disabled={!canSend || busy || !connected}
+                  onPress={() => void send()}
+                  className={cx(actionClass, (!canSend || busy || !connected) && "opacity-40")}
+                  style={actionStyle}
+                >
+                  <Icon icon={ArrowUp} size={18} color={actionInk} strokeWidth={2} />
+                </Pressable>
+              )}
+            </View>
           </View>
         </View>
         <Sheet
@@ -658,7 +698,7 @@ export function Composer({
   // The menu floats over the transcript, outside the box's drag, so scrolling it doesn't close
   // the keyboard.
   return (
-    <View className="shrink-0">
+    <View pointerEvents="box-none">
       <MentionMenu menu={menu} />
       {box}
     </View>

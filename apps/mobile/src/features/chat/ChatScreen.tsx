@@ -156,15 +156,15 @@ function Transcript({
       }
       streamError={streamError}
       empty={empty ? <EmptyChat bot={bot} /> : null}
-      composer={(bottomInset) => (
+      composer={
         <Composer
           threadId={thread.id}
           botId={bot.id}
           running={running}
           botName={bot.name}
-          bottomInset={bottomInset}
+          color={bot.avatar.color}
         />
-      )}
+      }
     />
   );
 }

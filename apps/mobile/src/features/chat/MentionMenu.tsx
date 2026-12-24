@@ -104,7 +104,7 @@ export function MentionMenu({ menu }: { menu: MentionMenuState }) {
       {...(Platform.OS === "web"
         ? { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() }
         : {})}
-      className="absolute bottom-full left-3 z-20 mb-1 w-[300px] max-w-full rounded-2xl border-[0.5px] border-line-strong bg-elevated shadow-lg"
+      className="absolute bottom-full left-[30px] z-20 mb-1 w-[300px] max-w-full rounded-2xl border-[0.5px] border-line-strong bg-elevated shadow-lg"
     >
       <ScrollView
         // The composer keeps the focus and its keyboard.
