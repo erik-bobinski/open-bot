@@ -435,7 +435,7 @@ function SelectSheet({ message, onClose }: { message: Message | null; onClose: (
         {shown?.reply ? (
           <SelectableMarkdown text={shown.text} onSelect={setSelected} />
         ) : shown ? (
-          <SelectableText className="text-[16px] leading-[23px]" onSelect={setSelected}>
+          <SelectableText className="text-[17px] leading-[24px]" onSelect={setSelected}>
             {shown.text}
           </SelectableText>
         ) : null}

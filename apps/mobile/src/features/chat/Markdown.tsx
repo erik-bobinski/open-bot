@@ -3,6 +3,7 @@ import * as Clipboard from "expo-clipboard";
 import { Check, Copy } from "lucide-react-native";
 import type {
   Definition,
+  List,
   ListItem,
   PhrasingContent,
   Root,
@@ -56,7 +57,7 @@ interface Ctx {
 }
 
 const tones = {
-  body: { typo: "text-[16px] leading-[23px]", color: "text-ink", size: 16, lineHeight: 23 },
+  body: { typo: "text-[17px] leading-[24px]", color: "text-ink", size: 17, lineHeight: 24 },
   muted: { typo: "text-[14px] leading-[20px]", color: "text-ink-60", size: 14, lineHeight: 20 },
 } as const;
 
@@ -119,10 +120,11 @@ const base = (ctx: Ctx) => cx(ctx.typo, ctx.color);
 
 // ── blocks ───────────────────────────────────────────────────────────────────
 //
-// All the prose of a message is ONE natively selectable text view (see SelectableText), so a
-// selection can run across paragraphs, headings and lists like anywhere else on iOS. Blocks
-// become styled runs separated by short blank lines; only top-level code blocks and tables stay
-// their own views (they scroll sideways and have a Copy button), splitting the text around them.
+// Prose is drawn as few texts as possible: blocks become styled runs separated by short blank lines.
+// To select in, a whole message is ONE natively selectable text view (see SelectableText), so a
+// selection can run across everything in it. In the chat, what has a layout of its own is its own
+// view and splits the text around it: code blocks and tables (they scroll sideways and have a Copy
+// button), and lists and quotes, whose lines wrap under their own text.
 type Spacing = { top: number; bottom: number };
 const spacing = (node: RootContent): Spacing =>
   node.type === "heading"
@@ -130,6 +132,8 @@ const spacing = (node: RootContent): Spacing =>
     : node.type === "thematicBreak"
       ? { top: 12, bottom: 12 }
       : { top: 8, bottom: 8 };
+const between = (above: RootContent, below: RootContent): number =>
+  Math.max(spacing(above).bottom, spacing(below).top);
 
 /** Ends the current line, then an empty line `height` points tall: the gap between blocks. */
 const gapRun = (height: number, key: string): ReactNode[] => [
@@ -139,20 +143,30 @@ const gapRun = (height: number, key: string): ReactNode[] => [
   </Span>,
 ];
 
-function segments(nodes: ReadonlyArray<RootContent>, ctx: Ctx): ReactNode[] {
+/** `gap`: between the blocks, when not what they'd have by themselves. */
+function segments(nodes: ReadonlyArray<RootContent>, ctx: Ctx, gap?: number): ReactNode[] {
   const out: ReactNode[] = [];
   let runs: ReactNode[] = [];
-  let prev: RootContent | undefined;
-  const push = (el: ReactNode) => {
+  /** The first block in `runs`, the last block so far, and the last one before `runs`. */
+  let first: RootContent | undefined;
+  let last: RootContent | undefined;
+  let before: RootContent | undefined;
+  const push = (node: RootContent, el: ReactNode) => {
     out.push(
-      <View key={out.length} style={out.length ? { marginTop: 8 } : undefined}>
+      <View
+        key={out.length}
+        className="min-w-0"
+        style={before ? { marginTop: gap ?? between(before, node) } : undefined}
+      >
         {el}
       </View>,
     );
+    before = last;
   };
   const flush = () => {
-    if (!runs.length) return;
+    if (!runs.length || !first) return;
     push(
+      first,
       ctx.rich ? (
         <MessageText selectable={!ctx.onHold} className={base(ctx)}>
           {runs}
@@ -164,29 +178,82 @@ function segments(nodes: ReadonlyArray<RootContent>, ctx: Ctx): ReactNode[] {
       ),
     );
     runs = [];
-    prev = undefined;
   };
   nodes.forEach((node, i) => {
     const key = `${ctx.key}.${i}`;
     if (node.type === "definition" || node.type === "yaml") return;
-    if (!ctx.onSelect && (node.type === "code" || node.type === "table")) {
+    const own = ownView(node, { ...ctx, key });
+    if (own) {
       flush();
-      push(
-        node.type === "code" ? (
-          <CodeBlock code={node.value} language={node.lang ?? undefined} selectable={!ctx.onHold} />
-        ) : (
-          <TableView table={node} ctx={ctx} />
-        ),
-      );
+      last = node;
+      push(node, own);
       return;
     }
-    if (prev !== undefined)
-      runs.push(...gapRun(Math.max(spacing(prev).bottom, spacing(node).top), `${key}.gap`));
+    if (runs.length && last) runs.push(...gapRun(gap ?? between(last, node), `${key}.gap`));
+    else first = node;
     runs.push(<Span key={key}>{prose(node, { ...ctx, key }, "")}</Span>);
-    prev = node;
+    last = node;
   });
   flush();
   return out;
+}
+
+/** A block that's a view of its own, when it is one here. */
+function ownView(node: RootContent, ctx: Ctx): ReactNode {
+  if (ctx.onSelect) return null;
+  if (node.type === "code")
+    return (
+      <CodeBlock code={node.value} language={node.lang ?? undefined} selectable={!ctx.onHold} />
+    );
+  if (node.type === "table") return <TableView table={node} ctx={ctx} />;
+  if (!ctx.rich) return null;
+  if (node.type === "list") return <ListView list={node} ctx={ctx} />;
+  if (node.type === "blockquote")
+    return (
+      <View className="border-l-[3px] border-ink-15 pl-3">
+        {segments(node.children, { ...ctx, color: "text-ink-60" })}
+      </View>
+    );
+  return null;
+}
+
+const marker = (list: List, item: ListItem, i: number): string =>
+  typeof item.checked === "boolean"
+    ? item.checked
+      ? "☑"
+      : "☐"
+    : list.ordered
+      ? `${(list.start ?? 1) + i}.`
+      : "•";
+
+/** From the edge to a list's text, and between its items. */
+const INDENT = 26;
+const ITEM_GAP = 6;
+
+function ListView({ list, ctx }: { list: List; ctx: Ctx }) {
+  const { fontScale } = useWindowDimensions();
+  const markers = list.children.map((item, i) => marker(list, item, i));
+  // "100." needs more than "1.": all of them the same, so the text lines up.
+  const longest = Math.max(...markers.map((m) => m.length));
+  const indent = Math.max(INDENT, ctx.size * (0.62 * longest + 0.25)) * fontScale;
+  return (
+    <View style={{ gap: ITEM_GAP }}>
+      {list.children.map((item, i) => (
+        <View key={i} className="flex-row">
+          <MessageText
+            className={cx(ctx.typo, list.ordered ? "text-ink-60" : "text-ink-40")}
+            style={{ width: indent, paddingLeft: list.ordered ? 0 : 5 * fontScale }}
+          >
+            {markers[i]}
+          </MessageText>
+          {/* As wide as its text and no wider, so a short list doesn't stretch its bubble. */}
+          <View className="min-w-0 shrink">
+            {segments(item.children, { ...ctx, key: `${ctx.key}.${i}` }, ITEM_GAP)}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 /** A block as runs of text. `indent` starts every line of nested list content. */
@@ -222,20 +289,11 @@ function prose(node: RootContent, ctx: Ctx, indent: string): ReactNode[] {
         </Span>,
       ];
     case "list": {
-      const start = node.start ?? 1;
       return joinLines(
         node.children.map((item: ListItem, i) => {
-          const marker =
-            typeof item.checked === "boolean"
-              ? item.checked
-                ? "☑"
-                : "☐"
-              : node.ordered
-                ? `${start + i}.`
-                : "•";
           return [
             <Span key="m" className={node.ordered ? "text-ink-60" : ctx.color}>
-              {`${marker} `}
+              {`${marker(node, item, i)} `}
             </Span>,
             ...joinLines(
               item.children.map((child, j) =>
@@ -336,7 +394,7 @@ function TableView({ table, ctx }: { table: Table; ctx: Ctx }) {
                   <MessageText
                     selectable={!ctx.onHold}
                     className={cx(
-                      "text-[14px] leading-[20px]",
+                      "text-[15px] leading-[21px]",
                       ctx.color,
                       r === 0 && "font-semibold",
                     )}
@@ -532,7 +590,7 @@ function CodeBlock({
         <Text
           selectable={selectable}
           maxFontSizeMultiplier={0}
-          className="font-mono text-[14px] leading-[21px] text-ink"
+          className="font-mono text-[15px] leading-[22px] text-ink"
         >
           {code}
         </Text>

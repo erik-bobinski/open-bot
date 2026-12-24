@@ -193,8 +193,10 @@ export function IconButton({
       disabled={disabled}
       {...rest}
       className={cx(
-        "size-10 items-center justify-center rounded-full",
-        round ? "border border-line bg-elevated active:bg-elevated-hover" : "active:bg-pressed",
+        "items-center justify-center rounded-full",
+        round
+          ? "size-11 border border-line bg-elevated active:bg-elevated-hover"
+          : "size-10 active:bg-pressed",
         active && "bg-pressed",
         disabled && "opacity-35",
         className,
