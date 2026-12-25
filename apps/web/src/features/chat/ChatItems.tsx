@@ -40,6 +40,7 @@ import { replyTo } from "@open-bot/client/state/citations";
 import { toast } from "@open-bot/client/state/toast";
 import type { ChatItem } from "@open-bot/client/state/threadReducer";
 import {
+  turnErrorText,
   approvalPresentation,
   firstLine,
   friendlyToolTitle,
@@ -132,7 +133,7 @@ export const BlockView = memo(function BlockView({
         case "secret":
           return <SecretCard item={block.item} threadId={threadId} />;
         case "turnError":
-          return <TurnErrorLine item={block.item} />;
+          return <TurnErrorLine item={block.item} cron={block.cron} />;
         case "notice":
           return <NoticeLine item={block.item} />;
         case "member":
@@ -786,17 +787,14 @@ function ApprovalCard({
   );
 }
 
-function TurnErrorLine({ item }: { item: Item<"turnError"> }) {
+function TurnErrorLine({ item, cron }: { item: Item<"turnError">; cron: string | undefined }) {
+  const text = turnErrorText(item, cron);
   if (item.status === "interrupted") {
-    return (
-      <div className="py-1 text-center text-[13px] leading-[18px] text-ink-40">
-        Stopped{item.error ? `: ${item.error}` : ""}
-      </div>
-    );
+    return <div className="py-1 text-center text-[13px] leading-[18px] text-ink-40">{text}</div>;
   }
   return (
     <div className="mx-auto max-w-[85%] py-1 text-center text-[14px] leading-[20px] break-words whitespace-pre-wrap text-red">
-      {item.error ?? "The turn failed."}
+      {text}
     </div>
   );
 }

@@ -320,7 +320,7 @@ function applyEnvelope(view: ThreadView, envelope: ThreadEventEnvelope): ThreadV
       }
       const settled = { ...cleared, items };
       if (event.status === "completed") return settled;
-      return upsert(settled, {
+      return upsert(withoutNotice(settled, event.error), {
         type: "turnError",
         id: `turn:${event.turnId}`,
         status: event.status,
@@ -365,6 +365,23 @@ function applyEnvelope(view: ThreadView, envelope: ThreadEventEnvelope): ThreadV
         at,
       });
   }
+}
+
+/**
+ * Without the notice that says what a turn failed with: Codex tells it twice, once as an error and once
+ * with the turn's end.
+ */
+function withoutNotice(view: ThreadView, error: string | null): ThreadView {
+  if (error === null) return view;
+  for (let i = view.order.length - 1; i >= 0; i--) {
+    const id = view.order[i]!;
+    const item = view.items[id];
+    if (item?.type === "turn" || item?.type === "user") break;
+    if (item?.type !== "notice" || item.text !== error) continue;
+    const { [id]: _said, ...items } = view.items;
+    return { ...view, items, order: view.order.filter((other) => other !== id) };
+  }
+  return view;
 }
 
 /** Pure reducer: fold one `ThreadStreamItem` into the view. */

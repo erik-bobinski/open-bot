@@ -134,6 +134,7 @@ async function verifyBuild() {
     firstRunChecks(),
     sendChecks(app),
     searchChecks(app),
+    failureChecks(app),
     ruleChecks(app),
     updateChecks(app),
     ...(atOnce ? [keyboardChecks(app)] : []),
@@ -502,6 +503,22 @@ async function layoutChecks(app) {
       expect(focused === name, `after ${name} the keyboard is on ${focused}`);
     }
     expect(!page.errors.length, page.errors.join("\n"));
+    page.close();
+  });
+}
+
+/** A turn that failed: why, once, and which cron it was when nobody was there. */
+async function failureChecks(app) {
+  await check("a failed cron says once what went wrong, and which one it was", async () => {
+    const page = await openChat(await newBrowser(), app, app.seeded.failed, { theme: "dark" });
+    const said = await page.until("the failure shows", () => {
+      const text = document.querySelector("main, #root")?.innerText ?? "";
+      return text.includes("hit your usage limit") ? text : null;
+    });
+    await page.screenshot(path.join(out, "failed-cron.png"));
+    const times = said.split("hit your usage limit").length - 1;
+    expect(times === 1, `it says so ${times} times`);
+    expect(said.includes("“Parcel check” didn’t finish."), "it doesn't say which cron");
     page.close();
   });
 }

@@ -184,6 +184,24 @@ const program = Effect.gen(function* () {
     },
     { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
   ]);
+  // A cron that couldn't run, told twice: that's how Codex does it.
+  const failed = yield* store.createThread(cody.id, "Failed");
+  const limit = "You've hit your usage limit. Try again at 6:20 PM.";
+  yield* add(failed.id, [
+    { _tag: "UserMessage", itemId: "u1", text: "Tell me when a parcel moves." },
+    { _tag: "TurnStarted", turnId: "t1" },
+    { _tag: "AssistantMessage", itemId: "a1", text: "I'll check every evening." },
+    { _tag: "TurnFinished", turnId: "t1", status: "completed", error: null },
+    {
+      _tag: "UserMessage",
+      itemId: "u2",
+      text: "Check the parcels.",
+      cron: { id: "c1", name: "Parcel check" },
+    },
+    { _tag: "TurnStarted", turnId: "t2" },
+    { _tag: "Notice", level: "error", text: limit },
+    { _tag: "TurnFinished", turnId: "t2", status: "failed", error: limit },
+  ]);
   // Too long to load at once, with one message to look for near its start.
   const history = yield* store.createThread(bob.id, "History");
   for (let i = 1; i <= 400; i++)
@@ -220,6 +238,7 @@ const program = Effect.gen(function* () {
       names: names.id,
       computer: computer.id,
       history: history.id,
+      failed: failed.id,
     }),
   );
 });
