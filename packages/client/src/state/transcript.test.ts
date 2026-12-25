@@ -13,6 +13,7 @@ import {
   friendlyToolTitle,
   isComputerTool,
   rowStatusLine,
+  turnErrorText,
   turnStartedAt,
   workingPhrase,
 } from "./transcript.ts";
@@ -99,6 +100,33 @@ describe("buildBlocks", () => {
       ]),
     );
     expect(blocks.map((b) => b.id)).toEqual(["time:u0", "u0", "a0"]);
+  });
+
+  it("says once why a turn failed, and which cron it was for", () => {
+    const why = "You've hit your usage limit.";
+    const failed = (cron?: { id: string; name: string }) =>
+      buildBlocks(
+        reduceThreadAll(emptyThreadView("t1"), [
+          ev(1, { _tag: "UserMessage", itemId: "u1", text: "check", ...(cron ? { cron } : {}) }),
+          ev(2, { _tag: "TurnStarted", turnId: "t1" }),
+          ev(3, { _tag: "Notice", level: "error", text: "Something else" }),
+          ev(4, { _tag: "Notice", level: "error", text: why }), // as Codex does
+          ev(5, { _tag: "TurnFinished", turnId: "t1", status: "failed", error: why }),
+        ]),
+      ).flatMap((b) =>
+        b.type !== "item"
+          ? []
+          : b.item.type === "turnError"
+            ? turnErrorText(b.item, b.cron)
+            : b.item.type === "notice"
+              ? b.item.text
+              : [],
+      );
+    expect(failed()).toEqual(["Something else", why]);
+    expect(failed({ id: "c1", name: "Watch" })).toEqual([
+      "Something else",
+      `“Watch” didn’t finish. ${why}`,
+    ]);
   });
 
   it("shows a cron run's report under a caption, without its instruction or steps", () => {

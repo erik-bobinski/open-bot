@@ -19,7 +19,13 @@ export type StepItem = Extract<ChatItem, { type: "tool" | "reasoning" | "assista
 export type MessageItem = Exclude<ChatItem, { type: "tool" | "reasoning" }>;
 
 export type Block =
-  | { readonly type: "item"; readonly id: string; readonly item: MessageItem }
+  | {
+      readonly type: "item";
+      readonly id: string;
+      readonly item: MessageItem;
+      /** A turn that failed: the cron it was for. */
+      readonly cron?: string;
+    }
   | {
       readonly type: "activity";
       readonly id: string;
@@ -366,7 +372,9 @@ export function buildBlocks(view: ThreadView): Block[] {
       continue;
     }
     stamp(item.at, item.id);
-    blocks.push({ type: "item", id: item.id, item });
+    // Nobody was there when a cron started: a failure says which one it was.
+    const cron = item.type === "turnError" ? cronTurn?.name : undefined;
+    blocks.push({ type: "item", id: item.id, item, ...(cron ? { cron } : {}) });
   }
 
   // Only the active turn (after the last user message) can still be live / running.
@@ -385,6 +393,17 @@ export function buildBlocks(view: ThreadView): Block[] {
     }
   }
   return blocks;
+}
+
+/** What a chat says about a turn that didn't end well. */
+export function turnErrorText(
+  { status, error }: Pick<Extract<ChatItem, { type: "turnError" }>, "status" | "error">,
+  cron?: string,
+): string {
+  if (status === "interrupted")
+    return `${cron ? `“${cron}” was stopped` : "Stopped"}${error ? `: ${error}` : ""}`;
+  const why = error ?? "The turn failed.";
+  return cron ? `“${cron}” didn’t finish. ${error ?? ""}`.trim() : why;
 }
 
 /** A block of a group chat, and whose it is. */
