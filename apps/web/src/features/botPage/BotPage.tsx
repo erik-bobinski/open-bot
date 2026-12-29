@@ -28,7 +28,7 @@ export function BotPage({ botId, tab }: { botId: string; tab: BotPageTab }) {
   const bot = useActivity((s) => s.bots[botId]);
   const ready = useActivity((s) => s.ready);
   const anyModal = useUi((s) => s.settings !== null || s.paletteOpen || s.createBotOpen);
-  useEscape(closeBotPage, !anyModal);
+  useEscape(closeBotPage, !anyModal, "screen");
   if (!bot) {
     return (
       <div className="flex h-full items-center justify-center text-[14px] text-ink-60">

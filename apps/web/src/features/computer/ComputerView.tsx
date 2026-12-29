@@ -136,7 +136,7 @@ function ComputerOverlay({ open }: { open: boolean }) {
     setComputerOpen(false);
   };
   // While in control, Esc belongs to the remote desktop; "I'm done" or the collapse button exit.
-  useEscape(close, open && !control);
+  useEscape(close, open && !control, "screen");
 
   const addTerminal = () => {
     const id = nextId.current++;
