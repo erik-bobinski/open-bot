@@ -87,6 +87,11 @@ export async function attach(target) {
     },
     goto: (url) => send("Page.navigate", { url }),
     wheel: (x, y, deltaY) => mouse("mouseWheel", x, y, { deltaX: 0, deltaY }),
+    sideButton: async (button) => {
+      const click = { button, clickCount: 1 };
+      await mouse("mousePressed", 100, 180, { ...click, buttons: button === "back" ? 8 : 16 });
+      await mouse("mouseReleased", 100, 180, click);
+    },
     click: async (x, y) => {
       const left = { button: "left", clickCount: 1 };
       await mouse("mouseMoved", x, y);

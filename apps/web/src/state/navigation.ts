@@ -34,7 +34,15 @@ function available({ view }: Screen) {
   return !Object.keys(threads).length && !Object.keys(groups).length;
 }
 
-function syncHash({ view, computerOpen }: Screen) {
+/** Keep reloads and copied links on the current chat without adding browser history entries. */
+export function trackLinks() {
+  return useUi.subscribe((state, previous) => {
+    if (state.view !== previous.view || state.computerOpen !== previous.computerOpen)
+      syncHash(state);
+  });
+}
+
+function syncHash({ view, computerOpen }: UiState) {
   const params = new URLSearchParams(window.location.hash.slice(1));
   const thread = view.kind === "thread" ? view.threadId : view.kind === "bot" ? view.back : null;
   if (thread) params.set("thread", thread);
@@ -57,11 +65,10 @@ export function trackScreens() {
   const forward: Screen[] = [];
   let restoring = false;
   const stop = useUi.subscribe((state, previous) => {
+    if (restoring) return;
     const from = screen(previous);
     const to = screen(state);
     if (sameScreen(from, to)) return;
-    syncHash(to);
-    if (restoring) return;
 
     // Closing with Esc or × is a step back too. Forward can reopen the same section.
     const last = back.at(-1);

@@ -1,5 +1,5 @@
 import { topOverlay } from "./components/ui.tsx";
-import { trackScreens, type Direction } from "./state/navigation.ts";
+import { trackLinks, trackScreens, type Direction } from "./state/navigation.ts";
 import { useConnection } from "@open-bot/client/state/connection";
 
 /** Electron can report a release twice, in either order. Pair only opposite sources,
@@ -19,6 +19,10 @@ export function navigationInput(go: (direction: Direction) => void) {
 }
 
 export function installNavigation() {
+  trackLinks();
+  // Outside Electron, the browser owns Back and Forward.
+  if (!window.openBot) return;
+
   const history = trackScreens();
   const navigate = navigationInput((direction) => {
     const { status } = useConnection.getState();
@@ -30,7 +34,7 @@ export function installNavigation() {
     }
     history.go(direction);
   });
-  window.openBot?.onNavigate?.((direction) => navigate(direction, "command"));
+  window.openBot.onNavigate?.((direction) => navigate(direction, "command"));
 
   // Chromium can navigate away on release, even at the start of our history.
   // A side press mustn't start a drag or dismiss a dialog on its way down.

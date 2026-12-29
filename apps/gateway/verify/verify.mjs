@@ -525,51 +525,38 @@ async function failureChecks(app) {
 }
 
 async function navigationChecks({ gateway, token, seeded }) {
-  await check("mouse back and forward stay in the app and move one chat at a time", async () => {
-    // A real page behind the app catches a Back that Chromium handles as well.
+  await check("mouse back and forward follow the browser's history", async () => {
     const browser = await newBrowser();
-    const page = await browser.open({ url: `${gateway}/health` });
-    await page.until("the preceding page loads", () => location.pathname === "/health");
-    await page.goto(`${gateway}/#token=${token}&thread=${seeded.long}`);
-    const chat = (name) =>
-      page.until(
-        "the chat with " + name,
-        (n) => document.querySelector(".chat-header")?.innerText === n,
-        name,
+    const page = await browser.open({ url: `${gateway}/#token=${token}&thread=${seeded.long}` });
+    await page.until(
+      "Alice's chat",
+      () => document.querySelector(".chat-header")?.innerText === "Alice",
+    );
+    await page.until("Bob's row", () => {
+      const row = [...document.querySelectorAll("[data-drag-handle]")].find((b) =>
+        b.innerText.startsWith("Bob"),
       );
-    await chat("Alice");
-    const start = await page.run(() => performance.timeOrigin);
-    for (const name of ["Bob", "Cody"]) {
-      await page.until(
-        "the row for " + name,
-        (n) => {
-          const row = [...document.querySelectorAll("[data-drag-handle]")].find((b) =>
-            b.innerText.startsWith(n),
-          );
-          row?.click();
-          return Boolean(row);
-        },
-        name,
-      );
-      await chat(name);
-    }
-    for (const [button, name] of [
-      ["back", "Bob"],
-      ["back", "Alice"],
-      ["back", "Alice"],
-      ["forward", "Bob"],
-      ["forward", "Cody"],
+      row?.click();
+      return Boolean(row);
+    });
+    await page.until(
+      "Bob's chat",
+      () => document.querySelector(".chat-header")?.innerText === "Bob",
+    );
+    const bob = await page.run(() => location.hash);
+    expect(
+      bob.startsWith("#thread=") && bob !== `#thread=${seeded.long}`,
+      "the chat link didn't update",
+    );
+    // Keep both entries on this page so Open Bot receives both button presses.
+    await page.run(() => history.pushState(null, "", "#marker"));
+    for (const [button, hash] of [
+      ["back", bob],
+      ["forward", "#marker"],
     ]) {
-      const mouse = { x: 100, y: 180, button, clickCount: 1 };
-      await page.send("Input.dispatchMouseEvent", {
-        ...mouse,
-        type: "mousePressed",
-        buttons: button === "back" ? 8 : 16,
-      });
-      await page.send("Input.dispatchMouseEvent", { ...mouse, type: "mouseReleased" });
-      await chat(name);
+      await page.sideButton(button);
+      await page.until("the browser goes " + button, (h) => location.hash === h, hash);
     }
-    expect((await page.run(() => performance.timeOrigin)) === start, "reloaded the app");
     expect(!page.errors.length, page.errors.join("\n"));
     page.close();
   });
