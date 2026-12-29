@@ -241,6 +241,32 @@ async function underButtons(page) {
   }
 }
 
+async function navigation(page) {
+  const chat = () => page.run(() => document.querySelector(".chat-header")?.innerText);
+  for (const name of ["Alice", "Bob", "Cody"]) {
+    await page.until(
+      "the row for " + name,
+      (n) => {
+        const row = [...document.querySelectorAll("[data-drag-handle]")].find((b) =>
+          b.innerText.startsWith(n),
+        );
+        row?.click();
+        return Boolean(row);
+      },
+      name,
+    );
+    is("opened the chat with", await becomes(chat, name), name);
+  }
+  await inMain((w) => w.emit("app-command", { preventDefault() {} }, "browser-backward"));
+  is("the Back command opens", await becomes(chat, "Bob"), "Bob");
+  await inMain((w) => w.emit("app-command", { preventDefault() {} }, "browser-forward"));
+  is("the Forward command opens", await becomes(chat, "Cody"), "Cody");
+  const mouse = { x: 110, y: 180, button: "back", clickCount: 1 };
+  await page.send("Input.dispatchMouseEvent", { ...mouse, type: "mousePressed", buttons: 8 });
+  await page.send("Input.dispatchMouseEvent", { ...mouse, type: "mouseReleased" });
+  is("the mouse goes back to", await becomes(chat, "Bob"), "Bob");
+}
+
 let app = await start();
 try {
   for (const theme of ["dark", "light", "dark"]) {
@@ -272,6 +298,7 @@ try {
   await sleep(1000);
   is("and once the app has loaded", await app.page.run(native), "dark");
   if (mac) is("at the same place", await becomes(() => app.page.run(place), wanted), wanted);
+  await navigation(app.page);
   await underButtons(app.page);
 } finally {
   await app.stop();

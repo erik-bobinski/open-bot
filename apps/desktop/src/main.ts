@@ -236,6 +236,12 @@ const createWindow = () => {
     }
   });
 
+  win.on("app-command", (event, command) => {
+    if (command !== "browser-backward" && command !== "browser-forward") return;
+    event.preventDefault();
+    win.webContents.send("openbot:navigate", command === "browser-backward" ? "back" : "forward");
+  });
+
   if (place?.maximized) win.maximize();
   // The zoom is remembered too, and comes back with the page.
   win.webContents.on("did-finish-load", () => placeLights(win));
