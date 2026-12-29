@@ -71,9 +71,13 @@ const cleanUp = async () => {
 };
 for (const signal of ["SIGINT", "SIGTERM"])
   process.once(signal, () => void cleanUp().then(() => process.exit(1)));
-/** A browser of its own: Chromium only draws the tab in front, so parallel checks can't share. */
+// On small machines let each browser start before launching the next. Once they're up
+// the checks can run together, each with its own foreground tab.
+let starting = Promise.resolve();
 const newBrowser = async () => {
-  const browser = await launch();
+  const started = atOnce ? launch() : starting.then(launch);
+  starting = started.catch(() => {});
+  const browser = await started;
   cleanups.push(browser.close);
   return browser;
 };

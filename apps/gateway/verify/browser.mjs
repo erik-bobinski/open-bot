@@ -178,8 +178,10 @@ export async function launch() {
       `--user-data-dir=${profile}`,
       "about:blank",
     ],
-    { stdio: "ignore", env, detached: true },
+    { stdio: ["ignore", "ignore", "pipe"], env, detached: true },
   );
+  let log = "";
+  child.stderr.on("data", (part) => (log = (log + part).slice(-1024)));
   const gone = new Promise((done) => child.once("exit", done));
   /** Its helpers too, which would write to the profile once more after it's deleted. */
   const end = () => {
@@ -200,10 +202,14 @@ export async function launch() {
     return rest.length ? port : null;
   };
   let port = null;
-  for (let i = 0; i < 300 && !(port = portIn()); i++) await sleep(100);
+  for (let i = 0; i < 300 && !(port = portIn()); i++) {
+    const exit = child.signalCode ?? child.exitCode;
+    if (exit !== null) throw new Error(`Browser exited (${exit}) during startup. ${log.trim()}`);
+    await sleep(100);
+  }
   if (!port) {
     child.kill();
-    throw new Error("The browser to look with didn't start in 30 s.");
+    throw new Error(`The browser didn't start in 30 s. ${log.trim()}`);
   }
   return {
     /** A new tab, without animations unless `motion`. `init` runs before the page's own scripts. */
