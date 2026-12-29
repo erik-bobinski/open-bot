@@ -34,6 +34,8 @@ export interface OpenBotBridge {
   readonly quickDone?: (threadId: string | null) => Promise<void>;
   readonly quickHide?: () => Promise<void>;
   readonly onQuickShown?: (listener: () => void) => () => void;
+  /** Main window: a native browser command on Windows or Linux. */
+  readonly onNavigate?: (listener: (direction: "back" | "forward") => void) => () => void;
   /** Main window: Settings… was picked in the Mac menu bar. */
   readonly onOpenSettings?: (listener: () => void) => () => void;
   /** Main window: open a chat sent from the quick bar, or whose notification was clicked. */

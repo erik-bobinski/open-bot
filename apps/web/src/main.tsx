@@ -10,6 +10,7 @@ import { boot } from "@open-bot/client/rpc/gateway";
 import { startAttentionWatcher } from "@open-bot/client/state/attention";
 import { useConnection } from "@open-bot/client/state/connection";
 import { installWebPlatform } from "./platform.ts";
+import { installNavigation } from "./navigation.ts";
 import { applyTheme, openSettings, openThread, useUi } from "./state/ui.ts";
 
 /** The desktop app's quick chat bar (Alt+Space) loads this page with `#quick=1`. */
@@ -19,7 +20,10 @@ installWebPlatform();
 applyTheme(useUi.getState().theme);
 if (quick) document.documentElement.dataset.quick = "1";
 // The main window owns unread badges and notifications; the quick bar must not double them.
-else startAttentionWatcher();
+else {
+  installNavigation();
+  startAttentionWatcher();
+}
 window.openBot?.onOpenThread?.((threadId) => openThread(threadId));
 window.openBot?.onOpenSettings?.(() => {
   // Not over another dialog, nor before there's a gateway to have settings for.

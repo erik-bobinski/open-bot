@@ -134,6 +134,7 @@ async function verifyBuild() {
     firstRunChecks(),
     sendChecks(app),
     searchChecks(app),
+    navigationChecks(app),
     failureChecks(app),
     ruleChecks(app),
     updateChecks(app),
@@ -519,6 +520,57 @@ async function failureChecks(app) {
     const times = said.split("hit your usage limit").length - 1;
     expect(times === 1, `it says so ${times} times`);
     expect(said.includes("“Parcel check” didn’t finish."), "it doesn't say which cron");
+    page.close();
+  });
+}
+
+async function navigationChecks({ gateway, token, seeded }) {
+  await check("mouse back and forward stay in the app and move one chat at a time", async () => {
+    // A real page behind the app catches a Back that Chromium handles as well.
+    const browser = await newBrowser();
+    const page = await browser.open({ url: `${gateway}/health` });
+    await page.until("the preceding page loads", () => location.pathname === "/health");
+    await page.goto(`${gateway}/#token=${token}&thread=${seeded.long}`);
+    const chat = (name) =>
+      page.until(
+        "the chat with " + name,
+        (n) => document.querySelector(".chat-header")?.innerText === n,
+        name,
+      );
+    await chat("Alice");
+    const start = await page.run(() => performance.timeOrigin);
+    for (const name of ["Bob", "Cody"]) {
+      await page.until(
+        "the row for " + name,
+        (n) => {
+          const row = [...document.querySelectorAll("[data-drag-handle]")].find((b) =>
+            b.innerText.startsWith(n),
+          );
+          row?.click();
+          return Boolean(row);
+        },
+        name,
+      );
+      await chat(name);
+    }
+    for (const [button, name] of [
+      ["back", "Bob"],
+      ["back", "Alice"],
+      ["back", "Alice"],
+      ["forward", "Bob"],
+      ["forward", "Cody"],
+    ]) {
+      const mouse = { x: 100, y: 180, button, clickCount: 1 };
+      await page.send("Input.dispatchMouseEvent", {
+        ...mouse,
+        type: "mousePressed",
+        buttons: button === "back" ? 8 : 16,
+      });
+      await page.send("Input.dispatchMouseEvent", { ...mouse, type: "mouseReleased" });
+      await chat(name);
+    }
+    expect((await page.run(() => performance.timeOrigin)) === start, "reloaded the app");
+    expect(!page.errors.length, page.errors.join("\n"));
     page.close();
   });
 }

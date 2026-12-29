@@ -127,30 +127,10 @@ export const useUi = create<UiState>(() => ({
   theme: readJson(KEYS.theme, "system", isTheme),
 }));
 
-/** Keeps `#thread=` current so a reload (or a copied URL) reopens the same conversation. */
-function syncHash(threadId: string | null): void {
-  try {
-    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    if (threadId) params.set("thread", threadId);
-    else params.delete("thread");
-    params.delete("token");
-    const hash = params.toString();
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}${window.location.search}${hash ? `#${hash}` : ""}`,
-    );
-  } catch {
-    // no history (tests)
-  }
-}
-
 export const openThread = (threadId: string) => {
-  syncHash(threadId);
   useUi.setState({ view: { kind: "thread", threadId }, drawerOpen: false });
 };
 export const openHome = () => {
-  syncHash(null);
   useUi.setState({ view: { kind: "home" }, drawerOpen: false });
 };
 

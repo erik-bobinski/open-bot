@@ -145,7 +145,7 @@ function PairingCard({
 function SettingsDialog({ section }: { section: SettingsSection }) {
   const ref = useRef<HTMLDivElement>(null);
   useFocusTrap(ref);
-  useEscape(closeSettings);
+  useEscape(closeSettings, true, "screen");
   const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
   // Settings pages: once the big title scrolls away, a compact one takes the top.
   const [scrolledIn, setScrolledIn] = useState<SettingsSection | null>(null);

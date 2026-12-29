@@ -42,6 +42,11 @@ contextBridge.exposeInMainWorld("openBot", {
     ipcRenderer.on("openbot:quickShown", handler);
     return () => ipcRenderer.off("openbot:quickShown", handler);
   },
+  onNavigate: (listener: (direction: "back" | "forward") => void): (() => void) => {
+    const handler = (_event: unknown, direction: "back" | "forward") => listener(direction);
+    ipcRenderer.on("openbot:navigate", handler);
+    return () => ipcRenderer.off("openbot:navigate", handler);
+  },
   /** Settings… in the Mac menu bar. */
   onOpenSettings: (listener: () => void): (() => void) => {
     const handler = () => listener();

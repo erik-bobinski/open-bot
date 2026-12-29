@@ -416,10 +416,17 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active = true):
 }
 
 /** Esc closes the topmost overlay only: one window listener calls the latest registered layer. */
-const escapeStack: Array<{ current: () => void }> = [];
+type Layer = "overlay" | "screen";
+const escapeStack: Array<{ close: () => void; layer: Layer }> = [];
 let escapeListening = false;
 
-export function useEscape(onEscape: () => void, active = true): void {
+/** Back dismisses temporary layers first. Screens have their own history. */
+export function topOverlay() {
+  const top = escapeStack.at(-1);
+  return top?.layer === "overlay" ? top.close : undefined;
+}
+
+export function useEscape(onEscape: () => void, active = true, layer: Layer = "overlay"): void {
   const latest = useRef(onEscape);
   useEffect(() => {
     latest.current = onEscape;
@@ -433,16 +440,16 @@ export function useEscape(onEscape: () => void, active = true): void {
         const top = escapeStack.at(-1);
         if (!top) return;
         e.preventDefault();
-        top.current();
+        top.close();
       });
     }
-    const entry = latest;
+    const entry = { close: () => latest.current(), layer };
     escapeStack.push(entry);
     return () => {
       const i = escapeStack.lastIndexOf(entry);
       if (i >= 0) escapeStack.splice(i, 1);
     };
-  }, [active]);
+  }, [active, layer]);
 }
 
 /**
