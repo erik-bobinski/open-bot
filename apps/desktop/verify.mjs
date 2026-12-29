@@ -261,10 +261,18 @@ async function navigation(page) {
   is("the Back command opens", await becomes(chat, "Bob"), "Bob");
   await inMain((w) => w.emit("app-command", { preventDefault() {} }, "browser-forward"));
   is("the Forward command opens", await becomes(chat, "Cody"), "Cody");
-  const mouse = { x: 110, y: 180, button: "back", clickCount: 1 };
-  await page.send("Input.dispatchMouseEvent", { ...mouse, type: "mousePressed", buttons: 8 });
-  await page.send("Input.dispatchMouseEvent", { ...mouse, type: "mouseReleased" });
-  is("the mouse goes back to", await becomes(chat, "Bob"), "Bob");
+  const start = await page.run(() => performance.timeOrigin);
+  for (const [button, name] of [
+    ["back", "Bob"],
+    ["back", "Alice"],
+    ["forward", "Bob"],
+    ["forward", "Cody"],
+    ["forward", "Cody"],
+  ]) {
+    await page.sideButton(button);
+    is(`the mouse goes ${button} to`, await becomes(chat, name), name);
+  }
+  is("the app stayed loaded", (await page.run(() => performance.timeOrigin)) === start, true);
 }
 
 let app = await start();

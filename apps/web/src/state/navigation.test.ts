@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { trackScreens } from "./navigation.ts";
+import { trackLinks, trackScreens } from "./navigation.ts";
 import {
   closeSettings,
   currentThreadId,
@@ -24,6 +24,7 @@ describe("screen history", () => {
     useUi.setState(useUi.getInitialState());
     openThread("first");
     history = trackScreens();
+    return trackLinks();
   });
   afterEach(() => {
     history.stop();
